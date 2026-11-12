@@ -77,7 +77,7 @@ test('readProject snapshot recording preserves runtime.messages and appends (not
 
 function project() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-srv-'));
-  execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
+  execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   return d;
 }
 function get(port, p) {

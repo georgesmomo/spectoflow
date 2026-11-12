@@ -10,7 +10,7 @@ const { resolveStep } = require('../lib/dashboard/orchestrator');
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 function project() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-res-'));
-  execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
+  execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   return d;
 }
 

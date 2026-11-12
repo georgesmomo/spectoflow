@@ -6,7 +6,7 @@ source of truth for the workflow.
 
 - [x] Brainstorm {cap:intake skill:brainstorm}
 - [x] Analysis {cap:analysis skill:analyze-requirements}
-- [x] Spec {cap:analysis skill:write-spec}
+- [x] Spec {cap:intake skill:write-spec}
 - [x] Plan {cap:planning skill:write-plan}
 - [x] Develop {cap:implementation skill:implement}
 - [x] Unit tests {cap:testing skill:write-tests}

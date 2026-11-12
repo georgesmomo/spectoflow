@@ -11,7 +11,7 @@ const { runOrchestration } = require('../lib/dashboard/orchestrator');
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 function projectWithPolicyStep() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-gate-'));
-  execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
+  execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   // append a policy-gated step so a policy gate is exercised
   const wf = path.join(d, '.spectoflow', 'workflow.md');
   fs.appendFileSync(wf, '\n- [x] Deploy {cap:implementation skill:write-tests policy}\n');

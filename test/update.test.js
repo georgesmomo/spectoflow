@@ -26,7 +26,7 @@ function copyDir(src, dst) {
 // Install a real project, then return {proj, sf} and a fresh copy of templates to act as the "new kit".
 function install() {
   const proj = tmp('stf-upd-');
-  execFileSync('node', [BIN, 'init', proj], { stdio: 'pipe' });
+  execFileSync('node', [BIN, 'init', proj, '--profile=full'], { stdio: 'pipe' });
   const newKit = tmp('stf-kit-');
   copyDir(TEMPLATES, newKit);
   return { proj, sf: path.join(proj, '.spectoflow'), newKit };
@@ -148,7 +148,7 @@ test('update links an existing root AGENTS.md that never got the spectoflow poin
   const report = runUpdate({ projectRoot: proj, templatesDir: newKit, version: '9.9.9' });
   assert.deepStrictEqual(report.pointers.appended, ['AGENTS.md']);
   assert.match(read(path.join(proj, 'AGENTS.md')), /^# Team conventions\n\n<!-- spectoflow:start -->/);
-  assert.deepStrictEqual(runUpdate({ projectRoot: proj, templatesDir: newKit, version: '9.9.9' }).pointers, { appended: [], repointed: [] }, 'second run: nothing to do');
+  assert.deepStrictEqual(runUpdate({ projectRoot: proj, templatesDir: newKit, version: '9.9.9' }).pointers, { appended: [], repointed: [], refreshed: [] }, 'second run: nothing to do');
 });
 
 // ---- 0.28 migration: the brain `.spectoflow/AGENTS.md` became `.spectoflow/SPECTOFLOW.md` ----------

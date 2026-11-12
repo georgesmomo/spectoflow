@@ -17,7 +17,7 @@ const FIXTURE = path.join(KIT, 'test', 'fixtures', 'chat-agent.js').split(path.s
 
 function project() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-srv-'));
-  execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
+  execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   const cfgP = path.join(d, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgP, 'utf8'));
   cfg.mode = 'autopilot';

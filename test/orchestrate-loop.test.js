@@ -13,7 +13,7 @@ const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 function project() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-loop-'));
   fs.mkdirSync(path.join(d, 'src')); fs.writeFileSync(path.join(d, 'src', 'index.js'), '');
-  execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
+  execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   return d;
 }
 const okStep = () => Promise.resolve(0);          // every step succeeds

@@ -15,7 +15,7 @@ const VERSION = require('../package.json').version;
 
 function runInit() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-init-'));
-  execFileSync('node', [BIN, 'init', dir], { stdio: 'pipe' });
+  execFileSync('node', [BIN, 'init', dir, '--profile=full'], { stdio: 'pipe' });
   return dir;
 }
 

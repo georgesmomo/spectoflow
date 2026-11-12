@@ -57,7 +57,6 @@ silently activating something that isn't there.
 | Kiro CLI | ✓ | [kiro.dev/docs/cli/headless](https://kiro.dev/docs/cli/headless/) |
 | Antigravity | ✓ | [antigravity.google/docs/cli/headless](https://antigravity.google/docs/cli/headless/) |
 | GitHub Copilot CLI | ✓ | [docs.github.com/copilot/…/about-copilot-cli](https://docs.github.com/copilot/concepts/agents/about-copilot-cli) |
-| Amazon Q Developer CLI | ✓ | [docs.aws.amazon.com/amazonq/…/command-line-chat](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/command-line-chat.html) |
 | Factory Droid CLI | ✓ | [docs.factory.ai/droid-exec/overview](https://docs.factory.ai/droid-exec/overview) |
 | Auggie CLI (Augment Code) | ✓ | [docs.augmentcode.com/cli/overview](https://docs.augmentcode.com/cli/overview) |
 | Goose CLI (Block) | ✓ | [block.github.io/goose](https://block.github.io/goose/) |
@@ -428,7 +427,7 @@ spectoflow brain setup             # connect every coding agent installed on thi
 ```
 
 It registers a small MCP server, `spectoflow mcp`, in each installed agent's **user-level** config (Claude
-Code, Codex, Cursor, Gemini, OpenCode, Kiro, Antigravity, Copilot, Amazon Q, Droid, Auggie, Kimi; Goose
+Code, Codex, Cursor, Gemini, OpenCode, Kiro, Antigravity, Copilot, Droid, Auggie, Kimi; Goose
 gets a snippet to paste). It never touches an existing entry and never rewrites a file it can't parse. The
 agents then read and grow your second brain through that server: nothing is copied into your projects.
 

@@ -120,7 +120,6 @@ Kimi have no project scope, Gemini and Copilot need folder trust. User-level con
 | Kiro CLI | `~/.kiro/settings/mcp.json` | JSON `mcpServers` | unverified |
 | Antigravity | `~/.gemini/config/mcp_config.json` | JSON `mcpServers` | unverified |
 | Copilot CLI | `~/.copilot/mcp-config.json` | JSON `mcpServers` (`type:"local"`) | **yes** (changelog; flag for all servers) |
-| Amazon Q | `~/.aws/amazonq/mcp.json` (legacy global file, the one the default agent loads) | JSON `mcpServers` | unverified |
 | Factory Droid | `~/.factory/mcp.json` | JSON `mcpServers` | unverified |
 | Auggie | `~/.augment/settings.json` | JSON `mcpServers` | unverified |
 | Goose | `~/.config/goose/config.yaml` | YAML `extensions.spectoflow` | **yes** (verified in source) |

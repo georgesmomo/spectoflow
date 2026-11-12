@@ -1,0 +1,16 @@
+---
+description: spectoflow — say what you want; it clarifies, then runs the right path
+argument-hint: [what you want to do]
+---
+
+Read `.spectoflow/SPECTOFLOW.md`, `.spectoflow/config.json` and `.spectoflow/memory.md` first.
+
+Request: $ARGUMENTS
+
+- Nothing after the command, or `status`: summarize progress from `plans/*.md` and `.spectoflow/runtime.json`
+  and say what comes next. If `specs/` and `plans/` are both empty, greet me, state the mode and ask what I
+  want to build.
+- `init`: verify the setup. If `CLAUDE.md.tomerge` exists, merge it into `CLAUDE.md` and delete it.
+- Anything else is a request: run the Router in `.spectoflow/SPECTOFLOW.md` — clarify first when it is
+  ambiguous (skill `.spectoflow/skills/clarify`, one question at a time), classify it, then run the steps it
+  needs. The same path is also available step by step: `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check`.

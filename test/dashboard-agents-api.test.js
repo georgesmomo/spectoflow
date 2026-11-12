@@ -18,7 +18,7 @@ const SUMMARY_FIXTURE = path.join(KIT, 'test', 'fixtures', 'summary-agent.js').s
 
 function project() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-agentsapi-'));
-  execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
+  execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   const cfgP = path.join(d, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgP, 'utf8'));
   cfg.agent = 'claude';
@@ -77,7 +77,7 @@ test('GET /api/project exposes knownAgents and installedAgents', async () => {
   try {
     const r = await req(port, 'GET', '/api/project');
     assert.strictEqual(r.status, 200);
-    assert.ok(Array.isArray(r.body.knownAgents) && r.body.knownAgents.length >= 13);
+    assert.ok(Array.isArray(r.body.knownAgents) && r.body.knownAgents.length >= 12);
     assert.ok(r.body.knownAgents.some((a) => a.id === 'opencode' && a.label));
     assert.ok(r.body.knownAgents.some((a) => a.id === 'copilot' && /^https:\/\//.test(a.docsUrl)));
     assert.ok(r.body.installedAgents.includes('claude'));
