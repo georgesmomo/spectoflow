@@ -214,6 +214,20 @@ test('update on a core project refreshes only what is installed (no module file 
   assert.deepStrictEqual(r2.created, ['agents/security-engineer.md']);
 });
 
+test('devops: the deploy skill and the devops persona come together; core has neither, so Deliver cannot resolve until the module is added', () => {
+  assert.deepStrictEqual(modules.MODULES.devops.skills, ['deploy']);
+  assert.strictEqual(modules.ownerOf('skills/deploy/SKILL.md'), 'devops');
+  assert.strictEqual(modules.ownerOf('agents/devops.md'), 'devops');
+  assert.ok(!modules.PROFILES.standard.includes('devops'), 'delivery is opt-in: not in the standard profile');
+  const d = init();
+  assert.ok(!fs.existsSync(sf(d, 'skills/deploy/SKILL.md')) && !fs.existsSync(sf(d, 'agents/devops.md')));
+  const step = store.readWorkflow(d).find((s) => s.name === 'Deliver');
+  assert.ok(resolveStep(d, step).error, 'no agent for the operations capability yet');
+  const r = modules.add(d, TPL, 'devops');
+  assert.deepStrictEqual(r.created.sort(), ['agents/devops.md', 'skills/deploy/SKILL.md']);
+  assert.deepStrictEqual(resolveStep(d, store.readWorkflow(d).find((s) => s.name === 'Deliver')), { agent: 'devops', skill: 'deploy' });
+});
+
 test('spectoflow modules lists every module with its state; add/remove CLI round trip', () => {
   const d = init();
   const out = cli(['modules'], { cwd: d });

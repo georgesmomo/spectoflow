@@ -91,6 +91,21 @@ test('Docker: a Dockerfile and a compose file give the build, run and deploy fac
   assert.strictEqual(find(d, 'deploy'), 'Deployed with: Docker (Dockerfile + compose)');
 });
 
+test('Delivery: a compose file implies a local environment; configured environments are listed and change the fingerprint', () => {
+  const r = tmp();
+  put(r, 'Dockerfile', 'FROM node:22\n'); put(r, 'docker-compose.yml', 'services: {}\n'); put(r, 'server.py', 'x = 1\n');
+  assert.strictEqual(find(card.detect(r), 'deliver'), 'Deliver: `spectoflow deliver` — local: compose docker-compose.yml');
+  put(r, '.spectoflow/config.json', JSON.stringify({ environments: { local: { type: 'compose', url: 'http://localhost:3000', health: '/health' } } }));
+  const one = card.detect(r);
+  assert.strictEqual(find(one, 'deliver'), 'Deliver: `spectoflow deliver` — local: compose docker-compose.yml → http://localhost:3000/health');
+  put(r, '.spectoflow/config.json', JSON.stringify({ environments: { local: { type: 'compose', url: 'http://localhost:3000', health: '/health' }, vps: { type: 'ssh', host: 'app.example.com', user: 'deploy', path: '/srv/app', url: 'https://app.example.com' } } }));
+  const two = card.detect(r);
+  assert.match(find(two, 'deliver'), /^Deliver: `spectoflow deliver --env=<name>` — local: .*; vps: ssh deploy@app\.example\.com:\/srv\/app → https:\/\/app\.example\.com$/);
+  assert.notStrictEqual(one.fingerprint, two.fingerprint, 'a new environment makes the saved card stale');
+  const plain = tmp(); put(plain, 'server.py', 'x = 1\n');
+  assert.strictEqual(find(card.detect(plain), 'deliver'), undefined, 'no environment, no Deliver line');
+});
+
 test('an empty repo yields the minimal card, and writing it twice changes nothing', () => {
   const r = tmp();
   put(r, 'README.md', '# idea\n');
