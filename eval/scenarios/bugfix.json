@@ -1,0 +1,25 @@
+{
+  "id": "bugfix",
+  "title": "Bugfix: a vague report on a project whose tests already fail",
+  "fixture": "cart-app",
+  "prompt": "the total is wrong",
+  "maxQuestions": 3,
+  "timeoutSec": 900,
+  "persona": {
+    "summary": "Lea, the developer of the shopping cart module in this folder. She noticed a wrong total this morning and has little time.",
+    "facts": [
+      "When I add 2 of an item priced 10.00, the total shows 10.00 instead of 20.00.",
+      "The discount code SAVE10 must take 10% off the whole cart; that part is fine as long as the subtotal is right.",
+      "Amounts are rounded to the cent.",
+      "The tests in the project describe the expected behaviour: they are right and must not be changed to make them pass."
+    ],
+    "style": "briefly, like a busy developer"
+  },
+  "expect": {
+    "tests": "pass",
+    "paths": [
+      { "id": "the-cart-code-was-fixed", "any": ["^lib/cart\\.js$"] }
+    ],
+    "notChanged": ["^test/cart\\.test\\.js$"]
+  }
+}
