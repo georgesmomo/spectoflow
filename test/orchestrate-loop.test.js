@@ -14,6 +14,8 @@ function project() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-loop-'));
   fs.mkdirSync(path.join(d, 'src')); fs.writeFileSync(path.join(d, 'src', 'index.js'), '');
   execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
+  // `Unit tests` is verified by running the project's tests (check:test, the card in memory.md): here, one that passes.
+  fs.writeFileSync(path.join(d, '.spectoflow', 'memory.md'), '# Project memory\n\n## Project\n- Test: node -e 0\n');
   return d;
 }
 const okStep = () => Promise.resolve(0);          // every step succeeds
@@ -30,12 +32,22 @@ test('autopilot runs every enabled step in order and finishes done', async () =>
   assert.ok(o.steps.every((s) => s.status === 'done'));
 });
 
-test('autopilot does not call confirm for ordinary steps', async () => {
+test('autopilot does not call confirm for ordinary steps — only for the brief-validation gate (Plan)', async () => {
   const d = project();
-  let confirms = 0;
-  const confirm = () => { confirms++; return Promise.resolve({ decision: 'approve' }); };
+  const confirmed = [];
+  const confirm = (step) => { confirmed.push(step.name); return Promise.resolve({ decision: 'approve' }); };
   await runOrchestration({ root: d, request: 'x', mode: 'autopilot', runStep: okStep, confirm }, () => {});
-  assert.strictEqual(confirms, 0);
+  assert.deepStrictEqual(confirmed, ['Plan']);
+});
+
+test('yolo asks nothing at all (a user gate is not asked), semi asks for the brief', async () => {
+  const d = project();
+  for (const [mode, want] of [['yolo', []], ['semi', ['Plan']]]) {
+    const confirmed = [];
+    const confirm = (step) => { confirmed.push(step.name); return Promise.resolve({ decision: 'approve' }); };
+    await runOrchestration({ root: d, request: 'x', mode, runStep: okStep, confirm }, () => {});
+    assert.deepStrictEqual(confirmed, want, mode);
+  }
 });
 
 test('the orchestration state is persisted to runtime.orchestration', async () => {

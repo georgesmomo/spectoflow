@@ -28,12 +28,12 @@ test('manual mode calls confirm before every step', async () => {
   assert.strictEqual(confirms, o.steps.length, 'one confirm per step');
 });
 
-test('autopilot still confirms a policy-gated step', async () => {
+test('autopilot still confirms a policy-gated step (and the Plan step, where the user validates the brief)', async () => {
   const d = projectWithPolicyStep();
   const confirmed = [];
   const confirm = (step) => { confirmed.push(step.name); return Promise.resolve({ decision: 'approve' }); };
   await runOrchestration({ root: d, request: 'x', mode: 'autopilot', runStep: okStep, confirm }, () => {});
-  assert.deepStrictEqual(confirmed, ['Deploy'], 'only the policy step is confirmed in autopilot');
+  assert.deepStrictEqual(confirmed, ['Plan', 'Deploy'], 'the brief gate and the policy step are confirmed in autopilot, nothing else');
 });
 
 test('cancel at a gate stops the run as cancelled', async () => {
