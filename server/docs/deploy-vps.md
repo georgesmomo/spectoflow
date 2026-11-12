@@ -64,8 +64,16 @@ confirms Caddy's TLS handshake succeeded and the application itself is respondin
 
 ## 6. Create the first account
 
-Visit `https://<your-domain>/signup` and create an account — the very first account ever created on
-a fresh instance automatically becomes Platform Admin.
+Visit `https://<your-domain>/signup` and create your account, then make it the Platform Admin from
+the server (the first signup is **not** promoted automatically — whoever reaches a fresh instance
+first must not own it):
+
+```bash
+docker compose exec -it server node cli.js admin create --email="you@example.com"
+```
+
+It asks for a password (hidden) if the account doesn't exist yet, or promotes the existing one. For
+a script, pipe it: `... admin create --email=you@example.com --password-stdin < password.txt`.
 
 Unless you want this instance open to public signups, go to `/admin` and set Signup mode to
 `invite_only` or `disabled` — a fresh instance defaults to `open`, meaning anyone who finds the URL

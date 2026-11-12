@@ -59,7 +59,11 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
     }
     if (await db.findUserByEmail(email)) return reply.code(409).send({ error: 'An account with that email already exists.' });
     const user = await db.createUser(email, password);
-    if ((await db.countUsers()) === 1) await db.assignPlatformRole(user.id, db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN);
+    // No automatic promotion on a real instance: whoever signs up first on a fresh internet-facing
+    // server must not own it. The operator bootstraps the first Platform Admin explicitly with
+    // `node cli.js admin create --email=…`. Only --insecure-dev (local, loopback-only) keeps the old
+    // "first account is the admin" convenience.
+    if (insecureDev && (await db.countUsers()) === 1) await db.assignPlatformRole(user.id, db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN);
     const session = await db.createSession(user.id, clientMeta(req));
     setSessionCookie(reply, session.token);
     const verifyToken = await db.createEmailVerificationToken(user.id);
