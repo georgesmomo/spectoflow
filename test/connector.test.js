@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { createConnector } = require('../lib/dashboard/connector');
 const { startFakeRelay } = require('./helpers/fake-relay');
 
-const fast = { backoffMin: 30, backoffMax: 60, dropWindow: 60000, dropLimit: 3, wsRetryEvery: 300, pollTimeout: 5000, wsOpenTimeout: 200 };
+const fast = { backoffMin: 30, backoffMax: 60, wsOpenTimeout: 200 };
 const PUB = [{ localId: 'aaaaaa', name: 'alpha', kind: 'spectoflow', stats: { total: 2, done: 1 } }];
 function stubs(published = PUB) {
   return {
@@ -55,7 +55,7 @@ test('an op frame runs execOp and replies with the result, or with {status,messa
     await relay.waitFor('hello');
     relay.send({ type: 'op', reqId: 7, p: 'aaaaaa', op: 'task.add', args: { title: 'from online' } });
     const ok = await relay.waitFor('reply');
-    assert.deepStrictEqual(ok, { type: 'reply', reqId: 7, result: { ok: true, p: 'aaaaaa', title: 'from online' }, via: 'ws' });
+    assert.deepStrictEqual(ok, { type: 'reply', reqId: 7, result: { ok: true, p: 'aaaaaa', title: 'from online' } });
     const n = relay.frames.length;
     relay.send({ type: 'op', reqId: 8, p: 'aaaaaa', op: 'attention.remove', args: { id: 'x' } });
     const err = await relay.waitFor('reply', { after: n });
@@ -79,15 +79,14 @@ test('a rejected token never connects and status explains it', async () => {
   } finally { c.stop(); await relay.close(); }
 });
 
-test('after a drop the connector reconnects: auth, hello and snapshots again (still WebSocket)', async () => {
+test('after a drop the connector reconnects: auth, hello and snapshots again ', async () => {
   const relay = await startFakeRelay(); const c = connector(relay); c.start();
   try {
     await relay.waitFor('snapshot');
     const n = relay.frames.length;
     relay.dropSockets();
     const hello2 = await relay.waitFor('hello', { after: n });
-    assert.strictEqual(hello2.via, 'ws');
-    assert.strictEqual(relay.frames.slice(n).find((f) => f.type === 'auth').via, 'ws');
+    assert.ok(hello2);
     await relay.waitFor('snapshot', { after: n });
     assert.strictEqual(c.status().transport, 'ws');
   } finally { c.stop(); await relay.close(); }
@@ -106,47 +105,25 @@ test('announce() re-sends hello when the published set changes', async () => {
   } finally { c.stop(); await relay.close(); }
 });
 
-test('--transport=http: no upgrade attempted; auth in the first batch → auth-ok → hello; ops round-trip; upward order preserved', async () => {
-  const relay = await startFakeRelay({ pollHold: 100 }); const c = connector(relay, { transport: 'http' }); c.start();
+test('a legacy transport:"http" option is tolerated and ignored: still WebSocket, never an HTTP request', async () => {
+  const relay = await startFakeRelay(); const c = connector(relay, { transport: 'http' }); c.start();
   try {
-    const hello = await relay.waitFor('hello');
-    assert.strictEqual(relay.upgrades, 0);
-    assert.strictEqual(hello.via, 'http');
-    assert.strictEqual(relay.frames[0].type, 'auth'); assert.strictEqual(relay.frames[0].via, 'http');
-    assert.strictEqual(c.status().transport, 'http'); assert.strictEqual(c.status().connected, true);
-    relay.send({ type: 'op', reqId: 1, p: 'aaaaaa', op: 'task.add', args: { title: 'via http' } });
-    const rep = await relay.waitFor('reply');
-    assert.deepStrictEqual(rep.result, { ok: true, p: 'aaaaaa', title: 'via http' });
-    const n = relay.frames.length;
-    for (let i = 0; i < 5; i++) c.pushEvent('aaaaaa', { type: 'run-line', chunk: String(i) });
-    await sleep(300);
-    assert.deepStrictEqual(relay.frames.slice(n).filter((f) => f.type === 'event').map((f) => f.event.chunk), ['0', '1', '2', '3', '4']);
-    assert.ok(relay.httpPolls >= 1, 'long-poll loop is running');
+    await relay.waitFor('hello');
+    assert.ok(relay.upgrades >= 1);
+    assert.strictEqual(c.status().transport, 'ws'); assert.strictEqual(c.status().connected, true);
   } finally { c.stop(); await relay.close(); }
 });
 
-test('WebSocket upgrade failure → HTTP fallback → back to WebSocket after wsRetryEvery', async () => {
-  const relay = await startFakeRelay({ pollHold: 100 }); relay.rejectUpgrade = true;
+test('a WebSocket upgrade failure is retried with backoff (no HTTP fallback) and recovers once the server accepts', async () => {
+  const relay = await startFakeRelay(); relay.rejectUpgrade = true;
   const c = connector(relay); c.start();
   try {
-    const hello = await relay.waitFor('hello');
-    assert.strictEqual(hello.via, 'http');
-    assert.ok(relay.upgrades >= 1);
-    assert.strictEqual(c.status().transport, 'http');
-    relay.rejectUpgrade = false;
-    const n = relay.frames.length;
-    const hello2 = await relay.waitFor('hello', { after: n, timeout: 5000 });
-    assert.strictEqual(hello2.via, 'ws');
-    assert.strictEqual(c.status().transport, 'ws');
-  } finally { c.stop(); await relay.close(); }
-});
-
-test('an HTTP-mode token rejection is reported and never loops hot', async () => {
-  const relay = await startFakeRelay({ pollHold: 50 }); const c = connector(relay, { transport: 'http', token: 'spf_wrong' }); c.start();
-  try {
-    await sleep(250);
+    await sleep(300);
     assert.strictEqual(c.status().connected, false);
-    assert.match(String(c.status().lastError), /token/i);
-    assert.ok(relay.httpPosts + relay.httpPolls < 20, 'backoff applies (got ' + (relay.httpPosts + relay.httpPolls) + ' requests in 250ms)');
+    assert.ok(relay.upgrades >= 2, 'it keeps retrying (got ' + relay.upgrades + ' upgrades)');
+    assert.strictEqual(c.status().transport, 'ws');
+    relay.rejectUpgrade = false;
+    await relay.waitFor('hello', { timeout: 5000 });
+    assert.strictEqual(c.status().connected, true);
   } finally { c.stop(); await relay.close(); }
 });

@@ -7,6 +7,7 @@
  * stored — only its SHA-256 lives in the row, so a leaked database never leaks usable tokens.
  */
 const crypto = require('crypto');
+const { EventEmitter } = require('events');
 const knexLib = require('knex');
 const { fromUrl } = require('../knexfile');
 const { createUsersModel } = require('./models/users');
@@ -22,6 +23,10 @@ function hash(token) { return crypto.createHash('sha256').update(token).digest('
 
 async function createDb(databaseUrl) {
   const knex = knexLib(fromUrl(databaseUrl));
+  // 'machine-revoked' (machineId) and 'session-revoked' (sessionId): lets the live-connection owners
+  // (connector.js's sockets, relay.js's SSE streams) cut a connection the moment its credential dies.
+  const events = new EventEmitter();
+  events.setMaxListeners(0);
   async function migrate() { await knex.migrate.latest(); }
 
   function createMachine(name, ownerUserId) {
@@ -52,6 +57,7 @@ async function createDb(databaseUrl) {
   async function listMachines() { return knex('machines').select('id', 'name', 'created_at', 'last_seen', 'revoked_at').orderBy('created_at', 'desc'); }
   async function revokeMachine(id) {
     const n = await knex('machines').where({ id }).whereNull('revoked_at').update({ revoked_at: knex.fn.now() });
+    if (n > 0) events.emit('machine-revoked', id);
     return n > 0;
   }
   async function listMachinesForOwner(ownerUserId) {
@@ -91,14 +97,14 @@ async function createDb(databaseUrl) {
 
   const usersModel = createUsersModel(knex);
   const rbacModel = createRbacModel(knex);
-  const sessionsModel = createSessionsModel(knex);
+  const sessionsModel = createSessionsModel(knex, events);
   const tokensModel = createTokensModel(knex);
   const sharingModel = createSharingModel(knex);
   const settingsModel = createSettingsModel(knex);
   const groupsModel = createGroupsModel(knex);
 
   return {
-    knex, migrate, createMachine, machineByToken, touchMachine, listMachines, revokeMachine,
+    knex, events, migrate, createMachine, machineByToken, touchMachine, listMachines, revokeMachine,
     upsertProject, findProject, findByMachineLocal, setPublished, listPublishedByMachine, listPublic, saveSnapshot,
     listMachinesForOwner, findMachine,
     ...usersModel,

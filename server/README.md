@@ -109,12 +109,10 @@ second brain.
 
 ## Deployment
 
-Two guides, depending on what your host gives you:
-
-- **[`docs/deploy-vps.md`](docs/deploy-vps.md)** — Docker + Caddy on a VPS, with automatic HTTPS via
-  Let's Encrypt. The recommended path when you control the whole machine.
-- **[`docs/deploy-cpanel.md`](docs/deploy-cpanel.md)** — no Docker, for shared hosts like cPanel/
-  o2switch that offer a native Node.js App feature instead of container access.
+**[`docs/deploy-vps.md`](docs/deploy-vps.md)** — Docker + Caddy on a VPS, with automatic HTTPS via
+Let's Encrypt. The server needs a host where you control the whole machine: it holds long-lived
+WebSocket connections, which shared hosting (cPanel and the like) doesn't support, and the HTTP
+long-poll fallback that used to cater to it was removed in 0.4.0.
 
 Cross-account project sharing and roles landed in C2 (see
 `../docs/online-dashboard-accounts-design.md`).

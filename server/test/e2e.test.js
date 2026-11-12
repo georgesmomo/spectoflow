@@ -3,7 +3,7 @@
  * Real end-to-end proof of sub-project C1 (online dashboard connector): spawn the actual local hub
  * process, drive it through the real CLI (`login`, `publish`), and confirm a browser-facing request
  * against a real (in-process) server instance genuinely reaches and mutates the real project's
- * markdown files — over BOTH transports (WebSocket and HTTP fallback) — plus offline degradation and
+ * markdown files — over WebSocket, the only transport — plus offline degradation and
  * reconnection. No fakes anywhere in this file: the connector, the relay, the CLI and the hub are all
  * the genuine modules; only the database is sqlite::memory: and the ports are ephemeral.
  *
@@ -31,12 +31,6 @@
  *      is the exact hazard test/cli-remote.test.js's own `run()` helper documents and avoids; `init`
  *      alone stays `execFileSync` below since it never talks to a server, only scaffolds local files.
  *
- * Timing note (HTTP transport only): the connector's HTTP-poll registry marks a machine offline via a
- * periodic sweep with a fixed 40-second staleness window (server/src/connector.js — not configurable,
- * and out of this task's scope to change), refreshed by the machine's own poll loop roughly every
- * <=25s regardless of activity — so after killing the hub, the server can take up to ~45s to notice a
- * silent HTTP-transport machine (WebSocket notices near-instantly on socket close). This is real,
- * expected latency, not flakiness — the http scenario below budgets for it explicitly.
  */
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -151,10 +145,8 @@ async function runOneScenario(transport) {
 
     // 4) kill the hub: a write 503s, a read falls back to the last snapshot with online:false.
     hub.kill();
-    // WebSocket notices a dropped socket almost instantly; the HTTP long-poll transport only goes
-    // offline once the connector's periodic sweep finds no poll activity for 40s (see file header) —
-    // budget accordingly instead of racing a fixed, transport-blind timeout.
-    const offlineBudgetMs = transport === 'http' ? 70000 : 10000;
+    // WebSocket notices a dropped socket almost instantly.
+    const offlineBudgetMs = 10000;
     let wentOffline = false;
     for (let waited = 0; waited < offlineBudgetMs && !wentOffline; waited += 250) {
       await new Promise((r) => setTimeout(r, 250));
@@ -185,4 +177,4 @@ async function runOneScenario(transport) {
 }
 
 test('end-to-end over WebSocket: login, publish, real hub connects, remote read/write, offline degrade, reconnect', { timeout: 60000 }, () => runOneScenario('ws'));
-test('end-to-end over HTTP long-poll: the same scenario with --transport=http', { timeout: 150000 }, () => runOneScenario('http'));
+test('end-to-end with a legacy --transport=http login: the stored value is tolerated and ignored (still WebSocket)', { timeout: 60000 }, () => runOneScenario('http'));

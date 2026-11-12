@@ -21,6 +21,7 @@ async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, regis
   const reg = registry || createRegistry();
   const { registerRelay } = require('./relay');
   const relay = registerRelay(app, { db, registry: reg });
+  app.decorate('relay', relay);
   await registerConnector(app, { db, registry: reg, onFrame: onFrame || relay.onFrame });
   const { registerSharing } = require('./routes/sharing');
   await registerSharing(app, { db, emailer, insecureDev, baseUrl });

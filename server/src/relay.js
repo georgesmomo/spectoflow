@@ -43,9 +43,9 @@ function registerRelay(app, { db, registry }) {
     for (const res of set) res.write(line);
   }
 
-  // registerConnector (connector.js) calls onFrame(machineId, frame) once per frame in a batch
-  // WITHOUT awaiting it, so a `hello` immediately followed by a `snapshot` in the same batch (the
-  // common real-world case — announce the project, then push its current state) would otherwise
+  // registerConnector (connector.js) calls onFrame(machineId, frame) once per frame WITHOUT awaiting
+  // it, so a `hello` immediately followed by a `snapshot` (the common real-world case — announce the
+  // project, then push its current state) would otherwise
   // race: the snapshot's lookup of the just-announced project could run before the hello's own
   // await chain has registered it. Serialize per machine so each frame is fully processed, in
   // arrival order, before the next one starts — regardless of whether the caller awaits.
@@ -222,12 +222,10 @@ function registerRelay(app, { db, registry }) {
     const u = new URL(req.raw.url, 'http://x');
     const args = argsFn(u, req.body || {}, u.pathname);
     const st = registry.status(owner.machineId);
-    // project.read always answers from the stored snapshot — never a live round trip — because the
-    // registry's `connected` flag (for an HTTP-transport machine) only means "recently touched base",
-    // not "currently blocked in a long-poll and able to answer synchronously"; a browser opening a
-    // project shouldn't have to wait out a full round trip (and possibly the reply timeout) just to
-    // read data that a `snapshot` frame already delivered. Writes still go live below, and correctly
-    // time out (504) if nobody is actually polling to receive them.
+    // project.read always answers from the stored snapshot — never a live round trip — so a browser
+    // opening a project doesn't have to wait out a full round trip (and possibly the reply timeout)
+    // just to read data that a `snapshot` frame already delivered. Writes still go live below, and
+    // correctly time out (504) if the machine never answers.
     if (opName === 'project.read') {
       const row = await db.findProject(serverId);
       const snapshot = row && row.last_snapshot ? JSON.parse(row.last_snapshot) : {};
