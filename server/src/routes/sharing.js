@@ -34,6 +34,14 @@ async function isAssignableProjectRole(db, ownerUserId, roleId) {
   return assignable.some((r) => r.id === roleId);
 }
 
+// Privilege-escalation guard: a member with `project.manage_members` may only hand out roles whose
+// permissions they hold themselves, and may only touch members whose current role they could also
+// hand out — otherwise a Viewer-plus-manage_members role is a one-step ladder to Admin.
+async function callerHoldsRole(db, req, projectId, roleId) {
+  return db.roleWithin(roleId, await db.resolveProjectPermissions(req.user.id, projectId));
+}
+const ESCALATION_ERROR = "You can't grant or change a role with more permissions than your own.";
+
 async function registerSharing(app, { db, emailer, insecureDev, baseUrl }) {
   app.get('/api/projects/:id/members', async (req, reply) => {
     if (!(await requirePermission(req, reply, db, req.params.id, 'project.read'))) return;
@@ -47,6 +55,7 @@ async function registerSharing(app, { db, emailer, insecureDev, baseUrl }) {
     if (typeof email !== 'string' || !email.includes('@')) return reply.code(400).send({ error: 'A valid email is required.' });
     const ownerUserId = await db.getProjectOwnerUserId(projectId);
     if (!(await isAssignableProjectRole(db, ownerUserId, roleId))) return reply.code(400).send({ error: 'Not a valid role for this project.' });
+    if (!(await callerHoldsRole(db, req, projectId, roleId))) return reply.code(403).send({ error: ESCALATION_ERROR });
     const token = await db.createInvitation({ projectId, email, roleId, invitedByUserId: req.user.id });
     const project = await db.findProject(projectId);
     const url = `${resolveBaseUrl(req, insecureDev, baseUrl)}/invitations/${token}`;
@@ -60,6 +69,10 @@ async function registerSharing(app, { db, emailer, insecureDev, baseUrl }) {
 
   app.delete('/api/projects/:id/members/:userId', async (req, reply) => {
     if (!(await requirePermission(req, reply, db, req.params.id, 'project.manage_members'))) return;
+    if (req.params.userId !== req.user.id) {
+      const target = await db.findMembership(req.params.id, req.params.userId);
+      if (target && !(await callerHoldsRole(db, req, req.params.id, target.roleId))) return reply.code(403).send({ error: ESCALATION_ERROR });
+    }
     const result = await db.removeProjectMember(req.params.id, req.params.userId);
     if (result === 'not-found') return reply.code(404).send({ error: 'Not a member of this project.' });
     if (result === 'protected') return reply.code(403).send({ error: "The project owner's membership can't be removed here — unpublish the project locally instead." });
@@ -72,6 +85,10 @@ async function registerSharing(app, { db, emailer, insecureDev, baseUrl }) {
     const { roleId } = req.body || {};
     const ownerUserId = await db.getProjectOwnerUserId(projectId);
     if (!(await isAssignableProjectRole(db, ownerUserId, roleId))) return reply.code(400).send({ error: 'Not a valid role for this project.' });
+    if (req.params.userId === req.user.id) return reply.code(403).send({ error: "You can't change your own role." });
+    const target = await db.findMembership(projectId, req.params.userId);
+    if (target && target.roleId !== db.SYSTEM_ROLE_IDS.OWNER && !(await callerHoldsRole(db, req, projectId, target.roleId))) return reply.code(403).send({ error: ESCALATION_ERROR });
+    if (!(await callerHoldsRole(db, req, projectId, roleId))) return reply.code(403).send({ error: ESCALATION_ERROR });
     const result = await db.changeMemberRole(projectId, req.params.userId, roleId);
     if (result === 'not-found') return reply.code(404).send({ error: 'Not a member of this project.' });
     if (result === 'protected') return reply.code(403).send({ error: "The project owner's role can't be changed here." });
