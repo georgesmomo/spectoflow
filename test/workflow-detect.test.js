@@ -23,7 +23,7 @@ test('an empty folder or documents only → design phase: build steps off, reaso
     const d = wd.detect(tree(files));
     assert.strictEqual(d.phase, 'design');
     assert.strictEqual(d.projectType, 'app');
-    assert.deepStrictEqual(enabled(d), { Brainstorm: true, Analysis: true, Spec: true, Plan: true, Develop: false, 'Unit tests': false, 'Integration tests': false, 'End-to-end tests': false, Review: false });
+    assert.deepStrictEqual(enabled(d), { Brainstorm: true, Analysis: true, Spec: true, Plan: true, Develop: false, 'Unit tests': false, 'Integration tests': false, 'End-to-end tests': false, 'Security review': false, Review: false });
     assert.strictEqual(d.steps.Develop.reason, 'design-no-code');
   }
 });
@@ -37,7 +37,7 @@ test("npm's placeholder package.json is not code; a real one is", () => {
 test('a Node app: build phase; unit tests on; E2E only with a setup; integration only with integration tests', () => {
   const app = wd.detect(tree({ 'package.json': JSON.stringify({ dependencies: { express: '^5' }, scripts: { start: 'node src/index.js' } }), 'src/index.js': 'x' }));
   assert.strictEqual(app.phase, 'build');
-  assert.deepStrictEqual(enabled(app), { Brainstorm: true, Analysis: true, Spec: true, Plan: true, Develop: true, 'Unit tests': true, 'Integration tests': false, 'End-to-end tests': false, Review: true });
+  assert.deepStrictEqual(enabled(app), { Brainstorm: true, Analysis: true, Spec: true, Plan: true, Develop: true, 'Unit tests': true, 'Integration tests': false, 'End-to-end tests': false, 'Security review': true, Review: true });
   assert.strictEqual(app.steps['End-to-end tests'].reason, 'no-e2e-setup');
 
   const withE2e = wd.detect(tree({ 'src/app.ts': 'x', 'playwright.config.ts': 'x', 'tests/integration/api.test.ts': 'x', 'tests/unit/a.test.ts': 'x' }));
@@ -82,7 +82,7 @@ test('node_modules, .git, build output and hidden folders are never scanned; the
 });
 
 test('suggest lists only the differences; applySteps rewrites only those checkboxes, user steps untouched', () => {
-  const root = tree({ '.spectoflow/workflow.md': TEMPLATE.replace('- [x] Review {cap:quality skill:code-review}', '- [x] Review {cap:quality skill:code-review}\n- [x] My own step {cap:quality}\n- [ ] Security audit {cap:security skill:security-review policy}') });
+  const root = tree({ '.spectoflow/workflow.md': TEMPLATE.replace(/^(- \[x\] Review .*)$/m, '$1\n- [x] My own step {cap:quality}\n- [ ] Security audit {cap:security skill:security-review policy}') });
   const before = fs.readFileSync(path.join(root, '.spectoflow', 'workflow.md'), 'utf8');
   const s = wd.suggest(root, { projectType: 'app' });
   assert.strictEqual(s.phase, 'design');

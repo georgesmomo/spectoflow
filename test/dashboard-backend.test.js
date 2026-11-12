@@ -299,12 +299,12 @@ test('POST /api/workflow/toggle enables a step whose line has a trailing {cap:..
   try {
     const wf = path.join(d, '.spectoflow', 'workflow.md');
     const before = fs.readFileSync(wf, 'utf8');
-    assert.match(before, /- \[ \] Integration tests \(optional\) \{cap:testing skill:write-e2e-tests\}/,
+    assert.match(before, /- \[ \] Integration tests \(optional\) \{cap:testing skill:write-e2e-tests needs:Develop\}/,
       'the default template really does carry a trailing annotation on this optional step');
     const res = await reqJSON(port, 'POST', '/api/workflow/toggle', { name: 'Integration tests' });
     assert.strictEqual(res.status, 200);
     const after = fs.readFileSync(wf, 'utf8');
-    assert.match(after, /- \[x\] Integration tests \(optional\) \{cap:testing skill:write-e2e-tests\}/i,
+    assert.match(after, /- \[x\] Integration tests \(optional\) \{cap:testing skill:write-e2e-tests needs:Develop\}/i,
       'the step is now enabled -- the annotation must not block the (optional) strip');
   } finally { srv.kill(); }
 });
@@ -315,10 +315,10 @@ test('POST /api/workflow/toggle also works on a non-optional step with a trailin
   const srv = await startServer(d, port);
   try {
     const wf = path.join(d, '.spectoflow', 'workflow.md');
-    assert.match(fs.readFileSync(wf, 'utf8'), /- \[x\] Brainstorm \{cap:intake skill:brainstorm\}/);
+    assert.match(fs.readFileSync(wf, 'utf8'), /- \[x\] Brainstorm \{cap:intake skill:brainstorm when:type=new\|feature&&size>=standard\}/);
     const res = await reqJSON(port, 'POST', '/api/workflow/toggle', { name: 'Brainstorm' });
     assert.strictEqual(res.status, 200);
-    assert.match(fs.readFileSync(wf, 'utf8'), /- \[ \] Brainstorm \{cap:intake skill:brainstorm\}/,
+    assert.match(fs.readFileSync(wf, 'utf8'), /- \[ \] Brainstorm \{cap:intake skill:brainstorm when:type=new\|feature&&size>=standard\}/,
       'toggling a step with an annotation but no "(optional)" marker must also work');
   } finally { srv.kill(); }
 });

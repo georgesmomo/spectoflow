@@ -231,7 +231,7 @@ test('workflow.suggest lists what fits the project now; workflow.apply writes on
   fs.writeFileSync(path.join(root, 'src', 'index.js'), 'x');
   const s = await ops['workflow.suggest'](root, {}, ctx());
   assert.strictEqual(s.phase, 'build');
-  assert.deepStrictEqual(s.changes.map((c) => [c.name, c.to, c.reason]), [['Develop', true, 'has-code'], ['Unit tests', true, 'has-code'], ['Review', true, 'has-code']]);
+  assert.deepStrictEqual(s.changes.map((c) => [c.name, c.to, c.reason]), [['Develop', true, 'has-code'], ['Unit tests', true, 'has-code'], ['Security review', true, 'has-code'], ['Review', true, 'has-code']]);
   assert.strictEqual(s.reasons['has-code'], 'the project has code');
 
   const c = ctx();
