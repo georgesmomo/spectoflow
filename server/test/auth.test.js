@@ -215,6 +215,8 @@ test('password reset: request never reveals whether the email exists; confirm up
     assert.strictEqual(emailer.sent.filter((m) => m.kind === 'reset').length, 0); // nothing actually sent for an unknown email
     const reqKnown = await a.inject({ method: 'POST', url: '/password-reset/request', payload: { email: 'alice@example.com' } });
     assert.strictEqual(reqKnown.statusCode, 200);
+    // The mail is sent after the reply (so timing doesn't reveal the account) — wait for it.
+    for (let i = 0; i < 100 && !emailer.sent.some((m) => m.kind === 'reset'); i++) await new Promise((r) => setTimeout(r, 20));
     const resetEmails = emailer.sent.filter((m) => m.kind === 'reset');
     assert.strictEqual(resetEmails.length, 1);
     const token = resetEmails[0].url.split('/password-reset/')[1];

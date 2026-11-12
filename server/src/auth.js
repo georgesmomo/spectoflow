@@ -8,6 +8,7 @@
  */
 const fastifyCookie = require('@fastify/cookie');
 const fastifyRateLimit = require('@fastify/rate-limit');
+const { sessionCookieOptions } = require('./security');
 
 const COOKIE = 'spf_session';
 const THIRTY_DAYS_S = 30 * 24 * 60 * 60;
@@ -42,8 +43,17 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
   await fastify.register(fastifyRateLimit, { global: false });
 
   function setSessionCookie(reply, token) {
-    reply.setCookie(COOKIE, token, { httpOnly: true, secure: !insecureDev, sameSite: 'lax', path: '/', maxAge: THIRTY_DAYS_S });
+    reply.setCookie(COOKIE, token, sessionCookieOptions({ insecureDev, baseUrl }, THIRTY_DAYS_S));
   }
+  // Work that must not change a response's timing (sending mail) runs after the reply; onClose waits
+  // for it so a shutdown never cuts a send in half.
+  const background = new Set();
+  function inBackground(fn) {
+    const p = Promise.resolve().then(fn).catch((err) => fastify.log.error(err, 'background task failed')).finally(() => background.delete(p));
+    background.add(p);
+  }
+  fastify.addHook('onClose', async () => { await Promise.allSettled([...background]); });
+  const limit = (max, timeWindow = '15 minutes') => ({ config: { rateLimit: { max, timeWindow } } });
   function clientMeta(req) { return { userAgent: (req.headers['user-agent'] || '').slice(0, 300), ip: req.ip }; }
 
   fastify.get('/signup', async (_req, reply) => reply.type('text/html').send(SIGNUP_HTML));
@@ -81,7 +91,10 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
     const email = req.body && req.body.email;
     const password = req.body && req.body.password;
     const user = typeof email === 'string' ? await db.findUserByEmail(email) : null;
-    if (!user || typeof password !== 'string' || !(await db.verifyPassword(user, password))) {
+    // Always one argon2 verification — against a dummy hash when the email is unknown — so an
+    // unknown email and a wrong password are indistinguishable by response and by timing.
+    const ok = await db.verifyPassword(user, typeof password === 'string' ? password : '');
+    if (!user || typeof password !== 'string' || !ok) {
       return reply.code(401).send({ error: 'Incorrect email or password.' });
     }
     await db.touchLastLogin(user.id);
@@ -98,13 +111,13 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
     return { ok: true };
   });
 
-  fastify.get('/verify-email/:token', async (req, reply) => {
+  fastify.get('/verify-email/:token', limit(30), async (req, reply) => {
     const userId = await db.consumeEmailVerificationToken(req.params.token);
     if (!userId) return reply.code(400).type('text/html').send(VERIFY_FAIL_HTML);
     await db.markEmailVerified(userId);
     return reply.type('text/html').send(VERIFY_OK_HTML);
   });
-  fastify.post('/account/resend-verification', async (req, reply) => {
+  fastify.post('/account/resend-verification', limit(5), async (req, reply) => {
     const token = await db.createEmailVerificationToken(req.user.id);
     const user = await db.findUserById(req.user.id);
     const url = `${resolveBaseUrl(req, insecureDev, baseUrl)}/verify-email/${token}`;
@@ -118,8 +131,11 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
 
   fastify.post('/password-reset/request', { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, async (req, reply) => {
     const email = req.body && req.body.email;
-    const user = typeof email === 'string' ? await db.findUserByEmail(email) : null;
-    if (user) {
+    // The lookup, the token and the mail all happen after the reply, so the response (body AND
+    // timing) is the same whether or not the account exists.
+    inBackground(async () => {
+      const user = typeof email === 'string' ? await db.findUserByEmail(email) : null;
+      if (!user) return;
       const token = await db.createPasswordResetToken(user.id);
       const url = `${resolveBaseUrl(req, insecureDev, baseUrl)}/password-reset/${token}`;
       try {
@@ -127,17 +143,17 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
       } catch (err) {
         fastify.log.error(err, 'failed to send password reset email');
       }
-    }
+    });
     return { ok: true }; // identical response whether or not the email exists
   });
-  fastify.get('/password-reset/:token', async (req, reply) => {
+  fastify.get('/password-reset/:token', limit(30), async (req, reply) => {
     const token = req.params.token;
     if (typeof token !== 'string' || !/^spf_[A-Za-z0-9_-]+$/.test(token)) {
       return reply.code(400).type('text/html').send(PASSWORD_RESET_INVALID_HTML);
     }
     return reply.type('text/html').send(PASSWORD_RESET_HTML(token));
   });
-  fastify.post('/password-reset/confirm', async (req, reply) => {
+  fastify.post('/password-reset/confirm', limit(10), async (req, reply) => {
     const { token, newPassword } = req.body || {};
     if (typeof newPassword !== 'string' || newPassword.length < 12) return reply.code(400).send({ error: 'Password must be at least 12 characters.' });
     const userId = typeof token === 'string' ? await db.consumePasswordResetToken(token) : null;

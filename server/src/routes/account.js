@@ -1,4 +1,5 @@
 'use strict';
+const { sessionCookieOptions } = require('../security');
 const ACCOUNT_PAGE_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>spectoflow — account</title>
 <style>body{font:14px system-ui;background:#0f1116;color:#e7e9f2;max-width:640px;margin:32px auto;padding:0 16px}
 h2{font-size:15px;border-bottom:1px solid #2a2e3d;padding-bottom:6px}
@@ -41,7 +42,7 @@ document.getElementById('mForm').addEventListener('submit', async (e) => {
 load();
 </script></body></html>`;
 
-async function registerAccount(app, { db, insecureDev }) {
+async function registerAccount(app, { db, insecureDev, baseUrl }) {
   app.get('/account', async (_req, reply) => reply.type('text/html').send(ACCOUNT_PAGE_HTML));
 
   app.get('/api/account', async (req) => {
@@ -57,7 +58,7 @@ async function registerAccount(app, { db, insecureDev }) {
     await db.updatePassword(user.id, newPassword);
     await db.revokeAllSessionsForUser(user.id); // including the current one — reissue below so this browser tab stays signed in
     const session = await db.createSession(user.id, { userAgent: (req.headers['user-agent'] || '').slice(0, 300), ip: req.ip });
-    reply.setCookie('spf_session', session.token, { httpOnly: true, secure: !insecureDev, sameSite: 'lax', path: '/', maxAge: 30 * 24 * 60 * 60 });
+    reply.setCookie('spf_session', session.token, sessionCookieOptions({ insecureDev, baseUrl }, 30 * 24 * 60 * 60));
     return { ok: true };
   });
 

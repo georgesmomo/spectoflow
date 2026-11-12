@@ -198,7 +198,8 @@ function registerRelay(app, { db, registry }) {
     const access = await checkAccess(req.user.id, serverId, 'project.read');
     if (access === 'not-member') return reply.code(404).send({ error: 'Unknown project.' });
     if (access === 'forbidden') return reply.code(403).send({ error: 'You do not have permission to view this project.' });
-    reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    // reply.raw bypasses Fastify's onSend hook, so the security headers are added by hand here.
+    reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', ...app.securityHeaders });
     reply.raw.write('data: ' + JSON.stringify({ type: 'hello' }) + '\n\n');
     if (!sse.has(serverId)) sse.set(serverId, new Set());
     sse.get(serverId).add(reply.raw);
