@@ -34,7 +34,7 @@
     {"id":"personalize","enabled":true}
   ],
   "runners": {
-    "claude": "claude -p --permission-mode acceptEdits",
-    "codex": "codex exec"
+    "claude": "claude -p --output-format stream-json --verbose --permission-mode acceptEdits",
+    "codex": "codex exec --json"
   }
 }

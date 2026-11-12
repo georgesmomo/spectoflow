@@ -210,3 +210,62 @@ test('at boot, runs still recorded as running after a crash become "interrupted"
   assert.ok(after[0].endedAt);
   assert.strictEqual(reconcileRunsOnBoot(proj), 0);
 });
+
+// ---- usage capture (agent output formats) ----
+const STREAM = path.join(KIT, 'test', 'fixtures', 'stream-agent.js').split(path.sep).join('/');
+function withRunnerConfig(patch) {
+  const proj = installWithStub();
+  const cfgPath = path.join(proj, '.spectoflow', 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  Object.assign(cfg, patch);
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n'); allowRunners(proj);
+  return proj;
+}
+
+test('a stream-json agent: text keeps flowing through the sentinel pipeline, usage lands on the run, the event and the totals', async () => {
+  const proj = withRunnerConfig({ runners: { claude: `node ${STREAM}` }, runnerOutput: { claude: 'claude-stream-json' } });
+  const events = await runOnce(proj, 'go');
+  const raw = events.filter((e) => e.type === 'run-line').map((e) => e.chunk).join('');
+  assert.match(raw, /all good from the stream/);
+  assert.match(raw, /a stray plain line/, 'a non-JSON line still goes through as text');
+  assert.ok(!/"type":"assistant"/.test(raw), 'the NDJSON itself never reaches the chat');
+  const rt = store.readRuntime(proj);
+  assert.ok(rt.messages.some((m) => m.role === 'developer' && /finished T-001/.test(m.text)), 'sentinel parsed');
+  const end = events.find((e) => e.type === 'run-end');
+  const expected = { inputTokens: 10, outputTokens: 20, cacheReadTokens: 300, cacheCreationTokens: 400, costUsd: 0.05, durationMs: 1234, numTurns: 2, sessionId: 'sess-123' };
+  assert.deepStrictEqual(end.usage, expected);
+  assert.deepStrictEqual(rt.agents[0].usage, expected);
+  assert.strictEqual(rt.usage.byAgent.claude.runs, 1);
+  assert.strictEqual(rt.usage.byAgent.claude.outputTokens, 20);
+  assert.strictEqual(rt.usage.byAgent.claude.costUsd, 0.05);
+  assert.strictEqual(Object.keys(rt.usage.byDay).length, 1);
+});
+
+test('a custom runner keeps plain text unless the project sets runnerOutput: nothing is parsed, no usage', async () => {
+  const proj = withRunnerConfig({ runners: { claude: `node ${STREAM}` } });
+  const events = await runOnce(proj, 'go');
+  const raw = events.filter((e) => e.type === 'run-line').map((e) => e.chunk).join('');
+  assert.match(raw, /"type":"result"/, 'the NDJSON is shown as the plain text it is');
+  assert.strictEqual(events.find((e) => e.type === 'run-end').usage, undefined);
+  assert.strictEqual(store.readRuntime(proj).usage, undefined);
+});
+
+test('resolveRunnerOutput: registry default → its format, explicit setting wins, custom command → text', () => {
+  const { resolveRunnerOutput, resolveRunnerCommand } = require('../lib/dashboard/runner');
+  const adapters = require('../lib/adapters');
+  const agent = (id) => adapters.knownAgents().find((a) => a.id === id);
+  assert.strictEqual(agent('claude').output, 'claude-stream-json');
+  assert.match(agent('claude').runner, /--output-format stream-json --verbose/);
+  assert.strictEqual(agent('codex').output, 'codex-jsonl');
+  assert.strictEqual(agent('gemini').output, 'text');
+  assert.strictEqual(resolveRunnerOutput({}, 'claude', agent('claude').runner), 'claude-stream-json');
+  assert.strictEqual(resolveRunnerOutput({}, 'claude', 'claude -p --model x'), 'text');
+  assert.strictEqual(resolveRunnerOutput({ runnerOutput: { claude: 'codex-jsonl' } }, 'claude', 'my-wrapper'), 'codex-jsonl');
+  assert.strictEqual(resolveRunnerOutput({ runnerOutput: { claude: 'bogus' } }, 'claude', 'my-wrapper'), 'text');
+  // A project still holding an earlier default runs the current default, trusted like it.
+  assert.strictEqual(resolveRunnerCommand('/nowhere', { runners: { claude: 'claude -p --permission-mode acceptEdits' } }, 'claude'), agent('claude').runner);
+  assert.strictEqual(resolveRunnerCommand('/nowhere', { runners: { codex: 'codex exec' } }, 'codex'), 'codex exec --json');
+  assert.strictEqual(resolveRunnerCommand('/nowhere', { runners: { claude: 'claude -p --model x' } }, 'claude'), 'claude -p --model x');
+  const trust = require('../lib/runner-trust');
+  assert.ok(trust.isDefault('claude', 'claude -p --permission-mode acceptEdits'), 'an earlier default is not "custom"');
+});

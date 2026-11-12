@@ -112,3 +112,19 @@ test('errors when no runner is configured for the requested agent', () => {
   const r = runSummarize(proj, { agent: 'nope' }, () => {});
   assert.match(r.error, /No runner configured/);
 });
+
+test('with a stream-json agent the digest is the assistant text, not the NDJSON, and the usage is recorded', async () => {
+  const proj = installWithStub();
+  const cfgPath = path.join(proj, '.spectoflow', 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  cfg.runners = { claude: `node ${path.join(KIT, 'test', 'fixtures', 'stream-agent.js').split(path.sep).join('/')}` };
+  cfg.runnerOutput = { claude: 'claude-stream-json' };
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n'); allowRunners(proj);
+  seedMessages(proj, [{ role: 'user', text: 'x' }]);
+  const r = runSummarize(proj, { agent: 'claude' }, () => {});
+  await waitForClose(r);
+  const msgs = store.readRuntime(proj).messages;
+  assert.match(msgs[0].text, /all good from the stream/);
+  assert.ok(!/"type":"result"/.test(msgs[0].text));
+  assert.strictEqual(store.readRuntime(proj).usage.byAgent.claude.runs, 1);
+});
