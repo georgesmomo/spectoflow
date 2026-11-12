@@ -11,7 +11,7 @@ const { registerAuth } = require('./auth');
 const { registerConnector, createRegistry } = require('./connector');
 const { injectDesign } = require('../../lib/dashboard/inject-design');
 
-async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, registry, emailer, baseUrl }) {
+async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, registry, emailer, baseUrl, revocationCheckMs }) {
   const app = Fastify({ trustProxy: !!trustProxy });
   const PUBLIC_DIR = publicDir || path.resolve(__dirname, '..', '..', 'lib', 'dashboard', 'public');
   app.get('/healthz', async () => ({ ok: true }));
@@ -22,7 +22,7 @@ async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, regis
   const { registerRelay } = require('./relay');
   const relay = registerRelay(app, { db, registry: reg });
   app.decorate('relay', relay);
-  await registerConnector(app, { db, registry: reg, onFrame: onFrame || relay.onFrame });
+  await registerConnector(app, { db, registry: reg, onFrame: onFrame || relay.onFrame, revocationCheckMs });
   const { registerSharing } = require('./routes/sharing');
   await registerSharing(app, { db, emailer, insecureDev, baseUrl });
   const { registerAdmin } = require('./routes/admin');

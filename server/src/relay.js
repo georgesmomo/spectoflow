@@ -33,6 +33,7 @@ const OP_PERMISSIONS = {
 function registerRelay(app, { db, registry }) {
   const pending = new Map();        // reqId -> {resolve,timer,machineId} — a reply is only honoured from machineId
   const sse = new Map();            // serverId -> Set<reply.raw>
+  const sseBySession = new Map();   // sessionId -> Set<reply.raw> — closed the moment the session is revoked
   const localIdOf = new Map();      // serverId -> {machineId, localId}
   const chains = new Map();         // machineId -> tail promise of its frame-processing chain
 
@@ -201,9 +202,27 @@ function registerRelay(app, { db, registry }) {
     reply.raw.write('data: ' + JSON.stringify({ type: 'hello' }) + '\n\n');
     if (!sse.has(serverId)) sse.set(serverId, new Set());
     sse.get(serverId).add(reply.raw);
-    req.raw.on('close', () => { const set = sse.get(serverId); if (set) set.delete(reply.raw); });
+    if (req.sessionId) {
+      if (!sseBySession.has(req.sessionId)) sseBySession.set(req.sessionId, new Set());
+      sseBySession.get(req.sessionId).add(reply.raw);
+    }
+    req.raw.on('close', () => {
+      const set = sse.get(serverId); if (set) set.delete(reply.raw);
+      const bySession = sseBySession.get(req.sessionId); if (bySession) { bySession.delete(reply.raw); if (!bySession.size) sseBySession.delete(req.sessionId); }
+    });
     return reply;
   });
+
+  // Logging out, changing the password or revoking a device must cut that session's live event
+  // streams at once — a revoked cookie must not keep receiving a project's events.
+  const onSessionRevoked = (sessionId) => {
+    const set = sseBySession.get(sessionId);
+    if (!set) return;
+    for (const res of [...set]) { try { res.end(); } catch (_) { /* already closed */ } }
+    sseBySession.delete(sessionId);
+  };
+  db.events.on('session-revoked', onSessionRevoked);
+  app.addHook('onClose', (_i, done) => { db.events.off('session-revoked', onSessionRevoked); done(); });
 
   app.all('/api/*', async (req, reply) => {
     if (req.raw.url.startsWith('/api/hub/') || req.raw.url.startsWith('/api/events')) return reply.callNotFound();
