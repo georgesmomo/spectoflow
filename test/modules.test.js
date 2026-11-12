@@ -18,6 +18,11 @@ const TPL = path.resolve(__dirname, '..', 'templates');
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-mod-home-'));
 const ENV = { ...process.env, SPECTOFLOW_HOME: HOME, NO_COLOR: '1' };
 const cli = (args, opts = {}) => execFileSync('node', [BIN, ...args], { stdio: 'pipe', encoding: 'utf8', env: ENV, ...opts });
+// A failing command prints its reason on stdout and sets the exit code.
+function failing(args, re, opts = {}) {
+  try { cli(args, opts); } catch (e) { assert.match(String(e.stdout) + String(e.stderr), re); return; }
+  assert.fail('expected the command to fail');
+}
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stf-mod-'));
 function init(...args) { const d = tmp(); cli(['init', d, '--agent=claude', ...args]); return d; }
 const sf = (d, rel) => path.join(d, '.spectoflow', ...rel.split('/'));
@@ -103,8 +108,8 @@ test('profiles: standard adds analysis/architecture/e2e/security, full is the wh
   assert.strictEqual(cfgOf(core).profile, 'custom');
   assert.ok(fs.existsSync(sf(core, 'agents/security-engineer.md')) && !fs.existsSync(sf(core, 'agents/architect.md')));
 
-  assert.throws(() => cli(['init', tmp(), '--profile=huge']), /unknown profile/);
-  assert.throws(() => cli(['init', tmp(), '--modules=nope']), /unknown module/);
+  failing(['init', tmp(), '--profile=huge'], /unknown profile/);
+  failing(['init', tmp(), '--modules=nope'], /unknown module/);
 });
 
 test('the manifest of a core install tracks exactly the installed framework files', () => {
@@ -219,5 +224,5 @@ test('spectoflow modules lists every module with its state; add/remove CLI round
   assert.match(cli(['add', 'security'], { cwd: d }), /already installed/);
   assert.match(cli(['remove', 'security'], { cwd: d }), /removed security/);
   assert.match(cli(['remove', 'security'], { cwd: d }), /was not installed/);
-  assert.throws(() => cli(['add', 'nope'], { cwd: d }), /unknown module|Command failed/);
+  failing(['add', 'nope'], /unknown module/, { cwd: d });
 });
