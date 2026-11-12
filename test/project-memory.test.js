@@ -28,7 +28,7 @@ const setAuto = (root, v) => {
 };
 
 test('the factory keeps each memory to its own categories, headings, title and file', () => {
-  assert.deepStrictEqual(pm.CATEGORIES, ['conventions', 'pitfalls', 'glossary', 'constraints']);
+  assert.deepStrictEqual(pm.CATEGORIES, ['project', 'conventions', 'pitfalls', 'glossary', 'constraints']);
   assert.deepStrictEqual(brain.CATEGORIES, ['profile', 'preferences', 'workflow', 'avoid']);
   const root = project(), f = pm.fileFor(root);
   assert.strictEqual(f, path.join(root, '.spectoflow', 'memory.md'));
@@ -37,7 +37,7 @@ test('the factory keeps each memory to its own categories, headings, title and f
   pm.add({ category: 'pitfalls', text: 'The staging API rejects requests without X-Tenant' }, f);
   pm.add({ category: 'profile', text: 'Falls back to conventions' }, f);
   assert.strictEqual(fs.readFileSync(f, 'utf8').replace(/ <!--.*?-->/g, ''),
-    '# Project memory\n\n## Conventions\n- Falls back to conventions\n\n## Pitfalls\n- The staging API rejects requests without X-Tenant\n\n## Glossary\n\n## Constraints\n');
+    '# Project memory\n\n## Project\n\n## Conventions\n- Falls back to conventions\n\n## Pitfalls\n- The staging API rejects requests without X-Tenant\n\n## Glossary\n\n## Constraints\n');
   assert.ok(/<!-- id:m\w+ by:user at:\d{4}-\d{2}-\d{2} -->/.test(fs.readFileSync(f, 'utf8')), 'project ids start with m');
   assert.ok(!fs.existsSync(brain.brainPath()), 'the personal brain was not touched');
 });
@@ -143,11 +143,12 @@ test('memory routes map to their ops; the relay lists memory.* but never memory.
   assert.ok(!relay.includes("'memory.move':"), 'memory.move stays local');
 });
 
-test('spectoflow init ships no memory.md, and update never touches one', () => {
+test('spectoflow init ships no memory.md of its own (only the project card), and update never touches one', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-pmem-upd-'));
   execFileSync(process.execPath, [BIN, 'init', root], { stdio: 'pipe', env: process.env });
   const f = pm.fileFor(root);
-  assert.ok(!fs.existsSync(f));
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'templates', 'memory.md')), 'the kit ships none');
+  assert.deepStrictEqual(pm.read(f).entries.map((e) => e.category), ['project'], 'init writes the project card, nothing else');
   const text = '# Project memory\n\n## Pitfalls\n- hand written\n';
   fs.writeFileSync(f, text);
   const report = runUpdate({ projectRoot: root, templatesDir: path.join(__dirname, '..', 'templates'), version: '9.9.9', force: true });

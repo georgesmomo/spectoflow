@@ -394,6 +394,30 @@ function workflowCmd() {
   console.log(`\n  ${c.g('✓')} ${changed.length} step(s) updated in .spectoflow/workflow.md\n`);
 }
 
+// ---- context: the project card, kept in .spectoflow/memory.md (D81) ----
+function contextCmd() {
+  const root = process.cwd();
+  if (!fs.existsSync(path.join(root, '.spectoflow', 'config.json'))) { console.log('No spectoflow project here. Run: spectoflow init'); process.exitCode = 1; return; }
+  const card = require('../lib/project-card');
+  const refresh = argv.includes('--refresh'), asJson = argv.includes('--json');
+  const before = card.status(root);
+  const r = refresh ? card.write(root) : null;
+  const d = r ? { facts: r.facts, fingerprint: r.fingerprint, empty: r.empty } : card.detect(root);
+  const after = refresh ? card.status(root) : before;
+  if (asJson) {
+    console.log(JSON.stringify({ file: '.spectoflow/memory.md', saved: after.saved, stale: after.stale, refreshed: !!(r && r.changed), fingerprint: d.fingerprint, bytes: card.cardBytes(d.facts), facts: d.facts }, null, 2));
+    return;
+  }
+  console.log(wordmark());
+  console.log(`  ${c.bold('spectoflow context')}${refresh ? c.dim('   (refresh)') : ''}   ${c.dim('— the project card, section "Project" of .spectoflow/memory.md')}\n`);
+  for (const f of d.facts) console.log(`  ${c.amber('•')} ${f.text}`);
+  console.log('');
+  if (refresh) console.log(`  ${c.g('✓')} ${r.changed ? 'Card written to .spectoflow/memory.md' : 'Card already up to date'} ${c.dim('(lines you or your agent added are never touched)')}\n`);
+  else if (!before.saved) console.log(`  ${c.y('!')} Not saved yet — run ${c.g('spectoflow context --refresh')} to write it to .spectoflow/memory.md\n`);
+  else if (before.stale) console.log(`  ${c.y('!')} The saved card is out of date — run ${c.g('spectoflow context --refresh')}\n`);
+  else console.log(`  ${c.g('✓')} The saved card is up to date.\n`);
+}
+
 // ---- runners: the commands that launch agents, and which custom ones are allowed on this machine (D76) ----
 function runnersCmd() {
   const root = process.cwd();
@@ -686,6 +710,7 @@ ${c.bold('Explore')}
   ${c.g('agents')}                      list the team personas
   ${c.g('skills')}                      list the procedures
   ${c.g('workflow')}                    show the enabled pipeline steps
+  ${c.g('context')} ${c.dim('[--refresh] [--json]')}  the project card: stack, commands, modules, deploy
 
 ${c.bold('Options')}
   ${c.g('-v')}, ${c.g('--version')}                print the version
@@ -757,6 +782,7 @@ const HELP = {
     ${c.g('brain setup')}    register the MCP server in each installed agent's USER-level config (once
                    per machine; never touches an existing entry; Goose gets a snippet to paste)
   Learned facts are added directly by default: ${c.g('spectoflow config set brain.autoAdd false')} to confirm them first.`,
+  context: `${c.bold('spectoflow context')} ${c.dim('[--refresh] [--json]')}\n\n  The project card: language(s) and versions, package manager, the commands to install / run / test / build,\n  how the project is deployed today, and its top-level modules — read from the files, one line each. It lives\n  in the "Project" section of ${c.dim('.spectoflow/memory.md')}; your agent reads it at session start.\n    ${c.g('context')}            show what the files say now, and whether the saved card is up to date\n    ${c.g('context --refresh')}  write it (only the lines spectoflow wrote are replaced — yours stay)\n    ${c.g('context --json')}     the same as JSON`,
   runners: `${c.bold('spectoflow runners')} ${c.dim('[allow <agent>]')}\n\n  The commands that launch each agent (${c.dim('.spectoflow/config.json → runners')}). A command other than the\n  agent's default only runs once you allow it on this machine — config.json is committed, so it can come\n  from a cloned repository, a teammate, or an agent's edit.\n    ${c.g('runners')}                list them: default · allowed · needs your OK\n    ${c.g('runners allow <agent>')}  allow that agent's current command, for this project, on this machine`,
   stop: `${c.bold('spectoflow stop')}\n  Stop the running dashboard (alias for ${c.g('spectoflow dashboard stop')}).`,
   config: `${c.bold('spectoflow config')} ${c.dim('[get <key> | set <key> <value>]')}\n
@@ -779,6 +805,7 @@ const fns = {
   agents: () => { console.log(wordmark()); printAgents(false); },
   skills: () => { console.log(wordmark()); printSkills(false); },
   workflow: workflowCmd,
+  context: contextCmd,
   skill: () => runCustomize('skill'),
   agent: () => runCustomize('agent'),
 };
