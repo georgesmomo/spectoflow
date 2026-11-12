@@ -1,6 +1,6 @@
 {
   "name": "spectoflow-server",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Hosted relay for spectoflow's online dashboard (sub-project C1) — not published, deployed alongside a checkout of the spectoflow repo.",
   "main": "src/index.js",
@@ -15,14 +15,14 @@
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
     "@fastify/rate-limit": "^10.2.1",
-    "@fastify/static": "^8.0.3",
+    "@fastify/static": "^10.1.10",
     "@fastify/websocket": "^11.0.2",
     "argon2": "^0.41.1",
     "better-sqlite3": "^13.0.0",
-    "fastify": "^5.1.0",
+    "fastify": "^5.12.8",
     "knex": "^3.1.0",
     "mysql2": "^3.11.4",
-    "nodemailer": "^6.10.1",
+    "nodemailer": "^10.5.0",
     "pg": "^8.13.1"
   }
 }
