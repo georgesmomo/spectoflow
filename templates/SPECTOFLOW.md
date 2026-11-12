@@ -88,20 +88,27 @@ the dashboard and you can co-edit. Reflect work as you go (status + comment); no
    **autopilot** — one stated assumption, proceed · **semi** / **manual** — clarify.
 3. **Classify** — Quick / Standard / Major. Highest signal wins: **scope · risk/reversibility ·
    ambiguity · novelty**. Risk can force the level up even for tiny effort.
-4. **Gate** — by `mode` (`.spectoflow/config.json`): **yolo** and **autopilot** proceed · **semi**
-   (default) confirms if ambiguous/borderline/risky **and always for a Major** · **manual** confirms each
-   step. The brief from clarification is presented for validation once complete, except in yolo/autopilot.
-5. **Load** — the enabled steps of `.spectoflow/workflow.md` (single source of truth) and only the skills
-   they need. **A step the request needs is disabled?** See *Keep the workflow in step* — never skip silently.
-6. **Run** — execute. A **policy gate** (`.spectoflow/policy.md`) can interrupt at any point, any mode.
+4. **Gate** — by `mode` (`.spectoflow/config.json`): **yolo** proceeds · **autopilot** proceeds, stopping only for
+   the brief's validation and policy gates · **semi** (default) confirms if ambiguous/borderline/risky **and
+   always for a Major** · **manual** confirms each step. The brief from clarification is presented for
+   validation once complete, except in yolo.
+5. **Run the flow** — `workflow.md` is a graph (`needs`, `when`, `gate`, `check`, `on-reject`).
+   `spectoflow next --request "<request>" --facts size=<quick|standard|major>,type=<new|feature|bugfix|refactor|
+   docs>,touches=<auth,payment,…>,target=<none|local|vps|platform>` (or `--task T-012`) starts a run and lists the
+   steps to do now, each with persona, skill and a brief of what earlier steps reported. **Tell the user which
+   steps it skipped and why.** Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact
+   path]` (a review that finds a defect: `--reject "why"` — the work loops back, at most 3 times); call `next`
+   again until the run is complete. A **gate**: ask the user, then `spectoflow flow approve <step>`. Blocked or
+   interrupted: tell the user, then `flow resume|abort`. **A step the request needs is disabled?** See *Keep
+   the workflow in step* — never skip silently.
+6. **Policy** — a gate in `.spectoflow/policy.md` can interrupt at any point, in any mode.
 
 ## New / empty project → Intake
 
 If `plans/` and `specs/` are empty (checked as above): greet the user, state the mode, and **ask what they
 want to build** — via the clarify skill, usage context first — then **brainstorm → analysis → spec → plan**
-(write `specs/*.md`, then `plans/*.md`) before any implementation. On your first reply in a fresh project
-give a short next-steps hint: say what you want to build (plain language), and the dashboard's URL and
-whether it is running.
+(write `specs/*.md`, then `plans/*.md`) before any implementation. On your first reply in a fresh project,
+hint at the next step: say what you want to build; and give the dashboard's URL, running or not.
 
 ## Customize spectoflow itself — dashboards, skills, agents
 
@@ -116,10 +123,9 @@ Clarify first when the ask is vague; mode and policy apply as usual; report thro
 
 ## Workflow, capabilities, agents, skills
 
-The **active workflow** is `.spectoflow/workflow.md` — a checklist of enabled steps, editable (also from the
-dashboard), the single source: never restate it elsewhere. **Capabilities** (`capabilities.md`) are a
-palette. **Agents** are stable team personas; **skills** are the evolving procedures. A step → a capability
-→ its agent → a skill; improve a skill without touching the agent.
+The **active workflow** is `.spectoflow/workflow.md` — a graph of steps, editable (also from the dashboard), the
+single source: never restate it elsewhere. **Capabilities** are a palette (`capabilities.md`), **agents** stable
+personas, **skills** the evolving procedures: a step → a capability → its agent → a skill.
 
 ### Keep the workflow in step with the project
 
@@ -134,18 +140,16 @@ or disable a step by changing only its checkbox line.
   (default) tell the user which step and why, and ask first; with `true`, enable it and say so.
   **Disabling** a step always goes through the user.
 - `spectoflow workflow suggest` (or the dashboard's *Analyze the project*) re-runs the file analysis.
-- **A step is off because its module isn't installed** (reason `module-missing`; `config.json` → `modules`
-  lists what is) — this install is light by design. When a request needs it (brainstorm, analysis, ADRs,
-  security review, end-to-end tests…), tell the user which module (`spectoflow modules` lists them) and offer
-  `spectoflow add <module>` — one command, it switches the steps it unlocks back on. Never write around a
-  missing skill.
+- **A step is off because its module isn't installed** (`module-missing`; `config.json` → `modules` lists what
+  is). When a request needs it (brainstorm, analysis, ADRs, security review, end-to-end tests…), tell the user
+  which module (`spectoflow modules`) and offer `spectoflow add <module>` — it switches the steps it unlocks
+  back on. Never write around a missing skill.
 
 ### The five commands
 
-`/sf` (anything: it clarifies, then runs the right path), `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check`
-(review + tests against the spec) — installed for every agent that supports project commands. A user whose
-agent doesn't can write "sf-spec …" in plain words: run that step as the command's text says (spec → plan →
-build → check; each names its skill).
+`/sf` (anything: it clarifies, then runs the right path), `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check` —
+installed for every agent that supports project commands. A user whose agent doesn't can write "sf-spec …" in
+plain words: run that step as the command's text says (each names its skill).
 
 ## Policy
 

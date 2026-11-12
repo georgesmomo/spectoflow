@@ -71,7 +71,7 @@ Your **artifacts are markdown, and they live at the project root, not in here**:
 | Path | What it is |
 |------|------------|
 | `SPECTOFLOW.md` | **The brain** — the intent router, the modes, and the standing rules your agent follows. |
-| `workflow.md` | The **single** workflow definition (the pipeline steps and their capability/skill). |
+| `workflow.md` | The **single** workflow definition: a graph of one-line steps (capability, skill, and optionally `needs`, `when`, `required`, `gate`, `check`, `on-reject`). `spectoflow next` runs it step by step; the dashboard shows it. |
 | `capabilities.md` | The capability palette (intake, analysis, planning, implementation, testing, quality, security, governance…) and how it adapts to the project type. |
 | `policy.md` | **Non-negotiable gates** — actions that need explicit human approval regardless of mode (prod deploy, destructive migration, security change, spend, source-of-truth drift at done/Major). |
 | `config.json` | Your settings: `mode`, `language`, active `agent`, `runners`, `design`, plans/specs dir. **Yours to edit** — `update` never overwrites it. |

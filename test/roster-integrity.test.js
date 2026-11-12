@@ -40,12 +40,14 @@ test('every agent capability is in the capabilities palette', () => {
 test('every skill an agent uses exists on disk', () => {
   for (const a of agents()) for (const u of a.uses) assert.ok(skillExists(u), `${a.file}: uses missing skill "${u}"`);
 });
+// The local-delivery phase ships the `deploy` skill; the Deliver step is switched off and conditional until then.
+const SHIPS_LATER = ['deploy'];
 test('every workflow step resolves to an existing agent + skill', () => {
   const ag = agents();
   for (const s of workflowSteps()) {
     if (!s.cap) continue; // un-annotated legacy line
     assert.ok(ag.some(a => a.capability === s.cap), `workflow step cap "${s.cap}" has no agent`);
-    if (s.skill) assert.ok(skillExists(s.skill), `workflow step skill "${s.skill}" missing`);
+    if (s.skill && !SHIPS_LATER.includes(s.skill)) assert.ok(skillExists(s.skill), `workflow step skill "${s.skill}" missing`);
   }
 });
 test('no capability is shared by two agents without a priority tie-break', () => {

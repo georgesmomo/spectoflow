@@ -5,6 +5,19 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D23), `docs/ROADMAP.md` (what's next).
 
+## What exists (v0.37.0 — see DECISIONS D82: phase 3, the graph engine)
+
+**`workflow.md` is a graph, run by one engine.** Same one-line steps; `{…}` gains optional keys (`needs`, `when`, `required`,
+`gate:user|policy`, `check:test|health|artifact`, `on-reject` + `max`, `id`, `profile`) — an old file is the same straight
+line. `lib/flow/`: `expr.js` (no-eval condition language over size/type/touches/target/rigor/mode), `parse.js` (graph +
+errors with line numbers; `store.readWorkflow` keeps its shape, `readWorkflowGraph` adds the rest), `engine.js` (pure
+state machine: plan/next/begin/approve/complete/answer/replan/interrupt/resume; adaptive vs strict, rigor presets, gates by
+mode, bounded reject loops), `runs.js` (`.spectoflow/runs/<id>/state.json` + `log.jsonl`, gitignored, locked), `checks.js`
+(test = the card's `Test:` line run without a shell; artifact; health = stub), `index.js` (the service), `cli.js` →
+`spectoflow next|done|flow` for an agent with no dashboard. `dashboard/orchestrator.js` drives the same engine (mirror in
+`runtime.orchestration`, briefs between steps, `awaiting_answer`, `orchestrate.resume`, `config.flowParallel`); the Workflow
+tab draws the graph. Not relayed yet: `orchestrate.resume` is missing from `server/src/relay.js` `OP_PERMISSIONS`.
+
 ## What exists (v0.35.0 — see DECISIONS D80)
 
 **Redesign 1.0 decided; phase 0 (hardening) shipped.** The plan is `docs/refonte-1.0-plan.md` (phases 0–8:

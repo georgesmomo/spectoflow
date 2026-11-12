@@ -13,7 +13,7 @@ function project() {
   return d;
 }
 
-test('reconcileOnBoot fails a stale awaiting_approval orchestration and its in-flight step', () => {
+test('reconcileOnBoot marks a stale awaiting_approval orchestration interrupted (resumable) and puts its in-flight step back to pending', () => {
   const d = project();
   store.writeRuntime(d, {
     orchestration: {
@@ -29,8 +29,8 @@ test('reconcileOnBoot fails a stale awaiting_approval orchestration and its in-f
   assert.strictEqual(changed, true);
 
   const rt = store.readRuntime(d);
-  assert.strictEqual(rt.orchestration.status, 'failed');
-  assert.strictEqual(rt.orchestration.steps[1].status, 'failed');
+  assert.strictEqual(rt.orchestration.status, 'interrupted');
+  assert.strictEqual(rt.orchestration.steps[1].status, 'pending');
   assert.strictEqual(rt.orchestration.steps[0].status, 'done');
 });
 

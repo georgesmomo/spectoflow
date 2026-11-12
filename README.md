@@ -116,6 +116,10 @@ spectoflow workflow                            show the enabled pipeline steps
 spectoflow workflow suggest [--apply]          which steps fit the project now (code yet? tests? E2E? infra/data?)
 spectoflow context [--refresh] [--json]        the project card: stack, install/run/test/build commands, modules, deploy
 
+spectoflow next [--task T-012] [--facts size=quick,…]   start or continue a run of the workflow graph: the steps to do now
+spectoflow done <step> [--summary "…"] [--reject "…"]   report a step (checks run by code; a rejection loops back, bounded)
+spectoflow flow status | resume | abort | approve <step> | log   look at, continue or end the run
+
 spectoflow --version   (-v)                    print the version
 spectoflow --help      (-h)                    show help   (append -h to any command for its help)
 ```

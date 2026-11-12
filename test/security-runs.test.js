@@ -31,6 +31,7 @@ test('C2/M3: a remote caller cannot start or approve anything that runs an agent
     ['run.start', { prompt: 'do it' }],
     ['orchestrate.start', { request: 'build it' }],
     ['orchestrate.approve', { decision: 'approve' }],
+    ['orchestrate.resume', {}],
     ['worktree.start', { id: 'T-001' }],
     ['worktree.feedback', { id: 'T-001', text: 'again' }],
     ['chat.summarize', {}],

@@ -1306,3 +1306,31 @@ body.is-offline .btn.primary, body.is-offline .wf-step2, body.is-offline .wf-min
 .cmd-item .cmd-trigger{ font-family:var(--mono); color:var(--signal); font-weight:600; white-space:nowrap; }
 .cmd-item .cmd-desc{ color:var(--muted); font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cmd-empty{ padding:9px 10px; color:var(--muted); font-size:12.5px; }
+
+/* ---- Workflow graph (phase 3): columns = levels, badges, run states. Flat fills only. ---- */
+.wf-col { display:flex; flex-direction:column; align-items:center; gap:22px; flex:0 0 auto; }
+.wf-badges { display:flex; flex-wrap:wrap; justify-content:center; gap:3px; margin-top:6px; max-width:116px; }
+.wf-badges:empty { display:none; }
+.wf-badge { font-family:var(--mono); font-size:8.5px; text-transform:uppercase; letter-spacing:.04em; padding:1px 6px; border-radius:999px; border:1px solid var(--line); color:var(--muted); background:var(--surface); line-height:1.5; }
+.wf-badge.b-req { color:var(--s-in_progress); border-color:color-mix(in srgb,var(--s-in_progress) 45%,var(--line)); }
+.wf-badge.b-gate { color:var(--signal); border-color:color-mix(in srgb,var(--signal) 45%,var(--line)); }
+.wf-badge.b-check { color:var(--cool); border-color:color-mix(in srgb,var(--cool) 45%,var(--line)); }
+.wf-badge.b-loop { color:var(--s-to_analyze); border-color:color-mix(in srgb,var(--s-to_analyze) 45%,var(--line)); }
+.wf-state { display:block; margin-top:5px; font-family:var(--mono); font-size:9px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+.wf-state.st-done { color:var(--s-done); }
+.wf-state.st-running { color:var(--s-in_progress); }
+.wf-state.st-failed, .wf-state.st-blocked { color:var(--s-blocked); }
+.wf-state.st-awaiting_approval, .wf-state.st-awaiting_answer { color:var(--s-to_analyze); }
+.wf-step2.run-running .wf-circle { border-color:var(--s-in_progress); color:var(--s-in_progress); }
+.wf-step2.run-done .wf-circle { border-color:var(--s-done); color:var(--s-done); }
+.wf-step2.run-failed .wf-circle, .wf-step2.run-blocked .wf-circle { border-color:var(--s-blocked); color:var(--s-blocked); }
+.wf-step2.run-awaiting_approval .wf-circle, .wf-step2.run-awaiting_answer .wf-circle { border-color:var(--s-to_analyze); color:var(--s-to_analyze); }
+.wf-step2.run-skipped .wf-circle { border-style:dotted; opacity:.55; }
+.wf-runline { margin:2px 0 0; color:var(--muted); font-size:12.5px; }
+.wf-note { margin-top:6px; color:var(--faint); font-size:12px; }
+.wf-problems { margin:12px 0 4px; padding:10px 12px; border:1px solid color-mix(in srgb,var(--s-blocked) 45%,var(--line)); border-radius:var(--radius); color:var(--s-blocked); font-size:12.5px; }
+.wf-problems div { font-family:var(--mono); font-size:11.5px; color:var(--ink); margin-top:3px; }
+.approval-q { font-size:13px; line-height:1.45; color:var(--ink); white-space:pre-wrap; }
+.approval-answer { width:100%; resize:vertical; min-height:44px; font:inherit; font-size:13px; padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+.approval-answer:focus { outline:2px solid var(--signal); outline-offset:1px; }
+@media (max-width:760px){ .wf-col { display:contents; } }
