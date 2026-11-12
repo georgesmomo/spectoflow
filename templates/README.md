@@ -16,7 +16,8 @@ sit at the project root and just point back to `SPECTOFLOW.md`, here.
   runs the matching workflow — no ceremonial command.
 - **When your ask is vague, it clarifies first.** spectoflow behaves like an expert analyst, not an
   order-taker: on an ambiguous request ("login displays badly") it reflects it back and asks **one
-  targeted question at a time** (each with a recommendation) until the need is crisp, then executes
+  targeted question at a time** (each with a recommended answer) until the need is crisp, recording
+  each decision in the spec's `## Decisions` ledger, then executes
   (skill `clarify`, wired into the agent's memory in `SPECTOFLOW.md`).
 - **It remembers you, across projects.** What the agent learns about you (role, preferences, working
   style, things to avoid) goes into your **second brain**, `~/.spectoflow/brain.md` — never into this
