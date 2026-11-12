@@ -120,6 +120,9 @@ spectoflow next [--task T-012] [--facts size=quick,…]   start or continue a ru
 spectoflow done <step> [--summary "…"] [--reject "…"]   report a step (checks run by code; a rejection loops back, bounded)
 spectoflow flow status | resume | abort | approve <step> | log   look at, continue or end the run
 
+spectoflow deliver [--env=local] [--json]      build, bring up (Docker), health-check and smoke-test the app — locally or on a VPS over ssh
+spectoflow env [add <name> … | remove <name>]  the environments a project is delivered to (config.json → environments)
+
 spectoflow --version   (-v)                    print the version
 spectoflow --help      (-h)                    show help   (append -h to any command for its help)
 ```
@@ -230,6 +233,21 @@ another device, use the online dashboard ([below](#going-online-optional-local-h
 and that file is committed — it can come from a cloned repository or a teammate's change. A command other than
 the agent's default only runs once you allow it on this machine: Personalize → *Agent & automation* → **Allow
 on this machine**, or `spectoflow runners allow <agent>`. Change the command and it asks again.
+
+**What an agent may do depends on the mode and the step.** The default Claude Code and Codex commands run with a
+permission profile picked by spectoflow (never by `config.json`): a step is `read` (no file writes), `build` (the
+default: edits, plus the project's own test, build and install commands) or `deliver` (build + `docker` /
+`spectoflow deliver`); in **YOLO** mode an agent gets full trust only inside an isolated worktree, otherwise it
+falls back to `deliver`. Someone using the online dashboard never gets more than `build`. A custom command is run
+exactly as you wrote it.
+
+**Delivery.** `spectoflow env add local --url=http://localhost:3000 --health=/health`, then `spectoflow deliver`:
+it builds the compose project, brings it up with `--wait`, checks `/health` and smoke-tests it (your Playwright
+`*smoke*.spec.*` if you have one). A server over ssh works the same (`env add vps --host=… --user=… --path=…`):
+`rsync`, then `docker compose up --build --wait` there, with your own ssh keys — nothing secret goes in
+`config.json`. The `deploy` skill (module `devops`: `spectoflow add devops`) writes a Dockerfile and compose
+file for you when they are missing. Delivery is local only: the online dashboard shows the last result but
+cannot start one.
 
 ### One hub, every project
 

@@ -18,6 +18,17 @@ function tree(files) {
 }
 const enabled = (d) => Object.fromEntries(Object.entries(d.steps).map(([k, v]) => [k, v.enabled]));
 
+test('Deliver: detection only ever suggests it ON, and only once an environment is configured', () => {
+  const code = { 'package.json': '{"scripts":{"test":"node --test"}}', 'src/index.js': 'x', 'src/a.js': 'x' };
+  assert.strictEqual(wd.detect(tree(code)).steps.Deliver, undefined, 'no environment: no opinion');
+  assert.strictEqual(wd.detect(tree({ ...code, 'docker-compose.yml': 'services: {}' })).steps.Deliver, undefined, 'a compose file alone is not a decision to deliver');
+  const cfg = { '.spectoflow/config.json': JSON.stringify({ environments: { local: { type: 'compose', url: 'http://localhost:3000' } } }) };
+  const d = wd.detect(tree({ ...code, ...cfg }));
+  assert.deepStrictEqual(d.steps.Deliver, { enabled: true, reason: 'has-environment' });
+  assert.ok(wd.REASONS['has-environment']);
+  assert.strictEqual(wd.detect(tree(cfg)).steps.Deliver, undefined, 'no code yet: nothing to deliver');
+});
+
 test('an empty folder or documents only → design phase: build steps off, reason design-no-code', () => {
   for (const files of [{}, { 'README.md': '# idea', 'docs/brief.md': 'x', 'specs/login.md': 'x', 'maquette.pdf': 'x' }]) {
     const d = wd.detect(tree(files));

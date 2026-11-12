@@ -5,6 +5,26 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D23), `docs/ROADMAP.md` (what's next).
 
+## What exists (v0.38.0 — see DECISIONS D83: phase 4, local delivery)
+
+**Agent permission profiles + `spectoflow deliver`.** The agent registry (`lib/adapters.js`) maps `permissions:
+{ read, build, deliver, yolo }` to extra CLI args for Claude Code (`--allowedTools` allow rules, `--permission-mode
+dontAsk|acceptEdits|bypassPermissions`, never ending on a variadic flag) and Codex (`--sandbox`, `approval_policy="never"`,
+`--dangerously-bypass-…`); `lib/permissions.js` picks the profile (step `profile:` × `config.mode`; yolo only when the cwd is a
+real isolated worktree — `worktree.isIsolated`; else deliver; remote callers capped at build; a `read` step stays read) and
+`runner.startRun({ profile })` applies it only to the registry's own command (custom runners untouched; project commands for the
+allow-list come from manifests, never `memory.md`). `lib/environments.js` validates `config.json → environments` (`compose` |
+`ssh`, hostile-input safe; an implicit `local` when a compose file exists); `lib/deliver.js` (no shell, injectable exec/http):
+docker/compose preflight → `compose build` → `up -d --wait` → retried HTTP health → Playwright smoke spec or HTTP smoke; ssh =
+`rsync` (no `--delete`, no `.env`) + remote `docker compose up --build --wait`; failures carry codes (`docker-missing`,
+`docker-daemon`, `compose-missing`, `no-compose-file`, `build-failed`, `up-failed`, `health-failed`, `smoke-failed`,
+`ssh-failed`…); last result in `runtime.delivery`. `check:health` now asks the app (`lib/flow/checks.js` → `deliver.checkHealth`)
+and the run's `target` fact comes from the environments. CLI: `spectoflow deliver [--env] [--json]`, `spectoflow env
+[list|add|remove]` (`lib/deliver-cli.js`). Skill `templates/skills/deploy` lives in the `devops` module (opt-in, not core or
+standard). Info tab: *Delivery* section + a **local-only** Deliver button (`deliver.run`, absent from the relay's
+`OP_PERMISSIONS`; online deploy is phase 6). Project card gains a `Deliver:` line. Verified with real Docker, real `claude -p`;
+not with a real ssh server or a real Codex run (see D83).
+
 ## What exists (v0.37.0 — see DECISIONS D82: phase 3, the graph engine)
 
 **`workflow.md` is a graph, run by one engine.** Same one-line steps; `{…}` gains optional keys (`needs`, `when`, `required`,
@@ -13,7 +33,7 @@ line. `lib/flow/`: `expr.js` (no-eval condition language over size/type/touches/
 errors with line numbers; `store.readWorkflow` keeps its shape, `readWorkflowGraph` adds the rest), `engine.js` (pure
 state machine: plan/next/begin/approve/complete/answer/replan/interrupt/resume; adaptive vs strict, rigor presets, gates by
 mode, bounded reject loops), `runs.js` (`.spectoflow/runs/<id>/state.json` + `log.jsonl`, gitignored, locked), `checks.js`
-(test = the card's `Test:` line run without a shell; artifact; health = stub), `index.js` (the service), `cli.js` →
+(test = the card's `Test:` line run without a shell; artifact; health = asks the delivered app, since 0.38), `index.js` (the service), `cli.js` →
 `spectoflow next|done|flow` for an agent with no dashboard. `dashboard/orchestrator.js` drives the same engine (mirror in
 `runtime.orchestration`, briefs between steps, `awaiting_answer`, `orchestrate.resume`, `config.flowParallel`); the Workflow
 tab draws the graph. Not relayed yet: `orchestrate.resume` is missing from `server/src/relay.js` `OP_PERMISSIONS`.

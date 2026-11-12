@@ -280,15 +280,15 @@ test('check:artifact with nothing reported: a spec that appeared since the step 
   assert.deepStrictEqual(r.state.nodes.spec.artifacts, ['specs/new.md']);
 });
 
-test('check:health is a stub until local delivery exists: "not configured", and it blocks at once', async () => {
+test('check:health with no environment configured blocks at once (nothing to ask)', async () => {
   const d = project('- [x] Ship {cap:x check:health}\n');
   const { state } = flow.startRun(d, { request: 'x' });
   flow.begin(d, state.runId, 'ship');
   const r = await flow.finish(d, state.runId, 'ship', { summary: 'deployed' });
   assert.deepStrictEqual([r.check.ok, r.check.retry], [false, false]);
-  assert.match(r.check.reason, /health check not configured/);
+  assert.match(r.check.reason, /no environment configured/);
   assert.strictEqual(r.state.nodes.ship.state, 'blocked');
-  assert.strictEqual(checks.checkHealth().kind, 'health');
+  assert.strictEqual((await checks.checkHealth(d)).kind, 'health');
 });
 
 test('view / orchestration / overview: what the CLI and the dashboard read', async () => {

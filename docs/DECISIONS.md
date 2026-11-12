@@ -2323,3 +2323,94 @@
 - **Écarté.** Exécution parallèle par défaut ; relire `workflow.md` à chaque reprise ; lancer la commande de test dans un
   shell ; un éditeur visuel du graphe (le tableau de bord le montre en lecture seule).
 - **Tests.** Racine 703/703 (582 avant la phase).
+
+### D83 — phase 4 « livraison locale » : droits des agents par mode × étape, `spectoflow deliver`, environnements, skill `deploy` (0.38.0)
+
+- **Droits des agents (r07).** Le constat de D81 (`--permission-mode acceptEdits` empêche Claude Code de lancer les tests)
+  est levé. Le registre (`lib/adapters.js`) gagne `permissions: { read, build, deliver, yolo }` → arguments de ligne de
+  commande en plus, pour Claude Code et Codex seulement ; `lib/permissions.js` choisit le profil, `runner.startRun` gagne
+  l'option `profile` (l'orchestrateur passe celui de l'étape ; défaut `build`). Claude : `read` = `--permission-mode dontAsk`
+  + `Edit/Write/NotebookEdit` refusés + `git diff|log|status|show` ; `build` = `acceptEdits` + une liste `--allowedTools
+  "Bash(<cmd> *)"` (tests, build, install, lint des chaînes d'outils usuelles + les commandes de la fiche, lues **dans les
+  manifestes**, jamais dans `memory.md` qui est modifiable par n'importe qui, mots simples et programme connu seulement)
+  + `git push` refusé ; `deliver` = `build` + `docker`, `docker-compose`, `spectoflow deliver|env|context` ; `yolo` =
+  `bypassPermissions`. Codex : `read-only` / `workspace-write` / `danger-full-access` (+ `-c approval_policy="never"`, `exec`
+  n'a pas de `-a`) / `--dangerously-bypass-approvals-and-sandbox`. Autres agents : commande du registre inchangée (meilleur
+  effort : plusieurs portent déjà leur drapeau de confiance, aucun ne documente un découpage plus fin que nous
+  puissions confirmer).
+- **Règles.** Mode `manual|semi|autopilot` : le profil de l'étape s'applique tel quel (le mode décide si une étape tourne sans
+  demander — les gardes —, le profil ce qu'elle peut faire). Mode `yolo` : `yolo` seulement quand le dossier du run est un
+  worktree isolé (`worktree.isIsolated` : chemin réel sous `~/.spectoflow/worktrees` **et** worktree lié selon git — jamais
+  un drapeau passé par l'appelant), sinon `deliver`. Appelant distant : jamais plus que `build` (ni yolo ni deliver ; le
+  déploiement en ligne est la phase 6). La table est du code de registre : une commande personnalisée de `config.json`
+  (déjà derrière `runner-trust`) est lancée telle quelle, sans argument ajouté — aucun nouveau trou de confiance. Le profil
+  réellement appliqué est noté sur le run (`runtime.agents[].profile`).
+- **Écarts assumés (droits).** (1) Une étape `profile:read` reste `read` même en `yolo` (le plan disait « yolo = tout » :
+  une étape qui déclare ne pas écrire ne doit pas être rendue inscriptible par un mode). (2) Les drapeaux variadiques de
+  Claude (`--allowedTools`, `--disallowedTools`) avaleraient l'invite que `runner.js` ajoute en dernier : les arguments se
+  terminent toujours par `--permission-mode <mode>`, et le `--permission-mode acceptEdits` de la chaîne du registre est
+  retiré avant. (3) Codex en `deliver` = `danger-full-access` : `workspace-write` ne joint pas le socket Docker (vérifié avec
+  `codex sandbox` : « permission denied » sur `docker.sock` ; un socket ne peut pas être ajouté comme racine inscriptible,
+  bubblewrap le traite en dossier). Atteint seulement par une étape déclarée `profile:deliver`, déjà gardée par le moteur.
+  (4) `build` autorise `npm test` & co : l'agent peut modifier `package.json` puis le lancer — c'est inhérent à « lancer les
+  tests du projet », même niveau de confiance que la CI ; la parade est l'isolation (worktree) et le profil `read`.
+- **Environnements** (`lib/environments.js`, `config.json → environments`). `{ type:'compose', file, url, health, smoke,
+  timeoutSec }` ou `{ type:'ssh', host, user, path, port, … }`. Tout est validé avant d'atteindre une ligne de commande :
+  hôte qui ne peut pas commencer par `-` (option ssh : `-oProxyCommand=…`), utilisateur, chemin distant sans `..` ni `/`,
+  fichier compose relatif au projet, url http(s) sans identifiants, chemin de santé en `/…`. Un environnement invalide est
+  signalé (`bad-config`), jamais lancé. Un projet qui a un fichier compose à sa racine et rien de configuré a un `local`
+  implicite (sans url : la livraison s'appuie sur `up --wait`). Aucun secret dans la config : ssh utilise l'agent et les
+  clés de la personne, le `.env` d'un VPS reste sur le serveur. `config.json` n'est pas modifiable à distance
+  (`EXEC_CONFIG`) et `settings.save` ne connaît pas `environments`.
+- **`lib/deliver.js`** (zéro dépendance, `spawn` avec tableaux d'arguments, jamais un shell, exécuteur et HTTP injectables).
+  Compose : `docker --version` → `docker info` → `docker compose version` → le fichier existe → `compose build` → `up -d
+  --wait --wait-timeout N` → santé (GET `url+health`, pause 0,5 s doublée jusqu'à 5 s, 2xx/3xx, fenêtre `timeoutSec` = 120 s) →
+  smoke (le test Playwright `*smoke*.spec.*` du projet s'il a une config Playwright, lancé par `npx --no-install` avec
+  `BASE_URL` ; sinon GET 200 avec un corps non vide ; `smoke: none|http|playwright` pour forcer). Ssh : `ssh -V` et
+  `rsync --version`, `ssh … mkdir -p <path> && docker compose version`, `rsync -az` (sans `--delete` : un mauvais chemin ne
+  doit jamais vider un dossier du serveur ; ni `.git`, `node_modules`, `.spectoflow`, `.env`, ni ce que liste `.gitignore`),
+  `ssh … cd <path> && docker compose up -d --build --wait`, puis santé et smoke depuis ici. ssh : `BatchMode=yes` (jamais de
+  mot de passe) et le contrôle de clé d'hôte par défaut (hôte inconnu = échec avec la consigne de se connecter une fois).
+  Choix de **rsync** plutôt que `git push` : pas de dépôt à préparer côté serveur, marche dès la première livraison. Chaque
+  échec porte un code : `docker-missing`, `docker-daemon`, `compose-missing`, `no-compose-file`, `no-environment`,
+  `bad-config`, `build-failed`, `up-failed`, `health-failed`, `smoke-failed`, `ssh-missing`, `rsync-missing`, `ssh-failed`,
+  `sync-failed`, `busy` — avec la fin de la sortie fautive et, après un échec de `up`, de santé ou de smoke, la fin des
+  journaux des conteneurs. Le dernier résultat est gardé dans `runtime.delivery` (étapes, durées, code, url, santé).
+- **Moteur.** `check:health` interroge l'application elle-même (l'environnement de la dernière livraison, sinon `local`,
+  sinon le premier) ; rien de configuré ou pas d'url = l'étape bloque tout de suite, injoignable = relivrer (boucle
+  bornée). Le fait `target` d'un run vient des environnements (`local` avant `vps` avant `none`) sauf si l'appelant le
+  donne : `when:target!=none` fonctionne sans `--facts`. La fiche projet gagne une ligne `Deliver: spectoflow deliver
+  [--env=<nom>] — local: compose … → url` et son empreinte dépend des environnements. L'analyse du projet ne propose
+  `Deliver` qu'en positif et seulement quand un environnement est configuré (`has-environment`) ; `env add` dit ce qui
+  manque (étape éteinte, module absent) sans rien allumer seul.
+- **CLI.** `spectoflow deliver [--env=] [--json]` (code de sortie 0 seulement si livré), `spectoflow env [list | add <nom> … |
+  remove <nom>]` (écrit `config.json` après validation, rafraîchit la fiche si elle existe).
+- **Skill `deploy`.** `templates/skills/deploy` (Dockerfile minimal choisi selon la pile de la fiche, `/health`, compose avec
+  `healthcheck`, `env add`, `spectoflow deliver`, conduite à tenir par code d'échec, trois essais au plus). **Dans le module
+  `devops`**, pas dans le core ni dans `standard` : l'étape Deliver est facultative et éteinte par défaut, l'agent `devops`
+  (capacité `operations`) en dépend, et le core reste à 18 fichiers. Sans le module, l'étape reste inactive avec le code
+  `module-missing` ; `spectoflow add devops` la rend résolvable. Constat d'un vrai run : dans une image Alpine
+  `wget http://localhost:3000/health` échoue (localhost → `::1`, le serveur écoute en IPv4) et `up --wait` déclare le
+  conteneur malsain ; le skill demande `127.0.0.1`.
+- **Tableau de bord.** Onglet Info : section *Delivery* (environnements, dernier résultat avec ses étapes, url, cause d'un
+  échec) et un bouton *Deliver* **local seulement** : `deliver.run` refuse `ctx.remote`, n'est pas dans `OP_PERMISSIONS`
+  de `server/src/relay.js` (non modifié) ; en ligne la section est en lecture seule avec la consigne. 14 chaînes en 6
+  langues.
+- **Vérifié pour de vrai.** Docker 29 / Compose 5.5 : application Node jetable (Dockerfile + compose + `/health`), hors du
+  dépôt — premier essai en échec réel (`up-failed`, conteneur malsain, journaux ramenés : le piège `localhost`/IPv6 ci-dessus),
+  second essai `spectoflow deliver --env=local` livré (build 1,4 s, `up` 6,3 s, santé 200, smoke HTTP), `check:health` réel
+  vivant puis arrêté (`ECONNREFUSED`), puis la même livraison depuis le tableau de bord (`POST /api/deliver` : démarre, une
+  seconde demande reçoit 409, résultat `healthy` dans `project.read`) et une capture de l'onglet Info. `claude -p` réel :
+  profil `build` (via `startRun`, `ANTHROPIC_MODEL=haiku`) lance `npm test` et se voit refuser `docker rm` ; profil `read`
+  ne peut pas créer de fichier (le `acceptEdits` de la chaîne du registre est bien remplacé). `rsync` et `ssh` : syntaxe des
+  arguments confirmée contre les vrais outils. **Non vérifié** : un vrai serveur ssh (aucun sshd local — le chemin ssh est
+  couvert par l'exécuteur simulé), un vrai run Codex (le modèle par défaut du compte ChatGPT de la machine n'est pas
+  supporté ; seuls `codex exec --help` et `codex sandbox` ont servi), le smoke Playwright réel (spec simulée).
+- **Écarté.** `git push` comme transport (un dépôt à préparer sur le serveur) ; `--delete` ; ouvrir le socket Docker à
+  Codex `workspace-write` ; lire les commandes autorisées dans la mémoire du projet ; déduire l'url du port publié
+  (ambigu — le skill la déclare avec `env add`) ; déployer depuis le tableau de bord en ligne (phase 6) ; plateformes
+  (Coolify, Dokploy, Vercel…) : phase 7.
+- **Tests.** Racine 768/768 (703 avant la phase) : profils (matrice mode × étape × worktree × distant, arguments réels de
+  `startRun` via de faux `claude`/`codex` sur le PATH, orchestrateur), environnements (validation hostile), livraison
+  (succès, docker absent, démon, compose, build, up, santé avec reprises, smoke HTTP et Playwright, ssh complet, occupé,
+  vrai client HTTP et vrai exécuteur sans shell), CLI, fiche projet, module, détection, tableau de bord. Serveur non touché.

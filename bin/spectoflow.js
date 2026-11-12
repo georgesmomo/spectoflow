@@ -471,6 +471,11 @@ function flowCli() {
   require('../lib/flow/cli').main(argv, { c }).then((code) => { process.exitCode = code; });
 }
 
+// ---- deliver / env: local delivery — Docker on this machine or a VPS over ssh (D83) ----
+function deliverCli() {
+  require('../lib/deliver-cli').main(argv, { c }).then((code) => { process.exitCode = code; });
+}
+
 // ---- runners: the commands that launch agents, and which custom ones are allowed on this machine (D76) ----
 function runnersCmd() {
   const root = process.cwd();
@@ -772,6 +777,10 @@ ${c.bold('Flow')} ${c.dim('— the workflow graph, step by step, for an agent in
   ${c.g('done')} ${c.dim('<step> [--summary "…"] [--artifact <path>] [--reject "…"]')}  report a step
   ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | log')}  look at, continue or end the run
 
+${c.bold('Deliver')} ${c.dim('— from "the code is written" to "it runs, is healthy and answers"')}
+  ${c.g('deliver')} ${c.dim('[--env=<name>] [--json]')}  build, bring up (Docker), health-check, smoke-test — locally or on a VPS over ssh
+  ${c.g('env')} ${c.dim('[list | add <name> … | remove <name>]')}  the environments a project is delivered to
+
 ${c.bold('Options')}
   ${c.g('-v')}, ${c.g('--version')}                print the version
   ${c.g('-h')}, ${c.g('--help')}                   show this help
@@ -868,6 +877,24 @@ const HELP = {
     ${c.g('abort')}           end the run
     ${c.g('approve <step>')}  the user said yes to a gate (${c.g('--deny')} cancels the run)
     ${c.g('log')}             the run's transitions, one per line`,
+  deliver: `${c.bold('spectoflow deliver')} ${c.dim('[--env=<name>] [--json]')}\n
+  Take the project from "the code is written" to "it runs, is healthy and answers" in one environment (default:
+  ${c.dim('local')}, else the first configured). For a ${c.bold('compose')} environment, on this machine: check docker and compose,
+  ${c.dim('docker compose build')}, ${c.dim('docker compose up -d --wait')}, an HTTP health check (retried with a growing pause), then a
+  smoke test — the project's Playwright smoke spec (${c.dim('*smoke*.spec.*')}) when it has one, else an HTTP 200 with a body.
+  For an ${c.bold('ssh')} environment: ${c.dim('rsync')} the project to the server, then ${c.dim('docker compose up -d --build --wait')} there,
+  and the same checks from here. ssh uses your own keys / agent and never asks for a password; a ${c.dim('.env')} stays on the server.
+  Each failure has a code: ${c.dim('docker-missing docker-daemon compose-missing no-compose-file build-failed up-failed health-failed smoke-failed ssh-failed sync-failed no-environment bad-config')}.
+  The result is kept for the dashboard (${c.dim('Info → Delivery')}); ${c.g('--json')} prints it for scripts. Exit code 0 only when delivered.
+  ${c.dim('Environments:')} ${c.g('spectoflow env')}. A project with a compose file and nothing configured has an implicit ${c.dim('local')}.`,
+  env: `${c.bold('spectoflow env')} ${c.dim('[list] | add <name> [options] | remove <name>')}\n
+  The places a project is delivered to, kept in ${c.dim('.spectoflow/config.json → environments')} (no secret goes there).
+    ${c.g('env')}                       list them, and the last delivery
+    ${c.g('env add local')} ${c.dim('--url=http://localhost:3000 --health=/health [--file=docker-compose.yml] [--smoke=auto|http|playwright|none] [--timeout=<sec>]')}
+    ${c.g('env add vps')}   ${c.dim('--host=app.example.com --user=deploy --path=/srv/app --url=https://app.example.com [--health=/health] [--port=22]')}
+    ${c.g('env remove <name>')}
+  A name is lowercase letters, digits, - and _. Every value is checked before it is written (a host cannot be an ssh option,
+  a path cannot climb out, a compose file is a relative path). ${c.dim('--host')} makes the type ssh; otherwise it is compose.`,
   modules: `${c.bold('spectoflow modules')}\n  List the optional modules (analysis, architecture, security, e2e, governance, customization, devops, ux): installed ● or not ○.`,
   add: `${c.bold('spectoflow add')} ${c.dim('<module> [<module>…]')}\n  Install an optional module: its agents and skills, the Playwright MCP wiring for ${c.bold('e2e')}; workflow steps it\n  unlocks are switched on when the project fits them. Idempotent; a file of yours that differs is kept.`,
   remove: `${c.bold('spectoflow remove')} ${c.dim('<module> [<module>…]')}\n  Uninstall a module. A file you modified is never deleted (reported as kept); workflow steps that needed the\n  module are switched off.`,
@@ -889,6 +916,7 @@ const fns = {
   mcp: () => require('../lib/mcp-server').serve({ version: VERSION }),
   brain: brainCmd,
   runners: runnersCmd,
+  deliver: deliverCli, env: deliverCli,
   agents: () => { console.log(wordmark()); printAgents(false); },
   skills: () => { console.log(wordmark()); printSkills(false); },
   workflow: workflowCmd,
