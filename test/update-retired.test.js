@@ -17,7 +17,7 @@ const VERSION = require('../package.json').version;
 // recorded in the manifest as framework-owned, plus a custom view in the old folder.
 function legacyProject({ withManifest = true, modifyOne = false } = {}) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-retired-'));
-  execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
+  execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   const sf = path.join(d, '.spectoflow');
   const vendored = { 'dashboard/server.js': '// old server', 'dashboard/handlers.js': '// old handlers', 'dashboard/public/app.js': '// old app', 'lib/store.js': '// old store', 'lib/agents-registry.js': '// old roster' };
   for (const [rel, body] of Object.entries(vendored)) { const fp = path.join(sf, ...rel.split('/')); fs.mkdirSync(path.dirname(fp), { recursive: true }); fs.writeFileSync(fp, body); }

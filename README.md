@@ -57,7 +57,6 @@ silently activating something that isn't there.
 | Kiro CLI | ✓ | [kiro.dev/docs/cli/headless](https://kiro.dev/docs/cli/headless/) |
 | Antigravity | ✓ | [antigravity.google/docs/cli/headless](https://antigravity.google/docs/cli/headless/) |
 | GitHub Copilot CLI | ✓ | [docs.github.com/copilot/…/about-copilot-cli](https://docs.github.com/copilot/concepts/agents/about-copilot-cli) |
-| Amazon Q Developer CLI | ✓ | [docs.aws.amazon.com/amazonq/…/command-line-chat](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/command-line-chat.html) |
 | Factory Droid CLI | ✓ | [docs.factory.ai/droid-exec/overview](https://docs.factory.ai/droid-exec/overview) |
 | Auggie CLI (Augment Code) | ✓ | [docs.augmentcode.com/cli/overview](https://docs.augmentcode.com/cli/overview) |
 | Goose CLI (Block) | ✓ | [block.github.io/goose](https://block.github.io/goose/) |
@@ -89,7 +88,9 @@ Every command works both ways — `spectoflow <cmd>` when installed globally, or
 ### CLI
 
 ```
-spectoflow init [dir] [--agent=claude,codex]   scaffold a project (auto-detects agents; wires Playwright MCP)
+spectoflow init [dir] [--agent=claude,codex] [--profile=core|standard|full]   scaffold a project (core by default; auto-detects agents)
+spectoflow modules                             what you can add — and what is installed
+spectoflow add <module> / remove <module>      install / uninstall an optional module (security, e2e, architecture, analysis…)
 spectoflow update [--dry-run] [--force|-f]     refresh framework files to this kit version
 spectoflow status                              progress + whether the dashboard is running
 
@@ -120,10 +121,14 @@ spectoflow --help      (-h)                    show help   (append -h to any com
 ```
 
 `init` scaffolds:
-- `.spectoflow/` — the framework (brain, `workflow.md`, `agents/`, `skills/`, `policy.md`, `config.json`, engine). The dashboard itself ships in the spectoflow package, not in your project.
+- `.spectoflow/` — the framework (brain, `workflow.md`, `agents/`, `skills/`, `policy.md`, `config.json`). **Light by default**: the core is 18 files (~73 KB — spec → plan → build → check, 5 agents, 6 skills); `--profile=standard` / `--profile=full` or `spectoflow add <module>` bring the rest (analysis, architecture, security, e2e + Playwright MCP, governance, customization, devops, ux). The dashboard itself ships in the spectoflow package, not in your project.
 - `specs/` and `plans/` — **markdown artifacts**, your versioned source of truth.
-- per-agent shims: `CLAUDE.md` (Claude Code), `AGENTS.md` (Codex/Cursor), `GEMINI.md` (Gemini),
-  `.claude/commands/spectoflow.md`.
+- per-agent shims: `CLAUDE.md` (Claude Code), `AGENTS.md` (Codex/Cursor), `GEMINI.md` (Gemini).
+- **five commands** for every agent that supports project commands — `/sf` (say what you want), `/sf-spec`,
+  `/sf-plan`, `/sf-build`, `/sf-check` (review + tests against the spec): `.claude/commands/` (Claude Code),
+  `.opencode/commands/` (OpenCode), `.gemini/commands/*.toml` (Gemini CLI) and `.agents/skills/` (Codex as
+  `$sf-spec`, Antigravity CLI, Cursor and Copilot CLI as `/sf-spec`). An agent without project commands reads the
+  five phrases in its root shim: write "sf-spec …" in plain words.
 - `.spectoflow/runtime.json` is gitignored (volatile execution state).
 
 `init` **auto-detects your installed agent(s)** (probes PATH for each of the 13 supported CLIs above,
@@ -428,7 +433,7 @@ spectoflow brain setup             # connect every coding agent installed on thi
 ```
 
 It registers a small MCP server, `spectoflow mcp`, in each installed agent's **user-level** config (Claude
-Code, Codex, Cursor, Gemini, OpenCode, Kiro, Antigravity, Copilot, Amazon Q, Droid, Auggie, Kimi; Goose
+Code, Codex, Cursor, Gemini, OpenCode, Kiro, Antigravity, Copilot, Droid, Auggie, Kimi; Goose
 gets a snippet to paste). It never touches an existing entry and never rewrites a file it can't parse. The
 agents then read and grow your second brain through that server: nothing is copied into your projects.
 

@@ -50,7 +50,7 @@ test('init fits a fresh workflow to the project, sets projectType and asks the a
   const fsx = require('node:fs'), px = require('node:path'), osx = require('node:os');
 
   const empty = fsx.mkdtempSync(px.join(osx.tmpdir(), 'stf-init-wf-'));
-  const out = execFileSync('node', [BIN, 'init', empty, '--agent=claude'], { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  const out = execFileSync('node', [BIN, 'init', empty, '--agent=claude', '--profile=full'], { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.match(out, /Workflow fitted to the project \(design phase\) — off: Develop, Unit tests, Review \(no code yet\)/);
   assert.match(read(px.join(empty, '.spectoflow', 'workflow.md')), /- \[ \] Develop[\s\S]*- \[ \] Unit tests[\s\S]*- \[ \] Review/);
   const cfg = JSON.parse(read(px.join(empty, '.spectoflow', 'config.json')));

@@ -26,7 +26,7 @@ test('generate writes claude shims: CLAUDE.md and the slash command', () => {
   const proj = tmp();
   const { written } = adapters.generate(proj, ['claude']);
   assert.ok(written.includes('CLAUDE.md'));
-  assert.ok(written.includes('.claude/commands/spectoflow.md'));
+  assert.ok(!fs.existsSync(path.join(proj, '.claude', 'commands', 'spectoflow.md')), 'the old /spectoflow command is no longer written at init');
 });
 
 test('defaultRunners returns a runner command per known agent', () => {
@@ -86,14 +86,14 @@ test('copilot never uses .github as a detect dir (false-positive risk: any CI pr
   assert.strictEqual(copilot.detect.bin, 'copilot');
 });
 
-test('generate writes the shared AGENTS.md once for copilot + amazon-q + droid + auggie + goose', () => {
+test('generate writes the shared AGENTS.md once for copilot + droid + auggie + goose', () => {
   const proj = tmp();
-  const { written } = adapters.generate(proj, ['copilot', 'amazon-q', 'droid', 'auggie', 'goose']);
+  const { written } = adapters.generate(proj, ['copilot', 'droid', 'auggie', 'goose']);
   assert.deepStrictEqual(written, ['AGENTS.md'], 'shared file written a single time');
 });
 
-test('the September 2026 wave (copilot, amazon-q, droid, auggie, goose) are all headless with a runner and a docsUrl', () => {
-  for (const id of ['copilot', 'amazon-q', 'droid', 'auggie', 'goose']) {
+test('the September 2026 wave (copilot, droid, auggie, goose) are all headless with a runner and a docsUrl', () => {
+  for (const id of ['copilot', 'droid', 'auggie', 'goose']) {
     const a = adapters.REGISTRY.find((x) => x.id === id);
     assert.ok(a, `${id} is registered`);
     assert.strictEqual(a.headless, true, `${id} is headless`);
@@ -125,7 +125,7 @@ test('appending the pointer is idempotent, and a file that already points to the
 
   const manual = '# mine\nSee .spectoflow/SPECTOFLOW.md for everything.\n';
   fs.writeFileSync(path.join(proj, 'AGENTS.md'), manual);
-  assert.deepStrictEqual(adapters.ensurePointers(proj), { appended: [], repointed: [] });
+  assert.deepStrictEqual(adapters.ensurePointers(proj), { appended: [], repointed: [], refreshed: [] });
   assert.strictEqual(fs.readFileSync(path.join(proj, 'AGENTS.md'), 'utf8'), manual);
 });
 
@@ -144,18 +144,18 @@ test('a pointer to the pre-0.28 brain (.spectoflow/AGENTS.md) is rewritten in pl
   fs.writeFileSync(path.join(proj, 'AGENTS.md'), legacyShim);
   fs.mkdirSync(path.join(proj, '.claude', 'commands'), { recursive: true });
   fs.writeFileSync(path.join(proj, '.claude', 'commands', 'spectoflow.md'), 'Read `.spectoflow/AGENTS.md` first.\n');
-  assert.deepStrictEqual(adapters.ensurePointers(proj), { appended: [], repointed: ['AGENTS.md', '.claude/commands/spectoflow.md'] });
+  assert.deepStrictEqual(adapters.ensurePointers(proj), { appended: [], repointed: ['AGENTS.md', '.claude/commands/spectoflow.md'], refreshed: [] });
   const text = fs.readFileSync(path.join(proj, 'AGENTS.md'), 'utf8');
   assert.ok(!text.includes('.spectoflow/AGENTS.md'), 'no legacy path left');
   assert.strictEqual((text.match(/\.spectoflow\/SPECTOFLOW\.md/g) || []).length, 2, 'both references rewritten');
   assert.ok(!text.includes('spectoflow:start'), 'rewritten, not given a second pointer section');
   assert.strictEqual(fs.readFileSync(path.join(proj, '.claude', 'commands', 'spectoflow.md'), 'utf8'), 'Read `.spectoflow/SPECTOFLOW.md` first.\n');
-  assert.deepStrictEqual(adapters.ensurePointers(proj), { appended: [], repointed: [] }, 'idempotent');
+  assert.deepStrictEqual(adapters.ensurePointers(proj), { appended: [], repointed: [], refreshed: [] }, 'idempotent');
 });
 
 test('generate reports a repointed legacy entry file at init too', () => {
   const proj = tmp();
   fs.writeFileSync(path.join(proj, 'GEMINI.md'), 'See .spectoflow/AGENTS.md\n');
   const r = adapters.generate(proj, ['gemini']);
-  assert.deepStrictEqual(r, { written: [], appended: [], repointed: ['GEMINI.md'] });
+  assert.deepStrictEqual({ written: r.written, appended: r.appended, repointed: r.repointed }, { written: [], appended: [], repointed: ['GEMINI.md'] });
 });

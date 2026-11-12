@@ -36,6 +36,7 @@
             <option value="autopilot">autopilot</option>
             <option value="semi">semi</option>
             <option value="manual">manual</option>
+            <option value="yolo">yolo</option>
           </select>
           <span class="brand-sub-sep">·</span>
           <select id="topLang" class="brand-mini-select" data-i18n-title="topbar.lang.title" data-i18n-aria="field.lang" aria-label="Output language" title="Output language — change from here or in Personalize">
@@ -80,6 +81,12 @@
 
   <div class="offline-bar" id="offlineBar" hidden><span class="offline-dot"></span><span id="offlineText"></span></div>
   <div class="update-bar" id="updateBar" hidden><span id="updateText"></span> <button class="btn btn-xs" id="updateBtn" type="button" data-i18n="update.button">Update the project</button></div>
+
+  <div class="yolo-confirm" id="yoloConfirm" role="alertdialog" aria-labelledby="yoloConfirmText" hidden>
+    <span id="yoloConfirmText" data-i18n="yolo.confirm.text"></span>
+    <button class="btn btn-xs" id="yoloConfirmOk" type="button" data-i18n="yolo.confirm.ok">Yes, switch to YOLO</button>
+    <button class="btn btn-xs" id="yoloConfirmCancel" type="button" data-i18n="yolo.confirm.cancel">Cancel</button>
+  </div>
 
   <main class="stage">
     <!-- BOARD -->
@@ -419,6 +426,7 @@
                 <option value="autopilot" data-i18n="mode.autopilot.desc">autopilot — run freely, ask only on policy gates</option>
                 <option value="semi" data-i18n="mode.semi.desc">semi — autopilot + policy approvals</option>
                 <option value="manual" data-i18n="mode.manual.desc">manual — approve every step</option>
+                <option value="yolo" data-i18n="mode.yolo.desc">YOLO — no questions</option>
               </select>
             </label>
             <label class="settings-check">

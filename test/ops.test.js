@@ -5,11 +5,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+require('./helpers/allow-runners'); // a throwaway SPECTOFLOW_HOME: viewer prefs go to the dashboard workspace
 const { ops, OpError } = require('../lib/dashboard/ops');
 const store = require('../lib/store');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
-function project() { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ops-')); execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' }); return d; }
+function project() { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ops-')); execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' }); return d; }
 function ctx() { const events = []; return { emit: (e) => events.push(e), events }; }
 
 test('project.read returns the full payload with projectName, version and the agent roster', async () => {
@@ -66,7 +67,7 @@ test('settings.save accepts the 6 dashboard preferences (Sous-projet B) and igno
   assert.strictEqual(r.config.activeTab, 'backlog');
   assert.strictEqual(r.config.chatOpen, true);
 
-  const before = JSON.parse(fs.readFileSync(path.join(root, '.spectoflow', 'config.json'), 'utf8'));
+  const before = r.config; // the preferences just saved (they live in the workspace, not in config.json)
   const r2 = await ops['settings.save'](root, {
     theme: 'purple', boardView: 'grid', sideHidden: 'yes',
     expandedPhases: 'not-an-array', activeTab: '   ', chatOpen: 'nope',

@@ -9,7 +9,7 @@ const store = require('../lib/store');
 const { runOrchestration } = require('../lib/dashboard/orchestrator');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
-function project() { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-rez-')); execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' }); return d; }
+function project() { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-rez-')); execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' }); return d; }
 const approve = () => Promise.resolve({ decision: 'approve' });
 
 test('a failing step stops the run and leaves later steps pending', async () => {

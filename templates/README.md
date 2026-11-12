@@ -33,6 +33,13 @@ sit at the project root and just point back to `SPECTOFLOW.md`, here.
   spectoflow config             # global defaults + dashboard URL/path
   spectoflow status             # progress + whether the dashboard is running
   ```
+- **Five commands** (for every agent that supports project commands): `/sf` (say what you want), `/sf-spec`,
+  `/sf-plan`, `/sf-build`, `/sf-check`. Another agent? Write "sf-spec …" in plain words.
+- **Light by default, more on demand.** `init` installs the **core** (spec → plan → build → check and the
+  agents and skills it needs). Optional modules — `analysis`, `architecture`, `security`, `e2e`, `governance`,
+  `customization`, `devops`, `ux` — are one command away: `spectoflow modules` lists them,
+  `spectoflow add <module>` installs one, `spectoflow remove <module>` takes it out (a file you modified is
+  never deleted). What is installed is in `config.json` (`profile`, `modules`).
 - **See what you got:** `spectoflow list` (agents, skills & workflow at a glance), or `spectoflow
   agents` / `spectoflow skills` / `spectoflow workflow`. Append `-h` to any command for its help.
   (These "agents" are spectoflow's own team personas below, not the coding-agent CLI you're typing
@@ -68,11 +75,11 @@ Your **artifacts are markdown, and they live at the project root, not in here**:
 | `capabilities.md` | The capability palette (intake, analysis, planning, implementation, testing, quality, security, governance…) and how it adapts to the project type. |
 | `policy.md` | **Non-negotiable gates** — actions that need explicit human approval regardless of mode (prod deploy, destructive migration, security change, spend, source-of-truth drift at done/Major). |
 | `config.json` | Your settings: `mode`, `language`, active `agent`, `runners`, `design`, plans/specs dir. **Yours to edit** — `update` never overwrites it. |
-| `agents/` | **Stable team personas** (product-manager, developer, qa-engineer, code-reviewer, spec-source-guardian…) — the *who*. |
-| `skills/` | **Evolving procedures** (clarify, brainstorm, write-spec, write-plan, implement, write-e2e-tests, code-review, audit-source…) — the *how*. A workflow step → a capability → its agent → runs a skill. |
-| `dashboards/` | Your generated custom dashboards, one JSON spec per file — the *only* dashboard-related thing that lives in a project; the dashboard's own code is part of the spectoflow package, not vendored here. |
-| `lib/` | The markdown storage engine (`store.js`) and helpers (e.g. `spec-drift.js` for the spec-source-guardian). |
-| `hooks/` | Optional Claude Code hooks you can wire in yourself (e.g. `spec-drift.js`, a `Stop` hook that surfaces source-of-truth drift to the Attention tab). |
+| `agents/` | **Stable team personas** (product-manager, tech-lead, developer, qa-engineer, code-reviewer in the core; more with modules) — the *who*. |
+| `skills/` | **Evolving procedures** (clarify, write-spec, write-plan, implement, write-tests, code-review in the core; brainstorm, write-e2e-tests, audit-source… with modules) — the *how*. A workflow step → a capability → its agent → runs a skill. |
+| `dashboards/` | (`customization` module) Your generated custom dashboards, one JSON spec per file — the *only* dashboard-related thing that lives in a project; the dashboard's own code is part of the spectoflow package, not vendored here. |
+| `lib/` | Helpers of the `governance` module (`spec-drift.js` for the spec-source-guardian). |
+| `hooks/` | (`governance` module) Optional Claude Code hooks you can wire in yourself (e.g. `spec-drift.js`, a `Stop` hook that surfaces source-of-truth drift to the Attention tab). |
 | `runtime.json` | **Volatile execution state** (running agents, orchestration, group-chat messages, attention items, history). Gitignored — safe to delete; it's rebuilt. |
 | `.manifest.json` | Hashes of the framework files at install time, so `update` can tell an untouched file from one you edited. |
 

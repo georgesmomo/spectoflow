@@ -19,6 +19,27 @@ no privilege escalation through sharing/roles, revocation closes connections, li
 responses, security headers + Origin check, redacting logger, deps upgraded. Long-poll transport and the cPanel
 guide removed — WebSocket only, Docker or Node on a machine.
 
+## What exists (v0.36.0 — see DECISIONS D81: phases 1 and 2)
+
+**Also in 0.36.0.** Phase 1: `lib/agent-output.js` decodes Claude Code `stream-json` and Codex `--json` output
+(text still flows to the sentinel pipeline), `lib/usage.js` records tokens/cost per run and in `runtime.usage`;
+`eval/` holds reference scenarios run by hand (`node eval/run.js --agent=claude --scenario=bugfix`), never in
+`npm test`. Phase 2a: `lib/project-card.js` writes a code-maintained **Project** section at the top of
+`.spectoflow/memory.md` (`spectoflow context [--refresh]`); the `clarify` skill keeps a decision ledger
+(`## Decisions`, `D-001…`, helpers in `lib/ledger.js`), a hidden coverage rubric and a consistency check;
+`SPECTOFLOW.md` cut to ~10 KB (capped at 12 KB by a test); `mode: yolo` accepted.
+
+**Light install, five commands, per-viewer prefs out of config.json.** `init` installs the core only (18 files, ~73 KB;
+`--profile=core|standard|full`, `--modules=a,b`); `lib/modules.js` is the one place that assigns every agent/skill/hook
+of the kit to the core or a module (a test fails on an orphan) and implements `spectoflow modules|add|remove`;
+`config.json` records `profile`/`modules` (none = full, for older projects); `update` only handles what is installed;
+a step without its module stays off with reason `module-missing`. `lib/commands.js` renders `lib/commands/*.md`
+(`/sf`, `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check`) into the Claude / OpenCode / Gemini / Agent-Skills formats
+(`adapters.syncCommands`, called by `generate` and `update`; marker `spectoflow:command`). `lib/prefs.js` keeps
+theme/design/activeTab/chatOpen/sideHidden/boardView/expandedPhases in the dashboard workspace
+(`projects/<id>/prefs.json`); `project.read` merges them into `config`, `update` migrates old keys. `yolo` in the mode
+selectors with an inline confirmation. Amazon Q is gone from the agent registry.
+
 ## What exists (v0.34.0 — see DECISIONS D79)
 
 **The delivery loop** (`docs/delivery-loop-design.md`). A task can be worked on in isolation: `lib/worktree.js`

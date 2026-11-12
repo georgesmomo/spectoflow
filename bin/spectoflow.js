@@ -108,10 +108,14 @@ function probeDashboard(port, timeoutMs = 500) {
 function init() {
   const target = path.resolve(argv[1] && !argv[1].startsWith('--') ? argv[1] : '.');
   const agentsArg = (argv.find((a) => a.startsWith('--agent=')) || '').split('=')[1];
-  const r = initLib.runInit({ target, templatesDir: TPL, version: VERSION, agentsArg });
+  const profile = flag('profile');
+  const extra = (flag('modules') || '').split(',').map((m) => m.trim()).filter(Boolean);
+  let r;
+  try { r = initLib.runInit({ target, templatesDir: TPL, version: VERSION, agentsArg, profile, modules: extra }); }
+  catch (e) { return fail(e.message); }
   console.log(logo());
   console.log(`${c.g('✓')} installed in ${c.bold(r.target)}`);
-  console.log(`  ${c.dim('.spectoflow/')}   framework — brain, workflow, agents, skills, policy, config`);
+  console.log(`  ${c.dim('.spectoflow/')}   framework — brain, workflow, agents, skills, policy, config ${c.dim(`(${r.install.profile}: ${r.install.files} files, ${(r.install.bytes / 1024).toFixed(0)} KB)`)}`);
   console.log(`  ${c.dim('specs/ plans/')}  markdown artifacts (your source of truth)`);
   r.written.forEach((w) => console.log(`  ${c.cy('+')} ${w}`));
   r.notes.forEach((n) => console.log(`  ${c.y('!')} ${c.dim(n)}`));
@@ -121,6 +125,44 @@ function init() {
   console.log(`  ${c.dim('2)')} ${c.g('spectoflow dashboard')}  ${c.dim('→ http://localhost:' + port)}`);
   console.log(`  ${c.dim('3)')} ${c.g('spectoflow list')}       ${c.dim('see the agents, skills & workflow you got')}`);
   console.log('');
+}
+
+// ---- modules: list / add / remove ---------------------------------------------------------------------------
+function projectOrFail() {
+  const root = process.cwd();
+  if (!fs.existsSync(path.join(root, '.spectoflow'))) { fail('No spectoflow project here. Run: spectoflow init'); return null; }
+  return root;
+}
+function modulesCmd() {
+  const root = projectOrFail(); if (!root) return;
+  const m = require('../lib/modules').list(root, TPL);
+  console.log(wordmark());
+  console.log(`  ${c.bold('profile')} ${m.profile}${m.legacy ? c.dim(' (no profile in config.json — everything is installed)') : ''}\n`);
+  for (const x of m.modules) {
+    const mark = x.installed ? c.g('●') : c.dim('○');
+    console.log(`  ${mark} ${c.bold(x.name.padEnd(14))} ${c.dim(String(x.files).padStart(2) + ' files')}  ${x.description}`);
+  }
+  console.log(`\n  ${c.g('spectoflow add <module>')}   ${c.g('spectoflow remove <module>')}   ${c.dim('(remove keeps any file you modified)')}\n`);
+}
+function moduleChange(kind) {
+  const root = projectOrFail(); if (!root) return;
+  const names = argv.slice(1).filter((a) => !a.startsWith('-'));
+  if (!names.length) return fail(`Usage: spectoflow ${kind} <module> [<module>…] — see: spectoflow modules`);
+  const lib = require('../lib/modules');
+  for (const name of names) {
+    let r;
+    try { r = lib[kind](root, TPL, name); } catch (e) { return fail(e.message); }
+    if (kind === 'add') {
+      console.log(`${c.g('✓')} ${r.already ? `${name} was already installed` : `added ${c.bold(name)}`}${r.created.length ? c.dim(` — ${r.created.length} file(s) created`) : ''}`);
+      r.kept.forEach((f) => console.log(`  ${c.y('!')} ${c.dim(`${f} differs from the kit — kept as yours`)}`));
+      if (r.enabledSteps.length) console.log(`  ${c.cy('+')} ${c.dim('workflow step(s) switched on: ' + r.enabledSteps.join(', '))}`);
+    } else {
+      console.log(`${c.g('✓')} ${r.already ? `${name} was not installed` : `removed ${c.bold(name)}`}${r.removed.length ? c.dim(` — ${r.removed.length} file(s) deleted`) : ''}`);
+      r.kept.forEach((f) => console.log(`  ${c.y('!')} ${c.dim(`${f} kept — you modified it, delete it yourself when ready`)}`));
+      if (r.disabledSteps.length) console.log(`  ${c.y('!')} ${c.dim('workflow step(s) switched off (they need this module): ' + r.disabledSteps.join(', '))}`);
+    }
+    r.notes.forEach((n) => console.log(`  ${c.dim('·')} ${c.dim(n)}`));
+  }
 }
 
 async function update() {
@@ -133,7 +175,7 @@ async function update() {
   const r = require('../lib/update').runUpdate({ projectRoot: root, templatesDir: TPL, version: VERSION, dryRun, force });
 
   const from = r.fromVersion || 'unknown';
-  const changed = r.refreshed.length + r.created.length + r.adopted.length + r.newSidecar.length + r.forced.length + r.removed.length + r.migration.movedViews.length + r.pointers.appended.length + r.pointers.repointed.length + r.migration.repointedUserFiles.length + (r.migration.renamedBrain ? 1 : 0);
+  const changed = r.refreshed.length + r.created.length + r.adopted.length + r.newSidecar.length + r.forced.length + r.removed.length + r.migration.movedViews.length + r.pointers.appended.length + r.pointers.repointed.length + r.pointers.refreshed.length + r.commands.created.length + r.commands.refreshed.length + r.prefsMoved.length + (r.commands.alias ? 1 : 0) + r.migration.repointedUserFiles.length + (r.migration.renamedBrain ? 1 : 0);
   const row = (sym, label, list, painter, note) => {
     if (!list.length) return;
     const n = c.dim(String(list.length).padStart(2));
@@ -152,6 +194,10 @@ async function update() {
   row(c.y('!'), 'kept', r.kept, c.y, 'you modified these and they are no longer part of the kit — delete them yourself when ready');
   if (r.migration.renamedBrain) console.log(`  ${c.cy('→')}  ${c.cy('renamed'.padEnd(9))} ${c.dim(' 1')}   ${c.dim('.spectoflow/AGENTS.md → .spectoflow/SPECTOFLOW.md (the brain; your edits, if any, came along)')}`);
   row(c.cy('→'), 'repointed', [...r.pointers.repointed, ...r.migration.repointedUserFiles.map((f) => '.spectoflow/' + f)], c.cy, null);
+  row(c.cy('→'), 'prefs', r.prefsMoved, c.cy, `${r.prefsMoved.join(', ')} moved out of config.json to your dashboard workspace (per-viewer preferences)`);
+  row(c.cy('~'), 'commands', [...r.commands.created.map((f) => f + ' (new)'), ...r.commands.refreshed], c.cy, null);
+  if (r.commands.alias) console.log(`  ${c.cy('→')}  ${c.cy('alias'.padEnd(9))}      ${c.dim('.claude/commands/spectoflow.md is now an alias of /sf')}`);
+  row(c.cy('~'), 'pointers', r.pointers.refreshed, c.cy, 'the spectoflow section of these files now lists the five commands');
   row(c.cy('+'), 'linked', r.pointers.appended, c.cy, `${r.pointers.appended.join(', ')} existed without a pointer — a spectoflow section was appended`);
   if (r.migration.movedViews.length) console.log(`  ${c.cy('→')}  ${c.cy('views'.padEnd(9))} ${c.dim(String(r.migration.movedViews.length).padStart(2))}   ${c.dim('custom views moved to .spectoflow/dashboards/')}`);
   r.migration.conflicts.forEach((f) => console.log(`  ${c.y('!')}  ${c.y('conflict'.padEnd(9))}      ${c.dim(`dashboards/${f} already exists — the old copy stays in dashboard/custom/ for you to merge`)}`));
@@ -684,7 +730,9 @@ const help = () => console.log(`${wordmark()}
 ${c.dim('Usage:')} spectoflow ${c.g('<command>')} ${c.dim('[options]')}   ${c.dim('· append -h to any command for its help')}
 
 ${c.bold('Project')}
-  ${c.g('init')} ${c.dim('[dir] [--agent=a,b]')}    scaffold a project (auto-detects agents; wires Playwright MCP)
+  ${c.g('init')} ${c.dim('[dir] [--agent=a,b] [--profile=core|standard|full]')}  scaffold a project (core by default; auto-detects agents)
+  ${c.g('modules')}                     what you can add — and what is installed
+  ${c.g('add')} ${c.dim('<module>')}  ${c.g('remove')} ${c.dim('<module>')}    install / uninstall an optional module (security, e2e, architecture…)
   ${c.g('update')} ${c.dim('[--dry-run|--force]')}  refresh framework files to this kit version
   ${c.g('status')}                      progress + whether the dashboard is running
   ${c.g('config')} ${c.dim('[get <key>|set <key> <value>]')}  global settings for every project (~/.spectoflow/config.json)
@@ -722,11 +770,15 @@ ${c.dim('Docs:')} https://github.com/georgesmomo/spectoflow`);
 
 // Per-command help — shown when -h/--help follows a command (e.g. `spectoflow dashboard -h`).
 const HELP = {
-  init: `${c.bold('spectoflow init')} ${c.dim('[dir] [--agent=a,b]')}\n
-  Scaffold spectoflow into <dir> (default: current directory).
+  init: `${c.bold('spectoflow init')} ${c.dim('[dir] [--agent=a,b] [--profile=core|standard|full] [--modules=a,b]')}\n
+  Scaffold spectoflow into <dir> (default: current directory). Installs the ${c.bold('core')} by default — the
+  spec → plan → build → check workflow and the agents and skills it needs; ${c.g('--profile=standard')} adds
+  analysis, architecture, e2e and security, ${c.g('--profile=full')} installs everything, ${c.g('--modules=security,e2e')}
+  adds named modules to any profile (later: ${c.g('spectoflow add <module>')}). Also writes the five commands
+  (${c.dim('/sf /sf-spec /sf-plan /sf-build /sf-check')}) for each agent that supports project commands.
   Auto-detects installed agents (${c.dim('claude, codex, cursor, gemini, opencode, kiro, antigravity,')}
-  ${c.dim('copilot, amazon-q, droid, auggie, goose, kimi')}) and writes their entry shims; override
-  with ${c.g('--agent=claude,codex')}. Also wires ${c.bold('Playwright MCP')} into the project's
+  ${c.dim('copilot, droid, auggie, goose, kimi')}) and writes their entry shims; override
+  with ${c.g('--agent=claude,codex')}. The ${c.bold('e2e')} module wires ${c.bold('Playwright MCP')} into the project's
   ${c.dim('.mcp.json')} (idempotent — never touches an existing entry).
   ${c.dim('An existing CLAUDE.md is preserved as CLAUDE.md.tomerge for you to merge on first run;')}
   ${c.dim('an existing AGENTS.md/GEMINI.md is kept and gets a spectoflow pointer section appended.')}
@@ -786,6 +838,9 @@ const HELP = {
   Learned facts are added directly by default: ${c.g('spectoflow config set brain.autoAdd false')} to confirm them first.`,
   context: `${c.bold('spectoflow context')} ${c.dim('[--refresh] [--json]')}\n\n  The project card: language(s) and versions, package manager, the commands to install / run / test / build,\n  how the project is deployed today, and its top-level modules — read from the files, one line each. It lives\n  in the "Project" section of ${c.dim('.spectoflow/memory.md')}; your agent reads it at session start.\n    ${c.g('context')}            show what the files say now, and whether the saved card is up to date\n    ${c.g('context --refresh')}  write it (only the lines spectoflow wrote are replaced — yours stay)\n    ${c.g('context --json')}     the same as JSON`,
   runners: `${c.bold('spectoflow runners')} ${c.dim('[allow <agent>]')}\n\n  The commands that launch each agent (${c.dim('.spectoflow/config.json → runners')}). A command other than the\n  agent's default only runs once you allow it on this machine — config.json is committed, so it can come\n  from a cloned repository, a teammate, or an agent's edit.\n    ${c.g('runners')}                list them: default · allowed · needs your OK\n    ${c.g('runners allow <agent>')}  allow that agent's current command, for this project, on this machine`,
+  modules: `${c.bold('spectoflow modules')}\n  List the optional modules (analysis, architecture, security, e2e, governance, customization, devops, ux): installed ● or not ○.`,
+  add: `${c.bold('spectoflow add')} ${c.dim('<module> [<module>…]')}\n  Install an optional module: its agents and skills, the Playwright MCP wiring for ${c.bold('e2e')}; workflow steps it\n  unlocks are switched on when the project fits them. Idempotent; a file of yours that differs is kept.`,
+  remove: `${c.bold('spectoflow remove')} ${c.dim('<module> [<module>…]')}\n  Uninstall a module. A file you modified is never deleted (reported as kept); workflow steps that needed the\n  module are switched off.`,
   stop: `${c.bold('spectoflow stop')}\n  Stop the running dashboard (alias for ${c.g('spectoflow dashboard stop')}).`,
   config: `${c.bold('spectoflow config')} ${c.dim('[get <key> | set <key> <value>]')}\n
   Global settings that apply to every project on this machine, stored in ${c.dim('~/.spectoflow/config.json')}:
@@ -798,7 +853,7 @@ const showHelp = (name) => console.log('\n' + HELP[name].trim() + '\n');
 
 // ---- dispatch ---------------------------------------------------------------
 const fns = {
-  init, update, dashboard, stop: stopDashboard, status, list: listAll, help, version,
+  init, update, dashboard, stop: stopDashboard, modules: modulesCmd, add: () => moduleChange('add'), remove: () => moduleChange('remove'), status, list: listAll, help, version,
   projects: projectsCmd,
   config: configCmd,
   mcp: () => require('../lib/mcp-server').serve({ version: VERSION }),
