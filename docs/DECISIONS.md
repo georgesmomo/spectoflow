@@ -2221,3 +2221,36 @@
 - **Écarté.** Partager un abonnement personnel sans avertissement : le partage affichera la règle de l'éditeur et
   son lien, la personne qui partage en prend la responsabilité. Éditeur visuel de workflow en 1.0.
 - **Tests.** Racine 497/497, serveur 136/136.
+
+### D82 — phase 2 « cœur simple » (partie 1) : installation légère, cinq commandes, préférences hors du dépôt
+
+- **Installation légère.** `init` installe le **core** (18 fichiers, ≈ 73 Ko contre 38 / ≈ 163 Ko pour le kit complet) :
+  `SPECTOFLOW.md`, `workflow.md`, `config.json`, `policy.md`, `capabilities.md`, `README.md`, `package.json`, cinq
+  agents (product-manager, tech-lead, developer, qa-engineer, code-reviewer) et six skills (clarify, write-spec,
+  write-plan, implement, write-tests, code-review). Écart au plan : `tech-lead` est dans le core (l'étape Plan résout
+  la capacité `planning`) et l'étape Spec passe en `cap:intake` (product-manager) pour ne pas imposer
+  `business-analyst` ; `capabilities.md` reste dans le core (le cerveau y renvoie). `--profile=core|standard|full`,
+  `--modules=a,b`. Huit modules déclarés en un seul endroit (`lib/modules.js`) : analysis, architecture, security,
+  e2e (+ câblage Playwright MCP), governance, customization, devops, ux. `spectoflow modules | add | remove` ;
+  `profile` et `modules` dans `config.json`. `remove` ne supprime jamais un fichier modifié (hachage du manifeste),
+  `add` n'écrase jamais un fichier différent. Un projet sans `profile` est traité comme `full` ; `update` ne touche
+  que ce qui est installé et ne supprime rien. Une étape dont l'agent ou le skill manque reste désactivée avec le code
+  `module-missing` (jugé seulement pour un projet qui connaît les profils) ; `add` rallume les étapes qu'il débloque
+  quand l'analyse du projet est d'accord, `remove` éteint celles qui ne pourraient plus tourner.
+- **Cinq commandes.** `/sf`, `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check`, une seule source
+  (`lib/commands/*.md`) rendue dans les formats confirmés par la documentation de chaque agent : Claude Code
+  (`.claude/commands/*.md`), OpenCode (`.opencode/commands/*.md`), Gemini CLI (`.gemini/commands/*.toml`) et Agent
+  Skills (`.agents/skills/<nom>/SKILL.md`) pour Codex (`$nom` — les prompts personnalisés Codex sont réservés à
+  l'utilisateur et dépréciés), Antigravity CLI (chaque skill devient `/nom`), Cursor et Copilot CLI. Non confirmé donc
+  non écrit : `.cursor/commands`, `.github/prompts`, Kiro, Droid, Auggie, Goose, Kimi ; leur shim racine liste les cinq
+  phrases. Fichiers générés avec un marqueur `spectoflow:command`, rafraîchis par `update` seulement s'ils le portent ;
+  l'ancien `/spectoflow` devient un alias de `/sf` là où il existe. Amazon Q retiré du registre (remplacé par Kiro).
+- **Préférences par spectateur** (thème, design, onglet actif, chat ouvert, panneau latéral, vue du tableau, phases
+  dépliées) : hors de `config.json` commité, dans l'espace de travail du tableau de bord
+  (`projects/<id>/prefs.json`, `lib/prefs.js`). `project.read` renvoie une `config` fusionnée : front-end, relais en
+  ligne et design du premier affichage inchangés. En ligne, tous les spectateurs d'un projet sur une machine
+  partagent ces préférences (comme avant, sans le bruit dans git) ; des préférences par compte demanderaient un
+  stockage côté serveur, hors périmètre. `update` migre les anciennes clés. `navTabs`, `kanbanColumns` et
+  `kanbanPageSize` restent au niveau du projet.
+- **YOLO** dans les sélecteurs de mode (barre du haut, Personnaliser) en 6 langues, avec confirmation en ligne.
+

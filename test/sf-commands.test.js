@@ -135,3 +135,12 @@ test('update creates missing commands for the project agents and refreshes the p
   const again = runUpdate({ projectRoot: d, templatesDir: TPL, version: '9.9.9' });
   assert.deepStrictEqual([again.commands.created, again.commands.refreshed, again.pointers.refreshed], [[], [], []]);
 });
+
+test('update only writes commands for the agents the project was set up for (config.json agents), not every runner', () => {
+  const d = tmp();
+  initLib.runInit({ target: d, templatesDir: TPL, version: '0.35.0', agentsArg: 'claude', defaults: DEFAULTS });
+  assert.deepStrictEqual(JSON.parse(read(d, '.spectoflow/config.json')).agents, ['claude']);
+  const r = runUpdate({ projectRoot: d, templatesDir: TPL, version: '9.9.9' });
+  assert.deepStrictEqual(r.commands.created, [], 'no .agents/skills for codex, which is only a default runner');
+  assert.ok(!fs.existsSync(path.join(d, '.agents')));
+});
