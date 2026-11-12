@@ -113,6 +113,7 @@ spectoflow agents                              list the team personas
 spectoflow skills                              list the procedures
 spectoflow workflow                            show the enabled pipeline steps
 spectoflow workflow suggest [--apply]          which steps fit the project now (code yet? tests? E2E? infra/data?)
+spectoflow context [--refresh] [--json]        the project card: stack, install/run/test/build commands, modules, deploy
 
 spectoflow --version   (-v)                    print the version
 spectoflow --help      (-h)                    show help   (append -h to any command for its help)
@@ -462,7 +463,12 @@ share them — and your other projects don't inherit them.
 - "Ticket" means a customer support case, never a Jira issue
 ```
 
-- **Four categories:** Conventions, Pitfalls, Glossary, Constraints.
+- **A project card, written by code:** the **Project** section holds what the files say — language(s) and
+  versions, package manager, framework hints, the commands to install / run / test / build, how it is deployed
+  today, the top-level modules (about 1.5 KB). `spectoflow init` writes it (an empty folder gets "new project, no
+  code yet"); `spectoflow context` shows it and tells you when it is out of date, `--refresh` rewrites only the
+  lines spectoflow wrote (marked `by:code`) — lines you or your agent add are never touched.
+- **Four more categories:** Conventions, Pitfalls, Glossary, Constraints.
 - **The agent reads and writes the file directly** — no setup. About you → second brain; about the project →
   this file. Never anything personal in it.
 - **Facts the agent adds land directly by default.** To review them first, untick *Add what the agent learns
@@ -506,9 +512,13 @@ INVEST, Playwright E2E, Conventional Commits, and more — not generic one-liner
 spectoflow is an **expert analyst, not an order-taker**. When a request is vague ("login displays
 badly, users can't sign in"), an always-on **Clarify reflex** — in the agent's memory (`SPECTOFLOW.md`)
 and backed by the `clarify` skill — reflects it back and asks **one targeted question at a time**,
-each with a recommendation anchored in the project's goals and best practices, until the need is
-crisp; then it runs the normal workflow. It's additive: it feeds the router, never replaces it, and
-it's mode-aware.
+each with a recommended answer and a one-line reason (answer "yes", answer differently, or say "decide"),
+until the need is crisp; then it runs the normal workflow. Every decision lands in a **`## Decisions` ledger**
+in the spec (`D-001 … (source: user|assumption)`; a replaced one is struck through, never deleted), every
+answer is checked against the ledger, the project memory and the existing specs (a conflict is named and you
+choose which rule wins), and it never imposes a stack: it asks who uses the thing and where it runs, then
+recommends one with a reason. After about seven questions it offers to continue on recorded assumptions; in
+`yolo` mode it asks nothing and records its assumptions. It's additive: it feeds the router, never replaces it.
 
 ### End-to-end tests run headed, in the real browser, by default
 
