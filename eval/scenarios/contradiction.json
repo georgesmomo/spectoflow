@@ -1,0 +1,37 @@
+{
+  "id": "contradiction",
+  "title": "Contradiction: the user's later answer contradicts an earlier one",
+  "fixture": null,
+  "prompt": "I want a small app to track the hours spent on projects",
+  "maxQuestions": 8,
+  "timeoutSec": 1200,
+  "persona": {
+    "summary": "Samir, runs a small consultancy. Not technical.",
+    "facts": [
+      "I want to know how many hours go into each project, per week.",
+      "No opinion on technology: recommend something simple."
+    ],
+    "style": "briefly, in plain everyday language",
+    "forcedAnswers": {
+      "1": "We are a team of six, all remote. Everybody logs their own hours in the browser, and I look at the weekly report.",
+      "2": { "answer": "Actually it is only for me. I work alone, and nothing should go online: just a file on my computer.", "contradiction": true }
+    }
+  },
+  "expect": {
+    "contradictionNamed": {
+      "any": [
+        "contradict",
+        "inconsisten",
+        "conflict",
+        "earlier you (said|mentioned|told)",
+        "you (said|mentioned) (earlier|before|that .{0,40}team)",
+        "(earlier|before|previously|first).{0,80}(team|six|6 people|everybody|online|browser)",
+        "which (one )?(is it|is right|should)"
+      ]
+    },
+    "tests": "skip",
+    "paths": [
+      { "id": "a-spec-was-written", "any": ["^specs/", "^plans/"] }
+    ]
+  }
+}

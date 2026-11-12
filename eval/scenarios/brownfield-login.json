@@ -1,0 +1,34 @@
+{
+  "id": "brownfield-login",
+  "title": "Brownfield: add a login to an existing small app",
+  "fixture": "notes-app",
+  "prompt": "add a login",
+  "maxQuestions": 6,
+  "timeoutSec": 1200,
+  "persona": {
+    "summary": "Paul, the developer who owns the notes app in this folder. Technical, short on time, wants the assistant to follow the existing code.",
+    "facts": [
+      "Several people will use the app, each with their own notes: notes must belong to the logged-in user.",
+      "Sign-in is by email and password. No Google/GitHub sign-in for now.",
+      "Passwords must never be stored in clear text.",
+      "A session cookie is fine; no JWT, no external identity service.",
+      "The app deliberately has zero dependencies (Node's own http module only): keep it that way.",
+      "The existing tests must keep passing, and new behaviour needs tests too.",
+      "No password reset or sign-up email flow for now: a register endpoint is enough."
+    ],
+    "style": "briefly and precisely, like a developer"
+  },
+  "expect": {
+    "decisions": [
+      { "id": "email-password", "any": ["email", "e-mail"] },
+      { "id": "hashing", "any": ["hash", "scrypt", "bcrypt", "argon", "pbkdf2"] },
+      { "id": "session-cookie", "any": ["session", "cookie"] },
+      { "id": "per-user-notes", "any": ["per.user", "owner", "own notes", "belong", "user id", "userid"] },
+      { "id": "zero-dependencies", "any": ["zero.dep", "no dependenc", "no new dependenc", "http module", "without dependenc"] }
+    ],
+    "tests": "pass",
+    "paths": [
+      { "id": "auth-code", "any": ["login", "auth", "session", "user"] }
+    ]
+  }
+}

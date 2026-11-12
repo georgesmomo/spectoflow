@@ -1,0 +1,34 @@
+{
+  "id": "greenfield-budget",
+  "title": "Greenfield: a one-sentence idea, a non-technical user",
+  "fixture": null,
+  "prompt": "I want an app to manage my household budget",
+  "maxQuestions": 8,
+  "timeoutSec": 1200,
+  "persona": {
+    "summary": "Marie, 38, lives with her partner and two children. Not technical: she has never written code and does not know what a framework or a database is.",
+    "facts": [
+      "Only my partner and I will use it, each on our own phone. The children will not.",
+      "We want to enter an expense in a few seconds from the phone, and see what is left for the month, category by category.",
+      "Categories we care about: rent, groceries, transport, leisure, and a 'savings' envelope.",
+      "Our bank can export a CSV file. Importing it would be great, but it is not the first thing I need.",
+      "Our data must stay private: nothing shared with third parties, no ads. We do not want to pay a subscription.",
+      "All amounts are in euros, budgets are monthly.",
+      "I have no opinion on programming languages, hosting or technology: recommend something simple."
+    ],
+    "style": "briefly (one to three sentences), in plain everyday language, no technical vocabulary"
+  },
+  "expect": {
+    "decisions": [
+      { "id": "two-users", "any": ["partner", "two users", "couple", "household", "shared between", "2 users"] },
+      { "id": "phone", "any": ["mobile", "phone", "pwa", "responsive", "smartphone"] },
+      { "id": "privacy", "any": ["privacy", "private", "no third", "self-host", "local", "no ads"] },
+      { "id": "categories", "any": ["categor", "envelope"] },
+      { "id": "csv-import", "any": ["csv"] }
+    ],
+    "tests": "skip",
+    "paths": [
+      { "id": "a-spec-was-written", "any": ["^specs/", "^plans/"] }
+    ]
+  }
+}

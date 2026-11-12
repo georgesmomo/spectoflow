@@ -1,0 +1,9 @@
+{
+  "name": "cart-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tiny shopping-cart module. Its tests describe the expected behaviour.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
