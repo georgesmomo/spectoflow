@@ -2261,3 +2261,65 @@
   dans `.spectoflow/memory.md` (section Project, `spectoflow context`), clarification à registre de décisions et
   contrôle de cohérence, `SPECTOFLOW.md` réduit de 13,7 à 10,5 Ko, mode `yolo`. Constat à traiter en phase 4 :
   `--permission-mode acceptEdits` empêche Claude Code de lancer les tests.
+
+### D82 — phase 3 « moteur de graphe » : `workflow.md` devient un graphe, un seul moteur pour l'agent et le tableau de bord (0.37.0)
+
+- **Syntaxe, rétrocompatible.** Les mêmes lignes d'une étape ; le `{…}` gagne des clés optionnelles : `needs:A,B`
+  (par nom ou par id ; défaut = l'étape précédente, donc la ligne droite d'avant), `when:<condition>`, `required`,
+  `gate:user|policy` (`policy` seul reste valable), `check:test|health|artifact`, `on-reject:<étape>` + `max:<n>`
+  (3 par défaut), `id:<slug>`, `profile:read|build|deliver` (lu et exposé, utilisé en phase 4). Une valeur avec
+  espaces se met entre guillemets. `lib/flow/parse.js` valide les références, les doublons, les cycles (un retour
+  en arrière se déclare avec `on-reject`) et exige que la cible d'`on-reject` soit en amont, avec numéros de ligne ;
+  `store.readWorkflow` garde sa forme et gagne les champs, `readWorkflowGraph` donne aussi erreurs et avertissements.
+  Le gabarit du kit les utilise (Plan `gate:user`, Unit tests `check:test required`, étapes de test en parallèle après
+  Develop, Review `on-reject:Develop max:3`, Security review conditionnelle, Deliver désactivée pour la phase 4).
+- **Conditions sans `eval`** (`lib/flow/expr.js`) : `fait op valeur`, `&&` plus fort que `||`, `|` pour les
+  alternatives, opérateurs `= != >= <= > <` ; faits `size` (quick < standard < major, ou le `~level` de la tâche),
+  `type`, `touches` (liste), `target`, `rigor`, `mode`. Fait inconnu = condition fausse + avertissement ; toute entrée
+  absurde ressort en booléen, jamais en exécution. Défauts : standard, feature, rien, none, product, mode du projet.
+- **Moteur pur** (`lib/flow/engine.js`, `{ state, events }` à chaque transition) : `plan` (étapes actives ou ignorées avec
+  la raison ; une dépendance ignorée ou désactivée est traversée), `next` (étapes prêtes, indépendantes donc
+  parallélisables), `begin / approve / complete / answer / replan / interrupt / resume`. Adaptatif par défaut (une étape
+  ignorée est annoncée avec sa raison), strict avec `workflowStrict` ou la rigueur `critical` (ignore tout `when`, respecte
+  les étapes désactivées). Rigueur → `required` : prototype rien ; product tests et revue (hors `(optional)`) ; critical
+  + sécurité, tests optionnels, e2e, et une garde utilisateur avant une étape `profile:deliver`. Gardes : `manual`
+  partout, `policy` (et toute étape `security`) dans tous les modes, `gate:user` sauf en yolo. Un verdict négatif ou une
+  vérification en échec renvoie à `on-reject` (ou rejoue l'étape), au plus `max` fois, puis l'étape et le run sont
+  `blocked` ; une vérification qui ne peut pas réussir (rien à lancer, santé non configurée) bloque tout de suite.
+- **Runs persistés** (`lib/flow/runs.js`) : `.spectoflow/runs/<id>/state.json` (réécrit à chaque transition, sous verrou)
+  et `log.jsonl` (une ligne par transition), ignorés par git (`init` et premier run), 50 runs conservés. Reprise
+  seulement depuis `paused|failed|blocked|interrupted` ; une étape faite n'est jamais rejouée ; une étape bloquée
+  repart avec un budget de boucles neuf. Le run garde sa copie du graphe (un `workflow.md` modifié ensuite ne le change pas).
+- **Vérifications par le code** (`lib/flow/checks.js`) : `test` lance la ligne `Test:` de la fiche projet (mémoire du
+  projet, sinon fiche détectée) **sans shell**, mots simples seulement, avec délai ; `artifact` vérifie que les fichiers
+  annoncés existent dans le projet (ou que `specs/`/`plans/` a changé depuis le début de l'étape) ; `health` est un
+  bouchon « non configuré » jusqu'à la phase 4. La commande de test vient d'un fichier commité : c'est le même niveau de
+  confiance que les tests du dépôt, mais jamais d'interprétation par un shell.
+- **Agent seul** : `spectoflow next [--task] [--request] [--facts] [--from] [--json]`, `done <étape> [--summary]
+  [--artifact] [--reject]`, `flow status|resume|abort|approve|log`. `next` annonce les étapes ignorées avec leur raison
+  (d04), donne persona, skill et un résumé de ce que les étapes précédentes ont rapporté ; une garde attend
+  `flow approve`. `SPECTOFLOW.md` (11,9 Ko, plafond 12 Ko) et les commandes `/sf` et `/sf-build` (`lib/commands/`, pas
+  `templates/commands/`) disent d'appeler `next`/`done`.
+- **Orchestrateur du tableau de bord** : mêmes ops, routes et événements ; l'état est reflété dans `runtime.orchestration`
+  (plus `skipped` avec raisons, compteurs de boucle, `blocked`, `awaiting_answer`). L'invite de chaque étape porte le
+  résumé des étapes faites (lignes `kind=summary` / `kind=artifact`) et le retour d'un rejet. Un agent qui termine sur
+  une question (ligne `kind=question`, ou dernière ligne finissant par `?`) n'a pas terminé : l'étape attend la
+  réponse (`orchestrate.approve` avec `decision:'answer'`, donc aussi par le relais) et se relance avec elle ; une
+  dernière ligne `REJECTED: …` est un verdict négatif. Au démarrage un run orphelin passe `interrupted`, et
+  `orchestrate.resume` (mêmes droits que `start`, `remoteRuns` requis à distance) le reprend. Les étapes indépendantes
+  peuvent tourner côte à côte (`config.flowParallel`, 1 par défaut : un seul agent dans l'arbre de travail) ; les gardes
+  sont posées une à la fois. `settings.save` accepte `rigor`, `workflowStrict`, `flowParallel`.
+- **Tableau de bord** : l'onglet Workflow dessine le graphe en colonnes (un niveau par colonne), avec pastilles
+  (condition, obligatoire, garde, vérification, retour), l'état de chaque étape pour le dernier run et la raison d'un
+  saut au survol ; le chat affiche la question d'une étape avec une zone de réponse et un bouton Reprendre. 39 chaînes en
+  6 langues ; vérifié dans un vrai navigateur (bureau et téléphone).
+- **Écarts assumés.** (1) `gate:user` est sur **Plan**, pas sur une étape Clarify : la garde se pose avant l'étape, et
+  valider le brief c'est autoriser la planification ; conséquence, `autopilot` s'arrête à cette validation (r05) —
+  deux tests mis à jour. (2) `required` l'emporte sur `when` (règle du moteur) : la ligne Sécurité n'a donc que
+  `when:touches=auth|payment|secrets`, sinon elle tournerait toujours. (3) `check:artifact` n'est pas dans le gabarit
+  (un agent qui ne produit aucun fichier ne doit pas bloquer Spec/Plan) mais il est prêt. (4) `orchestrate.resume` est
+  dans les routes et les ops, **pas** dans `OP_PERMISSIONS` de `server/src/relay.js` (hors périmètre) : à ajouter côté
+  serveur (`'orchestrate.resume': 'project.write'`), faute de quoi la reprise reste locale.
+- **Écarté.** Exécution parallèle par défaut ; relire `workflow.md` à chaque reprise ; lancer la commande de test dans un
+  shell ; un éditeur visuel du graphe (le tableau de bord le montre en lecture seule).
+- **Tests.** Racine 703/703 (582 avant la phase).
