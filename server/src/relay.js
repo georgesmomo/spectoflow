@@ -5,6 +5,7 @@
  * so the online HTTP surface stays identical to the local one by construction (spec §2). Never
  * requires ops.js — this process executes nothing itself.
  */
+const crypto = require('crypto');
 const { findRoute } = require('../../lib/dashboard/routes');
 
 const REPLY_TIMEOUT_MS = Number(process.env.SPECTOFLOW_RELAY_REPLY_TIMEOUT_MS) || 30000;
@@ -30,11 +31,10 @@ const OP_PERMISSIONS = {
 };
 
 function registerRelay(app, { db, registry }) {
-  const pending = new Map();        // reqId -> {resolve,reject,timer}
+  const pending = new Map();        // reqId -> {resolve,timer,machineId} — a reply is only honoured from machineId
   const sse = new Map();            // serverId -> Set<reply.raw>
   const localIdOf = new Map();      // serverId -> {machineId, localId}
   const chains = new Map();         // machineId -> tail promise of its frame-processing chain
-  let reqCounter = 0;
 
   function fanoutSSE(serverId, obj) {
     const set = sse.get(serverId);
@@ -119,6 +119,9 @@ function registerRelay(app, { db, registry }) {
     if (frame.type === 'reply') {
       const p = pending.get(frame.reqId);
       if (!p) return;
+      // Only the machine the op was sent to may answer it: any other connected machine knowing or
+      // guessing a reqId must not be able to forge another user's response.
+      if (p.machineId !== machineId) return;
       pending.delete(frame.reqId); clearTimeout(p.timer);
       p.resolve(frame);
     }
@@ -150,7 +153,7 @@ function registerRelay(app, { db, registry }) {
   function sendOp(machineId, frame) {
     return new Promise((resolve) => {
       const timer = setTimeout(() => { pending.delete(frame.reqId); resolve({ timedOut: true }); }, REPLY_TIMEOUT_MS);
-      pending.set(frame.reqId, { resolve, timer });
+      pending.set(frame.reqId, { resolve, timer, machineId });
       const delivered = registry.send(machineId, frame);
       if (!delivered) { clearTimeout(timer); pending.delete(frame.reqId); resolve({ offline: true }); }
     });
@@ -232,7 +235,7 @@ function registerRelay(app, { db, registry }) {
       return { ...snapshot, online: st.connected, lastSeen: st.lastSeen };
     }
     if (!st.connected) return reply.code(503).send({ error: `${owner.localId} is offline (last seen ${st.lastSeen || 'never'}).` });
-    const reqId = ++reqCounter;
+    const reqId = crypto.randomUUID(); // unguessable: replies are matched on it (and on the machine)
     const result = await sendOp(owner.machineId, { type: 'op', reqId, p: owner.localId, op: opName, args });
     if (result.timedOut) return reply.code(504).send({ error: 'The machine did not respond in time.' });
     if (result.offline) return reply.code(503).send({ error: `${owner.localId} is offline.` });
