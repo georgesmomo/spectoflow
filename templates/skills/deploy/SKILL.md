@@ -35,8 +35,10 @@ platforms (Vercel, Fly, a cloud): say they are not supported yet and stop.
 4. **Compose file, only when absent.** One `app` service (`build: .`, `ports: ["3000:3000"]`, config in
    `environment:` read from the shell or an `env_file` that is git-ignored — never a secret written into the
    file) **with a `healthcheck`**, because `docker compose up --wait` waits for it. Use a tool the image
-   has: `wget -qO- http://localhost:3000/health` on Alpine, `python -c "import urllib.request as u; u.urlopen('http://localhost:8000/health')"`
-   on a slim Python image, `curl -f` only if the image has curl. `interval: 5s`, `timeout: 3s`, `retries: 10`,
+   has: `wget -qO- http://127.0.0.1:3000/health` on Alpine, `python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"`
+   on a slim Python image, `curl -f` only if the image has curl. Write `127.0.0.1`, not `localhost`: inside an
+   Alpine image `localhost` resolves to `::1` first while the server listens on IPv4 only, so the check fails and
+   `up --wait` reports the container unhealthy (found in a real delivery). `interval: 5s`, `timeout: 3s`, `retries: 10`,
    `start_period: 10s`. A database or cache is a second service with its own healthcheck and a named volume;
    `app` gets `depends_on: { db: { condition: service_healthy } }`.
 5. **Register the environment.** Local: `spectoflow env add local --url=http://localhost:<published port> --health=/health`.

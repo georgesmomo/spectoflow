@@ -205,6 +205,26 @@ test('startRun: yolo mode in an isolated worktree runs with full trust', () => w
   assert.notStrictEqual(argvOf(out).at(-2), 'bypassPermissions');
 }));
 
+test('the orchestrator hands each step\'s profile to the runner: a profile:deliver step may run docker, a plain step may not, a profile:read step cannot write', () => withStubAgents(async (out) => {
+  const orchestrator = require('../lib/dashboard/orchestrator');
+  const TPL = path.join(__dirname, '..', 'templates');
+  const root = project('claude', { mode: 'autopilot' });
+  fs.mkdirSync(path.join(root, '.spectoflow', 'agents'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.spectoflow', 'skills', 'deploy'), { recursive: true });
+  fs.copyFileSync(path.join(TPL, 'agents', 'devops.md'), path.join(root, '.spectoflow', 'agents', 'devops.md'));
+  fs.copyFileSync(path.join(TPL, 'skills', 'deploy', 'SKILL.md'), path.join(root, '.spectoflow', 'skills', 'deploy', 'SKILL.md'));
+  const seen = {};
+  for (const [name, ann] of [['deliver', 'profile:deliver'], ['plain', ''], ['read', 'profile:read']]) {
+    fs.writeFileSync(path.join(root, '.spectoflow', 'workflow.md'), `- [x] Ship {cap:operations skill:deploy ${ann}}\n`);
+    await orchestrator.runOrchestration({ root, request: 'ship it', mode: 'autopilot', runStep: orchestrator.defaultRunStep, confirm: async () => ({ decision: 'approve' }) }, () => {});
+    seen[name] = argvOf(out);
+  }
+  assert.ok(seen.deliver.includes('Bash(docker *)') && seen.deliver.includes('Bash(spectoflow deliver *)'));
+  assert.ok(!seen.plain.includes('Bash(docker *)') && seen.plain.includes('Bash(npm test *)'));
+  assert.strictEqual(seen.read.at(-2), 'dontAsk');
+  assert.strictEqual(seen.deliver.at(-2), 'acceptEdits');
+}));
+
 test('startRun: a custom runner command from config.json is run as written, with no permission arguments', () => withStubAgents(async (out) => {
   const root = project('claude', { mode: 'yolo', runners: { claude: 'claude -p --my-flag' } });
   allowRunners(root);
