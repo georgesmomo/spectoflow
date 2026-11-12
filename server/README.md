@@ -21,7 +21,17 @@ BASE_URL=http://localhost:3000 DATABASE_URL=sqlite:./data/spectoflow.db PORT=300
 ```
 
 Real accounts, not a shared key: open `http://localhost:3000/signup` (or `POST /signup`) and create
-the first account — it automatically becomes Platform Admin. Sign in at `/login`.
+an account, sign in at `/login`. Nobody is Platform Admin yet on a real instance — make the first one
+explicitly (the first signup is **not** promoted automatically, so whoever finds a fresh public
+instance first doesn't own it):
+
+```bash
+DATABASE_URL=sqlite:./data/spectoflow.db node cli.js admin create --email="you@example.com"
+# asks for a password (hidden); in a script: ... --email=you@example.com --password-stdin < pw.txt
+```
+
+It creates the account, or promotes it if it already exists. Under `--insecure-dev` (local only) the
+first signup still becomes Platform Admin automatically.
 
 Then create a machine token for the computer running your spectoflow project, either from the
 **Account page** (`/account`, once signed in — "Create token" under Machine tokens) or from the
@@ -83,10 +93,11 @@ Set `BASE_URL=https://dashboard.example.com` and `TRUST_PROXY=1` alongside it.
 
 ## Accounts and machine tokens
 
-Accounts are real: create one at `/signup` (or `POST /signup`), sign in at `/login`. The very first
-account ever created on a fresh database automatically becomes Platform Admin (`/admin` — signup
-mode, every account, promote/demote). Signup mode (`open` / `invite_only` / `disabled`) is managed
-there too.
+Accounts are real: create one at `/signup` (or `POST /signup`), sign in at `/login`. The first
+Platform Admin is created from the command line, never by signing up first: `node cli.js admin create
+--email=…` (see Quick start; only `--insecure-dev` promotes the first signup automatically). A Platform
+Admin uses `/admin` — signup mode, every account, promote/demote. Signup mode (`open` / `invite_only` /
+`disabled`) is managed there too.
 
 Every machine (a computer running `spectoflow dashboard`) needs its own token, tied to the account
 that owns it — created either from the account owner's own **Account page** (`/account`) or from the
@@ -109,12 +120,10 @@ second brain.
 
 ## Deployment
 
-Two guides, depending on what your host gives you:
-
-- **[`docs/deploy-vps.md`](docs/deploy-vps.md)** — Docker + Caddy on a VPS, with automatic HTTPS via
-  Let's Encrypt. The recommended path when you control the whole machine.
-- **[`docs/deploy-cpanel.md`](docs/deploy-cpanel.md)** — no Docker, for shared hosts like cPanel/
-  o2switch that offer a native Node.js App feature instead of container access.
+**[`docs/deploy-vps.md`](docs/deploy-vps.md)** — Docker + Caddy on a VPS, with automatic HTTPS via
+Let's Encrypt. The server needs a host where you control the whole machine: it holds long-lived
+WebSocket connections, which shared hosting (cPanel and the like) doesn't support, and the HTTP
+long-poll fallback that used to cater to it was removed in 0.4.0.
 
 Cross-account project sharing and roles landed in C2 (see
 `../docs/online-dashboard-accounts-design.md`).

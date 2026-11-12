@@ -7,6 +7,13 @@ async function requirePlatformPermission(req, reply, db, permissionKey) {
 // Same as requirePlatformPermission, but for a route (the /admin page) that should open to a
 // caller holding EITHER of two permissions — e.g. someone who can only manage signup mode still
 // needs to reach the page, even without platform.manage_users.
+// Granting or revoking the Platform Admin role itself is reserved to Platform Admins: holding
+// platform.manage_users (a role anyone with manage_roles could mint) must never be a way to become one.
+async function requirePlatformAdmin(req, reply, db) {
+  if (!(await db.isPlatformAdmin(req.user.id))) { reply.code(403).send({ error: 'Only a Platform Admin can do that.' }); return false; }
+  return true;
+}
+
 async function requireAnyPlatformPermission(req, reply, db, permissionKeys) {
   for (const key of permissionKeys) {
     if (await db.hasPlatformPermission(req.user.id, key)) return true;
@@ -91,14 +98,14 @@ async function registerAdmin(app, { db }) {
     return { users: withRoles };
   });
   app.post('/api/admin/users/:id/promote', async (req, reply) => {
-    if (!(await requirePlatformPermission(req, reply, db, 'platform.manage_users'))) return;
+    if (!(await requirePlatformAdmin(req, reply, db))) return;
     const user = await db.findUserById(req.params.id);
     if (!user) return reply.code(404).send({ error: 'User not found.' });
     await db.assignPlatformRole(req.params.id, db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN);
     return { ok: true };
   });
   app.post('/api/admin/users/:id/demote', async (req, reply) => {
-    if (!(await requirePlatformPermission(req, reply, db, 'platform.manage_users'))) return;
+    if (!(await requirePlatformAdmin(req, reply, db))) return;
     const user = await db.findUserById(req.params.id);
     if (!user) return reply.code(404).send({ error: 'User not found.' });
     const count = await db.countUsersWithPlatformRole(db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN);
@@ -117,6 +124,7 @@ async function registerAdmin(app, { db }) {
     if (!user) return reply.code(404).send({ error: 'User not found.' });
     const { roleId } = req.body || {};
     if (roleId === db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN) return reply.code(400).send({ error: 'Use /promote to grant Platform Admin.' });
+    if (!(await db.roleWithin(roleId, await db.listPlatformPermissionKeys(req.user.id)))) return reply.code(403).send({ error: "You can't grant a role with more permissions than your own." });
     try { await db.assignPlatformRole(req.params.id, roleId); }
     catch (e) { return reply.code(400).send({ error: e.message }); }
     return { ok: true };
@@ -126,6 +134,7 @@ async function registerAdmin(app, { db }) {
     const user = await db.findUserById(req.params.id);
     if (!user) return reply.code(404).send({ error: 'User not found.' });
     if (req.params.roleId === db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN) return reply.code(400).send({ error: 'Use /demote to remove Platform Admin.' });
+    if (!(await db.roleWithin(req.params.roleId, await db.listPlatformPermissionKeys(req.user.id)))) return reply.code(403).send({ error: "You can't revoke a role with more permissions than your own." });
     await db.removePlatformRole(req.params.id, req.params.roleId);
     return { ok: true };
   });

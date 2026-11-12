@@ -10,6 +10,14 @@ const argon2 = require('argon2');
 function randomId(bytes) { return crypto.randomBytes(bytes).toString('base64url'); }
 const PUBLIC_COLUMNS = ['id', 'email', 'email_verified_at', 'created_at', 'last_login_at'];
 
+// Verified against when the account doesn't exist, so "unknown email" costs the same argon2 work as
+// "wrong password". Hashed lazily, once, with the same parameters as real passwords.
+let dummyHash = null;
+function getDummyHash() {
+  if (!dummyHash) dummyHash = argon2.hash(crypto.randomBytes(16).toString('hex'), { type: argon2.argon2id });
+  return dummyHash;
+}
+
 function createUsersModel(knex) {
   async function createUser(email, password) {
     const id = randomId(8);
@@ -26,6 +34,7 @@ function createUsersModel(knex) {
     return row || null;
   }
   async function verifyPassword(user, password) {
+    if (!user) { await argon2.verify(await getDummyHash(), String(password)); return false; }
     return argon2.verify(user.password_hash, password);
   }
   async function updatePassword(userId, password) {

@@ -2,9 +2,8 @@
 /*
  * A stand-in for server/ for the spectoflow-side tests — zero-dep, node:http only. Implements just
  * enough of RFC 6455 to talk to Node's native WebSocket client (handshake, masked text frames in,
- * unmasked text frames out, close frames), plus the HTTP fallback endpoints. Records every upward
- * frame (tagged with the transport it came through), lets a test push downward frames and wait for
- * a frame of a given type.
+ * unmasked text frames out, close frames), plus /connector/whoami. Records every upward frame,
+ * lets a test push downward frames and wait for a frame of a given type.
  */
 const http = require('http');
 const crypto = require('crypto');
@@ -41,10 +40,10 @@ function closeFrame(code, reason) {
   return Buffer.concat([Buffer.from([0x88, body.length]), body]);
 }
 
-async function startFakeRelay({ token = 'spf_test', pollHold = 150, authOk = true } = {}) {
-  const relay = { token, machineId: 'm1', frames: [], sockets: [], outbox: [], waiters: [], upgrades: 0, httpPosts: 0, httpPolls: 0, rejectUpgrade: false };
+async function startFakeRelay({ token = 'spf_test', authOk = true } = {}) {
+  const relay = { token, machineId: 'm1', frames: [], sockets: [], outbox: [], upgrades: 0, rejectUpgrade: false };
   const subs = new Set();
-  const record = (frame, via) => { const entry = { ...frame, via }; relay.frames.push(entry); for (const s of [...subs]) s(entry); };
+  const record = (frame) => { const entry = { ...frame }; relay.frames.push(entry); for (const s of [...subs]) s(entry); };
   relay.waitFor = (type, { timeout = 5000, after = 0 } = {}) => new Promise((resolve, reject) => {
     const found = relay.frames.slice(after).find((f) => f.type === type);
     if (found) return resolve(found);
@@ -55,8 +54,7 @@ async function startFakeRelay({ token = 'spf_test', pollHold = 150, authOk = tru
   const wsSend = (sock, frame) => sock.write(encodeText(JSON.stringify(frame)));
   relay.send = (frame) => {
     if (relay.sockets.length) { for (const s of relay.sockets) wsSend(s, frame); return; }
-    relay.outbox.push(frame);
-    for (const w of relay.waiters.splice(0)) w();
+    relay.outbox.push(frame); // delivered as soon as a socket authenticates
   };
   relay.dropSockets = () => { for (const s of relay.sockets.splice(0)) s.destroy(); };
 
@@ -64,26 +62,6 @@ async function startFakeRelay({ token = 'spf_test', pollHold = 150, authOk = tru
     const authed = req.headers.authorization === `Bearer ${token}` && authOk;
     const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
     if (req.url === '/connector/whoami' && req.method === 'POST') return authed ? json(200, { machineId: relay.machineId, name: 'fake' }) : json(401, { error: 'invalid token' });
-    if (req.url === '/connector/frames' && req.method === 'POST') {
-      if (!authed) return json(401, { error: 'invalid token' });
-      relay.httpPosts++;
-      let body = ''; for await (const c of req) body += c;
-      let frames = []; try { frames = JSON.parse(body || '[]'); } catch {}
-      const down = [];
-      for (const f of frames) { record(f, 'http'); if (f.type === 'auth') down.push({ type: 'auth-ok', machineId: relay.machineId }); }
-      down.push(...relay.outbox.splice(0));
-      return json(200, down);
-    }
-    if (req.url === '/connector/frames' && req.method === 'GET') {
-      if (!authed) return json(401, { error: 'invalid token' });
-      relay.httpPolls++;
-      if (relay.outbox.length) return json(200, relay.outbox.splice(0));
-      let answered = false;
-      const done = () => { if (answered) return; answered = true; clearTimeout(t); json(200, relay.outbox.splice(0)); };
-      const t = setTimeout(done, pollHold);
-      relay.waiters.push(done);
-      return;
-    }
     res.writeHead(404); res.end();
   });
   server.on('upgrade', (req, socket) => {
@@ -99,7 +77,7 @@ async function startFakeRelay({ token = 'spf_test', pollHold = 150, authOk = tru
         if (fr.opcode === 8) { socket.write(closeFrame(1000, '')); socket.end(); return; }
         if (fr.opcode !== 1) continue;
         let f; try { f = JSON.parse(fr.payload.toString('utf8')); } catch { continue; }
-        record(f, 'ws');
+        record(f);
         if (!authedWs) {
           if (f.type !== 'auth' || f.token !== token || !authOk) { socket.write(closeFrame(4401, 'unauthorized')); socket.end(); return; }
           authedWs = true; relay.sockets.push(socket);

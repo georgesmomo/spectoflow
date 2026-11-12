@@ -5,6 +5,7 @@
  * so the online HTTP surface stays identical to the local one by construction (spec §2). Never
  * requires ops.js — this process executes nothing itself.
  */
+const crypto = require('crypto');
 const { findRoute } = require('../../lib/dashboard/routes');
 
 const REPLY_TIMEOUT_MS = Number(process.env.SPECTOFLOW_RELAY_REPLY_TIMEOUT_MS) || 30000;
@@ -30,11 +31,11 @@ const OP_PERMISSIONS = {
 };
 
 function registerRelay(app, { db, registry }) {
-  const pending = new Map();        // reqId -> {resolve,reject,timer}
+  const pending = new Map();        // reqId -> {resolve,timer,machineId} — a reply is only honoured from machineId
   const sse = new Map();            // serverId -> Set<reply.raw>
+  const sseBySession = new Map();   // sessionId -> Set<reply.raw> — closed the moment the session is revoked
   const localIdOf = new Map();      // serverId -> {machineId, localId}
   const chains = new Map();         // machineId -> tail promise of its frame-processing chain
-  let reqCounter = 0;
 
   function fanoutSSE(serverId, obj) {
     const set = sse.get(serverId);
@@ -43,9 +44,9 @@ function registerRelay(app, { db, registry }) {
     for (const res of set) res.write(line);
   }
 
-  // registerConnector (connector.js) calls onFrame(machineId, frame) once per frame in a batch
-  // WITHOUT awaiting it, so a `hello` immediately followed by a `snapshot` in the same batch (the
-  // common real-world case — announce the project, then push its current state) would otherwise
+  // registerConnector (connector.js) calls onFrame(machineId, frame) once per frame WITHOUT awaiting
+  // it, so a `hello` immediately followed by a `snapshot` (the common real-world case — announce the
+  // project, then push its current state) would otherwise
   // race: the snapshot's lookup of the just-announced project could run before the hello's own
   // await chain has registered it. Serialize per machine so each frame is fully processed, in
   // arrival order, before the next one starts — regardless of whether the caller awaits.
@@ -119,6 +120,9 @@ function registerRelay(app, { db, registry }) {
     if (frame.type === 'reply') {
       const p = pending.get(frame.reqId);
       if (!p) return;
+      // Only the machine the op was sent to may answer it: any other connected machine knowing or
+      // guessing a reqId must not be able to forge another user's response.
+      if (p.machineId !== machineId) return;
       pending.delete(frame.reqId); clearTimeout(p.timer);
       p.resolve(frame);
     }
@@ -150,7 +154,7 @@ function registerRelay(app, { db, registry }) {
   function sendOp(machineId, frame) {
     return new Promise((resolve) => {
       const timer = setTimeout(() => { pending.delete(frame.reqId); resolve({ timedOut: true }); }, REPLY_TIMEOUT_MS);
-      pending.set(frame.reqId, { resolve, timer });
+      pending.set(frame.reqId, { resolve, timer, machineId });
       const delivered = registry.send(machineId, frame);
       if (!delivered) { clearTimeout(timer); pending.delete(frame.reqId); resolve({ offline: true }); }
     });
@@ -194,13 +198,32 @@ function registerRelay(app, { db, registry }) {
     const access = await checkAccess(req.user.id, serverId, 'project.read');
     if (access === 'not-member') return reply.code(404).send({ error: 'Unknown project.' });
     if (access === 'forbidden') return reply.code(403).send({ error: 'You do not have permission to view this project.' });
-    reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    // reply.raw bypasses Fastify's onSend hook, so the security headers are added by hand here.
+    reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', ...app.securityHeaders });
     reply.raw.write('data: ' + JSON.stringify({ type: 'hello' }) + '\n\n');
     if (!sse.has(serverId)) sse.set(serverId, new Set());
     sse.get(serverId).add(reply.raw);
-    req.raw.on('close', () => { const set = sse.get(serverId); if (set) set.delete(reply.raw); });
+    if (req.sessionId) {
+      if (!sseBySession.has(req.sessionId)) sseBySession.set(req.sessionId, new Set());
+      sseBySession.get(req.sessionId).add(reply.raw);
+    }
+    req.raw.on('close', () => {
+      const set = sse.get(serverId); if (set) set.delete(reply.raw);
+      const bySession = sseBySession.get(req.sessionId); if (bySession) { bySession.delete(reply.raw); if (!bySession.size) sseBySession.delete(req.sessionId); }
+    });
     return reply;
   });
+
+  // Logging out, changing the password or revoking a device must cut that session's live event
+  // streams at once — a revoked cookie must not keep receiving a project's events.
+  const onSessionRevoked = (sessionId) => {
+    const set = sseBySession.get(sessionId);
+    if (!set) return;
+    for (const res of [...set]) { try { res.end(); } catch (_) { /* already closed */ } }
+    sseBySession.delete(sessionId);
+  };
+  db.events.on('session-revoked', onSessionRevoked);
+  app.addHook('onClose', (_i, done) => { db.events.off('session-revoked', onSessionRevoked); done(); });
 
   app.all('/api/*', async (req, reply) => {
     if (req.raw.url.startsWith('/api/hub/') || req.raw.url.startsWith('/api/events')) return reply.callNotFound();
@@ -222,19 +245,17 @@ function registerRelay(app, { db, registry }) {
     const u = new URL(req.raw.url, 'http://x');
     const args = argsFn(u, req.body || {}, u.pathname);
     const st = registry.status(owner.machineId);
-    // project.read always answers from the stored snapshot — never a live round trip — because the
-    // registry's `connected` flag (for an HTTP-transport machine) only means "recently touched base",
-    // not "currently blocked in a long-poll and able to answer synchronously"; a browser opening a
-    // project shouldn't have to wait out a full round trip (and possibly the reply timeout) just to
-    // read data that a `snapshot` frame already delivered. Writes still go live below, and correctly
-    // time out (504) if nobody is actually polling to receive them.
+    // project.read always answers from the stored snapshot — never a live round trip — so a browser
+    // opening a project doesn't have to wait out a full round trip (and possibly the reply timeout)
+    // just to read data that a `snapshot` frame already delivered. Writes still go live below, and
+    // correctly time out (504) if the machine never answers.
     if (opName === 'project.read') {
       const row = await db.findProject(serverId);
       const snapshot = row && row.last_snapshot ? JSON.parse(row.last_snapshot) : {};
       return { ...snapshot, online: st.connected, lastSeen: st.lastSeen };
     }
     if (!st.connected) return reply.code(503).send({ error: `${owner.localId} is offline (last seen ${st.lastSeen || 'never'}).` });
-    const reqId = ++reqCounter;
+    const reqId = crypto.randomUUID(); // unguessable: replies are matched on it (and on the machine)
     const result = await sendOp(owner.machineId, { type: 'op', reqId, p: owner.localId, op: opName, args });
     if (result.timedOut) return reply.code(504).send({ error: 'The machine did not respond in time.' });
     if (result.offline) return reply.code(503).send({ error: `${owner.localId} is offline.` });

@@ -8,11 +8,32 @@ const path = require('path');
 const fastifyStatic = require('@fastify/static');
 const Fastify = require('fastify');
 const { registerAuth } = require('./auth');
+const { registerSecurity } = require('./security');
 const { registerConnector, createRegistry } = require('./connector');
 const { injectDesign } = require('../../lib/dashboard/inject-design');
 
-async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, registry, emailer, baseUrl }) {
-  const app = Fastify({ trustProxy: !!trustProxy });
+// Request bodies are small JSON documents (credentials, role edits, op arguments). 1 MB is plenty;
+// the one large payload, a project snapshot, travels over the machine's WebSocket (its own limit).
+const BODY_LIMIT = 1024 * 1024;
+
+// Structured logs must never carry credentials: headers are redacted and tokens that live in URLs
+// (password-reset and invitation links, `spf_…`) are masked in the logged request line.
+function loggerOptions(opt) {
+  const base = typeof opt === 'object' ? opt : {};
+  return {
+    level: process.env.LOG_LEVEL || 'info',
+    ...base,
+    redact: { paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]', 'headers.authorization', 'headers.cookie'], censor: '[redacted]' },
+    serializers: {
+      req: (req) => ({ method: req.method, url: String(req.url || '').replace(/spf_[A-Za-z0-9_-]+/g, 'spf_[redacted]'), hostname: req.hostname, remoteAddress: req.ip }),
+      ...(base.serializers || {}),
+    },
+  };
+}
+
+async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, registry, emailer, baseUrl, revocationCheckMs, logger }) {
+  const app = Fastify({ trustProxy: !!trustProxy, bodyLimit: BODY_LIMIT, logger: logger ? loggerOptions(logger) : false });
+  registerSecurity(app, { baseUrl, insecureDev });
   const PUBLIC_DIR = publicDir || path.resolve(__dirname, '..', '..', 'lib', 'dashboard', 'public');
   app.get('/healthz', async () => ({ ok: true }));
   await registerAuth(app, { db, insecureDev, emailer, baseUrl });
@@ -21,7 +42,8 @@ async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, regis
   const reg = registry || createRegistry();
   const { registerRelay } = require('./relay');
   const relay = registerRelay(app, { db, registry: reg });
-  await registerConnector(app, { db, registry: reg, onFrame: onFrame || relay.onFrame });
+  app.decorate('relay', relay);
+  await registerConnector(app, { db, registry: reg, onFrame: onFrame || relay.onFrame, revocationCheckMs });
   const { registerSharing } = require('./routes/sharing');
   await registerSharing(app, { db, emailer, insecureDev, baseUrl });
   const { registerAdmin } = require('./routes/admin');
@@ -31,7 +53,7 @@ async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, regis
   const { registerGroups } = require('./routes/groups');
   await registerGroups(app, { db });
   const { registerAccount } = require('./routes/account');
-  await registerAccount(app, { db, insecureDev });
+  await registerAccount(app, { db, insecureDev, baseUrl });
   const { registerProjects } = require('./routes/projects');
   await registerProjects(app, { db });
   app.decorate('connectorRegistry', reg);
@@ -66,4 +88,4 @@ async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, regis
   return app;
 }
 
-module.exports = { buildApp };
+module.exports = { buildApp, BODY_LIMIT, loggerOptions };

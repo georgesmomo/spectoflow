@@ -10,6 +10,7 @@ const path = require('node:path');
 const { buildApp } = require('../src/app');
 const { createDb } = require('../src/db');
 const { createRegistry } = require('../src/connector');
+const { feed } = require('./helpers/feed');
 
 const REAL_PUBLIC_DIR = path.resolve(__dirname, '..', '..', 'lib', 'dashboard', 'public');
 
@@ -35,19 +36,17 @@ async function boot() {
   const authedFetch = fetchWithCookie(url, cookie);
   return { app, db, machine: m, url, authedFetch, ownerUserId: owner.id };
 }
-async function announceWithSnapshot(url, machine, config) {
-  await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify([
-      { type: 'auth', token: machine.token },
+async function announceWithSnapshot(app, machine, config) {
+  await feed(app, machine, [
       { type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] },
       { type: 'snapshot', p: 'aaaaaa', project: { projectName: 'Alpha', plans: [], config } },
-    ]) });
+    ]);
 }
 
 test('GET /p/:id/board stamps <html data-design> from the project\'s cached snapshot config.design', async () => {
   const { app, db, machine, url, authedFetch } = await boot();
   try {
-    await announceWithSnapshot(url, machine, { design: 'orbit' });
+    await announceWithSnapshot(app, machine, { design: 'orbit' });
     const serverId = (await (await authedFetch('/api/hub/projects')).json()).projects[0].id;
     const res = await authedFetch(`/p/${serverId}/board`);
     assert.strictEqual(res.status, 200);
@@ -59,7 +58,7 @@ test('GET /p/:id/board stamps <html data-design> from the project\'s cached snap
 test('GET /p/:id/board defaults <html data-design> to "console" when the cached snapshot has no design yet', async () => {
   const { app, db, machine, url, authedFetch } = await boot();
   try {
-    await announceWithSnapshot(url, machine, {});
+    await announceWithSnapshot(app, machine, {});
     const serverId = (await (await authedFetch('/api/hub/projects')).json()).projects[0].id;
     const res = await authedFetch(`/p/${serverId}/board`);
     assert.strictEqual(res.status, 200);
@@ -85,7 +84,7 @@ test('GET /p/:id/board for an id with no cached snapshot at all still serves the
 test('an UNPUBLISHED project\'s real data-design never leaks via GET /p/:id/board — falls back to the default, indistinguishable from an unregistered id', async () => {
   const { app, db, machine, url, authedFetch } = await boot();
   try {
-    await announceWithSnapshot(url, machine, { design: 'orbit' });
+    await announceWithSnapshot(app, machine, { design: 'orbit' });
     const serverId = (await (await authedFetch('/api/hub/projects')).json()).projects[0].id;
     // Sanity: published, the owner really does see the real design first.
     const before = await (await authedFetch(`/p/${serverId}/board`)).text();
@@ -102,7 +101,7 @@ test('an UNPUBLISHED project\'s real data-design never leaks via GET /p/:id/boar
 test('a project\'s real data-design never leaks to an authenticated user who is NOT a member of it', async () => {
   const { app, db, machine, url, authedFetch } = await boot();
   try {
-    await announceWithSnapshot(url, machine, { design: 'orbit' });
+    await announceWithSnapshot(app, machine, { design: 'orbit' });
     const serverId = (await (await authedFetch('/api/hub/projects')).json()).projects[0].id;
     await db.createUser('design-flash-outsider@example.com', 'another-real-password-123');
     const outsiderCookie = await loginCookie(url, 'design-flash-outsider@example.com', 'another-real-password-123');

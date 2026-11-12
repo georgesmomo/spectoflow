@@ -34,3 +34,27 @@ test('migrate, then create a real owner account via signup, then token create pr
   assert.throws(() => run(url, ['token', 'create', '--name=x']));       // missing --owner-email
   assert.throws(() => run(url, ['token', 'create', '--name=x', '--owner-email=nobody@example.com'])); // unknown owner
 });
+
+test('admin create: creates a Platform Admin from --password-stdin, promotes an existing account, refuses a weak password and a missing TTY', async () => {
+  const url = dbUrl();
+  run(url, ['migrate']);
+  const runIn = (args, input) => execFileSync('node', [CLI, ...args], { encoding: 'utf8', input, env: { ...process.env, DATABASE_URL: url }, stdio: ['pipe', 'pipe', 'pipe'] });
+  const out = runIn(['admin', 'create', '--email=boss@example.com', '--password-stdin'], 'a-long-enough-password\n');
+  assert.match(out, /Platform Admin/);
+  const { createDb } = require('../src/db');
+  let db = await createDb(url);
+  const boss = await db.findUserByEmail('boss@example.com');
+  assert.ok(boss.email_verified_at);
+  assert.strictEqual(await db.hasPlatformPermission(boss.id, 'platform.manage_users'), true);
+  assert.strictEqual(await db.verifyPassword(boss, 'a-long-enough-password'), true);
+  await db.createUser('plain@example.com', 'password-123456');
+  await db.destroy();
+  runIn(['admin', 'create', '--email=plain@example.com']); // existing account: promoted, no password needed
+  db = await createDb(url);
+  const plain = await db.findUserByEmail('plain@example.com');
+  assert.strictEqual(await db.hasPlatformPermission(plain.id, 'platform.manage_users'), true);
+  await db.destroy();
+  assert.throws(() => runIn(['admin', 'create', '--email=weak@example.com', '--password-stdin'], 'short\n'));
+  assert.throws(() => runIn(['admin', 'create', '--email=notty@example.com'], '')); // no TTY and no --password-stdin
+  assert.throws(() => runIn(['admin', 'create', '--email=not-an-email', '--password-stdin'], 'a-long-enough-password\n'));
+});

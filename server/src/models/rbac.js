@@ -75,6 +75,21 @@ function createRbacModel(knex) {
       .first();
     return !!row;
   }
+  async function listPlatformPermissionKeys(userId) {
+    const rows = await knex('user_platform_roles')
+      .join('role_permissions', 'role_permissions.role_id', 'user_platform_roles.role_id')
+      .where({ 'user_platform_roles.user_id': userId }).select('role_permissions.permission_key');
+    return new Set(rows.map((r) => r.permission_key));
+  }
+  async function isPlatformAdmin(userId) {
+    return !!(await knex('user_platform_roles').where({ user_id: userId, role_id: SYSTEM_ROLE_IDS.PLATFORM_ADMIN }).first());
+  }
+  // True when `held` (a Set of permission keys) covers every permission the role carries — the
+  // "never grant more than you hold" rule shared by project sharing and platform role assignment.
+  async function roleWithin(roleId, held) {
+    const role = await getRole(roleId);
+    return !!role && role.permissionKeys.every((k) => held.has(k));
+  }
   async function resolveProjectPermissions(userId, projectId) {
     const membership = await knex('project_members').where({ project_id: projectId, user_id: userId }).first();
     if (!membership) return new Set();
@@ -85,7 +100,7 @@ function createRbacModel(knex) {
     const r = await knex('user_platform_roles').where({ role_id: roleId }).count({ n: 'user_id' }).first();
     return Number(r.n);
   }
-  return { SYSTEM_ROLE_IDS, getRole, createRole, deleteRole, listRolesByScope, listPermissions, assignPlatformRole, removePlatformRole, listPlatformRolesForUser, hasPlatformPermission, resolveProjectPermissions, countUsersWithPlatformRole };
+  return { SYSTEM_ROLE_IDS, getRole, createRole, deleteRole, listRolesByScope, listPermissions, assignPlatformRole, removePlatformRole, listPlatformRolesForUser, hasPlatformPermission, listPlatformPermissionKeys, isPlatformAdmin, roleWithin, resolveProjectPermissions, countUsersWithPlatformRole };
 }
 
 module.exports = { createRbacModel, SYSTEM_ROLE_IDS };

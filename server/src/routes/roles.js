@@ -96,6 +96,10 @@ async function registerRoles(app, { db }) {
     if (scope === 'platform' && !(await db.hasPlatformPermission(req.user.id, 'platform.manage_roles'))) {
       return reply.code(403).send({ error: 'Creating a platform-scope role requires platform.manage_roles.' });
     }
+    if (scope === 'platform') {
+      const held = await db.listPlatformPermissionKeys(req.user.id);
+      if (!permissionKeys.every((k) => held.has(k))) return reply.code(403).send({ error: "A platform role can't carry permissions you don't hold yourself." });
+    }
     let role;
     try { role = await db.createRole({ scope, ownerUserId: req.user.id, name: name.trim(), permissionKeys }); }
     catch (e) { return reply.code(400).send({ error: e.message }); }

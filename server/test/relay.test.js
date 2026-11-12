@@ -6,6 +6,7 @@ process.env.SPECTOFLOW_RELAY_REPLY_TIMEOUT_MS = '300';
 const { buildApp } = require('../src/app');
 const { createDb } = require('../src/db');
 const { createRegistry } = require('../src/connector');
+const { feed } = require('./helpers/feed');
 
 function fakeEmailer() {
   const sent = [];
@@ -31,21 +32,19 @@ async function boot() {
   }
   return { app, db, machine: m, registry, url, authedFetch, ownerUserId: owner.id };
 }
-function fakeSocket() { const sent = []; return { readyState: 1, send: (s) => sent.push(JSON.parse(s)), sent }; }
+const { fakeSocket } = require('./helpers/feed');
 
 test('a hello upserts published projects and lists them via GET /api/hub/projects (mode:remote)', async () => {
   const { app, db, machine, registry, url, authedFetch } = await boot();
   try {
-    // Drive onFrame indirectly through the real HTTP fallback endpoint (no direct access to the
-    // relay's internals from a test — that's the point: only the wire protocol is exercised).
-    const r = await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token, version: '0.25.0' }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: { total: 2, done: 1 } }] }]) });
-    assert.strictEqual(r.status, 200);
+    // Frames reach the relay through onFrame(machineId, frame), exactly what connector.js calls for an
+    // authenticated WebSocket (see helpers/feed.js).
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: { total: 2, done: 1 } }] }]);
     const list = await (await authedFetch('/api/hub/projects')).json();
     assert.strictEqual(list.mode, 'remote');
     assert.strictEqual(list.projects.length, 1);
     assert.strictEqual(list.projects[0].name, 'Alpha'); assert.strictEqual(list.projects[0].machine, 'laptop');
-    assert.strictEqual(list.projects[0].online, true); // an HTTP frame just arrived
+    assert.strictEqual(list.projects[0].online, true); // the machine's socket is registered
     assert.strictEqual(list.projects[0].stats.done, 1);
   } finally { await app.close(); await db.destroy(); }
 });
@@ -53,8 +52,7 @@ test('a hello upserts published projects and lists them via GET /api/hub/project
 test('an op is relayed to the connected machine and its reply answers the browser', async () => {
   const { app, db, machine, registry, url, authedFetch } = await boot();
   try {
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] }]) });
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] }]);
     const serverId = (await (await authedFetch('/api/hub/projects')).json()).projects[0].id;
     const sock = fakeSocket();
     registry.markWsConnected(machine.id, sock);
@@ -62,7 +60,7 @@ test('an op is relayed to the connected machine and its reply answers the browse
     await new Promise((r) => setTimeout(r, 50));
     const op = sock.sent.find((f) => f.type === 'op');
     assert.ok(op); assert.strictEqual(op.p, 'aaaaaa'); assert.strictEqual(op.op, 'task.add'); assert.deepStrictEqual(op.args, { title: 'hi' });
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify([{ type: 'reply', reqId: op.reqId, result: { ok: true } }]) });
+    await feed(app, machine, [{ type: 'reply', reqId: op.reqId, result: { ok: true } }]);
     const res = await reqPromise;
     assert.strictEqual(res.status, 200); assert.deepStrictEqual(await res.json(), { ok: true });
   } finally { await app.close(); await db.destroy(); }
@@ -71,11 +69,9 @@ test('an op is relayed to the connected machine and its reply answers the browse
 test('project.read on an offline machine returns the stored snapshot with online:false; any other op is 503', async () => {
   const { app, db, machine, url, authedFetch } = await boot();
   try {
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] },
-        { type: 'snapshot', p: 'aaaaaa', project: { projectName: 'Alpha', plans: [] } }]) });
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] },
+        { type: 'snapshot', p: 'aaaaaa', project: { projectName: 'Alpha', plans: [] } }]);
     const serverId = (await (await authedFetch('/api/hub/projects')).json()).projects[0].id;
-    // Machine goes quiet: no socket, HTTP poll not renewed → sweepHttp will mark it offline; force it now via status check timing instead of waiting 40s:
     const read = await authedFetch(`/api/project?p=${serverId}`);
     // Right after the hello/snapshot batch the machine is still "connected" (just posted) — assert the
     // read succeeds and echoes the snapshot when online, then simulate going offline explicitly:
@@ -98,9 +94,8 @@ test('an unknown server id is 404; SSE registers and gets a change event on snap
 test('unpublishing a project 404s both GET /api/project and GET /api/events (never serves stale cached data, never hangs)', async () => {
   const { app, db, machine, url, authedFetch } = await boot();
   try {
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] },
-        { type: 'snapshot', p: 'aaaaaa', project: { projectName: 'Alpha', plans: [] } }]) });
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] },
+        { type: 'snapshot', p: 'aaaaaa', project: { projectName: 'Alpha', plans: [] } }]);
     const serverId = (await (await authedFetch('/api/hub/projects')).json()).projects[0].id;
 
     // Published: project.read answers from the cached snapshot, and SSE registers a subscriber.
@@ -116,8 +111,7 @@ test('unpublishing a project 404s both GET /api/project and GET /api/events (nev
     // Unpublish: send a `hello` that no longer lists this project — relay.js's own onFrame() marks
     // any previously-published project absent from a machine's latest hello as unpublished (row and
     // last_snapshot kept, just no longer servable).
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [] }]) });
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [] }]);
 
     // Same serverId, same cached snapshot still sitting in the DB — but it must now 404 exactly like
     // an unknown project, not silently keep answering from the stale cache.
@@ -148,12 +142,10 @@ test('a frame whose processing throws never crashes the process (no unhandledRej
     // at the tail of the per-machine chain would eventually surface as an unhandled rejection
     // (nothing ever attaches a further .then()/.catch() once the machine goes quiet), crashing the
     // whole process under Node's default --unhandled-rejections=throw.
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'boom', name: 'Boom', kind: 'spectoflow' }] }]) });
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'boom', name: 'Boom', kind: 'spectoflow' }] }]);
     // A second, valid frame for the SAME machine right after — must still be processed even though
     // the previous frame's processing threw (the chain must not be poisoned).
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow' }] }]) });
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow' }] }]);
     // Give the fire-and-forget onFrame chain time to fully settle (Node reports an unhandled
     // rejection at the end of the microtask queue, well within this window).
     await new Promise((r) => setTimeout(r, 150));
@@ -171,8 +163,7 @@ test('a frame whose processing throws never crashes the process (no unhandledRej
 test('the second brain is never reachable online: brain routes 404 even for the owner, and no op reaches the machine', async () => {
   const { app, db, machine, registry, url, authedFetch } = await boot();
   try {
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] }]) });
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] }]);
     const serverId = (await (await authedFetch('/api/hub/projects')).json()).projects[0].id;
     const sock = fakeSocket();
     registry.markWsConnected(machine.id, sock);
@@ -206,8 +197,7 @@ test('the second brain is never reachable online: brain routes 404 even for the 
 test('a Viewer member can read but gets 403 on a write; a non-member gets 404 (indistinguishable from unpublished)', async () => {
   const { app, db, machine, url, authedFetch, ownerUserId } = await boot();
   try {
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] }, { type: 'snapshot', p: 'aaaaaa', project: { projectName: 'Alpha', plans: [] } }]) });
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] }, { type: 'snapshot', p: 'aaaaaa', project: { projectName: 'Alpha', plans: [] } }]);
     const serverId = (await (await authedFetch('/api/hub/projects')).json()).projects[0].id;
 
     const viewer = await db.createUser('viewer@example.com', 'a-real-password-123');
@@ -235,8 +225,7 @@ test('a Viewer member can read but gets 403 on a write; a non-member gets 404 (i
 test('platform.view_all_projects grants a non-member READ visibility but not write', async () => {
   const { app, db, machine, url, authedFetch } = await boot();
   try {
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] }, { type: 'snapshot', p: 'aaaaaa', project: { projectName: 'Alpha', plans: [] } }]) });
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] }, { type: 'snapshot', p: 'aaaaaa', project: { projectName: 'Alpha', plans: [] } }]);
     const serverId = (await (await authedFetch('/api/hub/projects')).json()).projects[0].id;
 
     const superAdmin = await db.createUser('super@example.com', 'a-real-password-123');
@@ -253,8 +242,7 @@ test('platform.view_all_projects grants a non-member READ visibility but not wri
 test('GET /api/hub/projects only lists projects the caller is a member of', async () => {
   const { app, db, machine, url, authedFetch, ownerUserId } = await boot();
   try {
-    await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] }]) });
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'aaaaaa', name: 'Alpha', kind: 'spectoflow', stats: null }] }]);
     const ownerList = await (await authedFetch('/api/hub/projects')).json();
     assert.strictEqual(ownerList.projects.length, 1);
     const outsider = await db.createUser('outsider@example.com', 'a-real-password-123');
@@ -273,9 +261,7 @@ test('DIAGNOSTIC: a hello from a machine with no owner_user_id logs a warning in
     const warnings = [];
     const origWarn = app.log.warn.bind(app.log);
     app.log.warn = (msg) => { warnings.push(msg); return origWarn(msg); };
-    const r = await fetch(url + '/connector/frames', { method: 'POST', headers: { Authorization: `Bearer ${machine.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ type: 'auth', token: machine.token }, { type: 'hello', machineName: 'laptop', projects: [{ localId: 'bbbbbb', name: 'Beta', kind: 'spectoflow' }] }]) });
-    assert.strictEqual(r.status, 200);
+    await feed(app, machine, [{ type: 'hello', machineName: 'laptop', projects: [{ localId: 'bbbbbb', name: 'Beta', kind: 'spectoflow' }] }]);
     assert.ok(warnings.some((w) => /no owner_user_id/i.test(w)), warnings.join('\n'));
   } finally { await app.close(); await db.destroy(); }
 });

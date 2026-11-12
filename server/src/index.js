@@ -32,7 +32,7 @@ async function main() {
     smtpUser: process.env.SMTP_USER, smtpPass: process.env.SMTP_PASS,
     smtpFrom: process.env.SMTP_FROM, insecureDev,
   });
-  const app = await buildApp({ db, insecureDev, trustProxy: process.env.TRUST_PROXY === '1', emailer, baseUrl });
+  const app = await buildApp({ db, insecureDev, trustProxy: process.env.TRUST_PROXY === '1', emailer, baseUrl, logger: true });
   const host = insecureDev ? '127.0.0.1' : '0.0.0.0';
   await app.listen({ port, host });
   console.log(`spectoflow server → http://${host}:${port}${insecureDev ? ' (insecure-dev)' : ''}`);
