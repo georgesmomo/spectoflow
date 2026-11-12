@@ -282,14 +282,13 @@ async function hubCall(pathname, payload) {
 }
 function fail(msg) { console.log(`${c.y('!')} ${msg}`); process.exitCode = 1; }
 async function dashboardLogin() {
-  const url = flag('url'), token = flag('token'), transport = flag('transport') || 'ws';
-  if (!url || !token) { console.log(`Usage: spectoflow dashboard login --url=<https://…> --token=<spf_…> ${c.dim('[--name=<machine name>] [--transport=ws|http]')}`); process.exitCode = 1; return; }
+  const url = flag('url'), token = flag('token'), transport = 'ws';
+  if (!url || !token) { console.log(`Usage: spectoflow dashboard login --url=<https://…> --token=<spf_…> ${c.dim('[--name=<machine name>]')}`); process.exitCode = 1; return; }
   let base;
   try { base = new URL(url); if (!/^https?:$/.test(base.protocol)) throw new Error(); } catch { return fail('--url must be an http(s) URL, e.g. https://dashboard.example.com'); }
   // The machine token travels in the clear over http://: only this very machine (a local server) may use it.
   const host = base.hostname.replace(/^\[|\]$/g, '');
   if (base.protocol === 'http:' && !['localhost', '127.0.0.1', '::1'].includes(host)) return fail('--url must be https:// — a machine token must not travel over plain http (http:// is only accepted for localhost).');
-  if (!['ws', 'http'].includes(transport)) return fail('--transport must be ws or http');
   const clean = base.toString().replace(/\/+$/, '');
   let who;
   try { who = await fetchJSON(`${clean}/connector/whoami`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }); }
@@ -726,7 +725,7 @@ const HELP = {
     ${c.g('restart')}   stop then start
     ${c.g('create')}    generate a custom dashboard, e.g. ${c.dim('spectoflow dashboard create "..." --auto')}
     ${c.g('validate <file>')}  check a custom-view JSON against the block schema
-    ${c.g('login')}     connect this machine to an online dashboard: ${c.dim('--url=<https://…> --token=<spf_…> [--name=<machine>] [--transport=ws|http]')}
+    ${c.g('login')}     connect this machine to an online dashboard: ${c.dim('--url=<https://…> --token=<spf_…> [--name=<machine>]')}
     ${c.g('logout')}    forget it (remote.json removed, dashboard.url back to local)
     ${c.g('publish')}   make the current project (or ${c.dim('--id=<id>')}) visible online — nothing is published by default
     ${c.g('unpublish')} take it back offline`,

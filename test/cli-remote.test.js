@@ -39,17 +39,15 @@ test('login validates the token against /connector/whoami, writes remote.json (0
   } finally { await relay.close(); }
 });
 
-test('login: a rejected token exits 1 and writes nothing; --name defaults to the hostname; --transport=http is stored', async () => {
+test('login: a rejected token exits 1 and writes nothing; --name defaults to the hostname; the transport is always ws', async () => {
   const relay = await startFakeRelay(); const h = home();
   try {
     const bad = await run(h, ['dashboard', 'login', `--url=${relay.url}`, '--token=spf_wrong']);
     assert.strictEqual(bad.status, 1); assert.match(bad.stdout, /rejected/i); assert.ok(!fs.existsSync(remoteFile(h)));
-    const ok = await run(h, ['dashboard', 'login', `--url=${relay.url}`, `--token=${relay.token}`, '--transport=http']);
+    const ok = await run(h, ['dashboard', 'login', `--url=${relay.url}`, `--token=${relay.token}`]);
     assert.strictEqual(ok.status, 0, ok.stdout);
     const w = JSON.parse(fs.readFileSync(remoteFile(h), 'utf8'));
-    assert.strictEqual(w.transport, 'http'); assert.strictEqual(w.machineName, os.hostname());
-    const weird = await run(h, ['dashboard', 'login', `--url=${relay.url}`, `--token=${relay.token}`, '--transport=carrier-pigeon']);
-    assert.strictEqual(weird.status, 1); assert.match(weird.stdout, /ws or http/);
+    assert.strictEqual(w.transport, 'ws'); assert.strictEqual(w.machineName, os.hostname());
   } finally { await relay.close(); }
 });
 

@@ -2191,3 +2191,33 @@
   Claude Code : `greet.js` créé dans la copie, dossier de travail intact, diff relu, fusion, code exécuté.
   Suite 477/477, serveur 117/117. **Non testé en réel** : l'ouverture d'une PR sur GitHub (cela aurait créé une
   vraie PR) — couvert par la détection de `gh`/remote et le chemin de code.
+
+### D80 — 0.35.0 (serveur 0.4.0) : refonte 1.0 décidée, phase 0 « durcissement » livrée
+
+- **Contexte.** Deux tours d'analyse avec le propriétaire (rapports publiés hors dépôt, décisions d01–d15 et
+  r01–r14). Cible : une personne, sur sa machine, va d'une idée floue à une application qui tourne et est vérifiée,
+  bien questionnée en chemin ; le même moteur sert ensuite un serveur d'équipe en Docker. Plan unique :
+  `docs/refonte-1.0-plan.md` (phases 0 à 8).
+- **ACTÉ (refonte).** Core installé par défaut, cinq commandes `/sf*` pour tous les agents ; graphe déclaratif dans
+  `workflow.md` exécuté par un seul moteur (agent, tableau de bord, serveur) ; clarification avec registre de
+  décisions, grille de couverture cachée, contrôle de cohérence, plafond souple ; pile jamais imposée, proposée
+  selon le contexte d'usage ; modes = autonomie (guidé / assisté / autonome / YOLO) × exigence (prototype / produit /
+  critique) ; droits des agents selon mode et étape ; **pas de fichier `context.md`** : la fiche factuelle du projet
+  devient une section de `.spectoflow/memory.md` tenue par le code ; livraison Docker local → VPS SSH →
+  plateformes en modules ; agents de premier rang Claude Code et Codex ; compte ou clé d'API pour chaque agent,
+  partage d'un compte par projet avec possibilité d'interdire les comptes personnels ; GitHub + GitLab dès le
+  départ ; **hébergement mutualisé abandonné** ; tableau de bord réduit + modules ; tout MIT, aucune collecte.
+- **ACTÉ (phase 0, livrée).** Paquet local : chemins normalisés et liens symboliques refusés dans l'explorateur
+  (contournement `./.git/…`), exécution distante interdite sauf `config.remoteRuns` posé en local (commande du
+  registre seulement), `mdLite` extrait dans `public/md-lite.js` et sûr, apprentissages d'un run distant toujours
+  « à confirmer », anti-clickjacking du hub, manifeste d'`update` borné au projet, `dashboard login` refuse
+  `http://` hors localhost, verrou sur `runtime.json` (`lib/lock.js`) et un seul run de chat à la fois, CI sur
+  chaque push/PR (Node 22 et 24). Serveur : réponse du relais acceptée seulement de la machine visée (identifiants
+  aléatoires), plus de Platform Admin automatique au premier inscrit (`node cli.js admin create`), pas
+  d'auto-promotion ni d'octroi au-delà de ses propres droits, révocation qui coupe les connexions, limites de
+  taille et de débit, réponses identiques pour un e-mail inconnu, en-têtes de sécurité, contrôle d'origine (CSRF),
+  journal Fastify expurgé, dépendances à jour (`npm audit` : 0). Transport long-poll et guide cPanel supprimés
+  (`--transport` retiré de la CLI).
+- **Écarté.** Partager un abonnement personnel sans avertissement : le partage affichera la règle de l'éditeur et
+  son lien, la personne qui partage en prend la responsabilité. Éditeur visuel de workflow en 1.0.
+- **Tests.** Racine 497/497, serveur 136/136.

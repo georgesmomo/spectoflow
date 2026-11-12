@@ -5,6 +5,20 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D23), `docs/ROADMAP.md` (what's next).
 
+## What exists (v0.35.0 — see DECISIONS D80)
+
+**Redesign 1.0 decided; phase 0 (hardening) shipped.** The plan is `docs/refonte-1.0-plan.md` (phases 0–8:
+hardening → measurement → simple core → graph engine → local delivery → Studio → Team → governance → 1.0).
+Phase 0: file explorer normalises paths and refuses escaping symlinks; remote callers cannot start agents unless
+`config.remoteRuns` is set locally (then only the registry command); `public/md-lite.js` is the safe markdown
+renderer; remote-run learns always go to "To confirm" (`SPECTOFLOW_REMOTE_RUN=1`); hub anti-framing headers;
+`update` ignores manifest paths outside the project; `dashboard login` refuses plain http except localhost;
+`lib/lock.js` guards `runtime.json` (`store.updateRuntime`), one chat run at a time (409); CI on push/PR.
+`server/` 0.4.0: relay replies bound to the target machine, explicit admin bootstrap (`node cli.js admin create`),
+no privilege escalation through sharing/roles, revocation closes connections, limits/rate limits, uniform auth
+responses, security headers + Origin check, redacting logger, deps upgraded. Long-poll transport and the cPanel
+guide removed — WebSocket only, Docker or Node on a machine.
+
 ## What exists (v0.34.0 — see DECISIONS D79)
 
 **The delivery loop** (`docs/delivery-loop-design.md`). A task can be worked on in isolation: `lib/worktree.js`
