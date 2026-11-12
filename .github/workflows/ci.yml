@@ -1,0 +1,57 @@
+name: CI
+
+# Runs the two test suites on every push and pull request, on the Node versions spectoflow supports
+# (>= 22). The root package is zero-dependency, so its job needs no install step; server/ is a separate
+# application with its own dependencies. publish.yml (tags only) is unrelated and unchanged.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-package:
+    name: spectoflow (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # Some tests create commits and worktrees in throwaway repositories.
+      - name: Git identity for tests
+        run: |
+          git config --global user.email "ci@example.invalid"
+          git config --global user.name "CI"
+          git config --global init.defaultBranch main
+      - run: npm test
+
+  test-server:
+    name: server (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install and test
+        working-directory: server
+        run: |
+          npm ci
+          npm test
