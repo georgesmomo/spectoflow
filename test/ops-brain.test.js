@@ -83,9 +83,12 @@ test('a run or an orchestration started by a remote caller cannot write into the
   fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n'); allowRunners(root);
   const brainFile = path.join(process.env.SPECTOFLOW_HOME, 'brain.md');
   const before = fs.existsSync(brainFile) ? fs.readFileSync(brainFile, 'utf8') : '';
+  // A remote caller can no longer reach a custom runner at all (see security-runs.test.js), so the "ignore
+  // learn lines" half is exercised at the runner: startRun({ remote: true }) turns learn off, like the old flag.
   const runAndWait = (ctxRemote) => new Promise((resolve) => {
-    const c = { remote: ctxRemote, emit: (e) => { if (e.type === 'run-end') resolve(); } };
-    ops['run.start'](root, { prompt: 'go', agent: 'claude' }, c);
+    const emit = (e) => { if (e.type === 'run-end') resolve(); };
+    if (ctxRemote) require('../lib/dashboard/runner').startRun(root, { prompt: 'go', agent: 'claude', learn: false }, emit);
+    else ops['run.start'](root, { prompt: 'go', agent: 'claude' }, { remote: false, emit });
   });
   await runAndWait(true);
   assert.strictEqual(fs.existsSync(brainFile) ? fs.readFileSync(brainFile, 'utf8') : '', before, 'remote run: nothing learned');

@@ -286,6 +286,9 @@ async function dashboardLogin() {
   if (!url || !token) { console.log(`Usage: spectoflow dashboard login --url=<https://…> --token=<spf_…> ${c.dim('[--name=<machine name>] [--transport=ws|http]')}`); process.exitCode = 1; return; }
   let base;
   try { base = new URL(url); if (!/^https?:$/.test(base.protocol)) throw new Error(); } catch { return fail('--url must be an http(s) URL, e.g. https://dashboard.example.com'); }
+  // The machine token travels in the clear over http://: only this very machine (a local server) may use it.
+  const host = base.hostname.replace(/^\[|\]$/g, '');
+  if (base.protocol === 'http:' && !['localhost', '127.0.0.1', '::1'].includes(host)) return fail('--url must be https:// — a machine token must not travel over plain http (http:// is only accepted for localhost).');
   if (!['ws', 'http'].includes(transport)) return fail('--transport must be ws or http');
   const clean = base.toString().replace(/\/+$/, '');
   let who;
