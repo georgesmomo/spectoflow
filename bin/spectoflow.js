@@ -466,6 +466,11 @@ function contextCmd() {
   else console.log(`  ${c.g('✓')} The saved card is up to date.\n`);
 }
 
+// ---- next / done / flow: the flow engine for an agent working in its own session (phase 3, D83) ----
+function flowCli() {
+  require('../lib/flow/cli').main(argv, { c }).then((code) => { process.exitCode = code; });
+}
+
 // ---- runners: the commands that launch agents, and which custom ones are allowed on this machine (D76) ----
 function runnersCmd() {
   const root = process.cwd();
@@ -762,6 +767,11 @@ ${c.bold('Explore')}
   ${c.g('workflow')}                    show the enabled pipeline steps
   ${c.g('context')} ${c.dim('[--refresh] [--json]')}  the project card: stack, commands, modules, deploy
 
+${c.bold('Flow')} ${c.dim('— the workflow graph, step by step, for an agent in its own session')}
+  ${c.g('next')} ${c.dim('[--task T-012] [--facts size=quick,…] [--json]')}  start or continue a run: the steps to do now
+  ${c.g('done')} ${c.dim('<step> [--summary "…"] [--artifact <path>] [--reject "…"]')}  report a step
+  ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | log')}  look at, continue or end the run
+
 ${c.bold('Options')}
   ${c.g('-v')}, ${c.g('--version')}                print the version
   ${c.g('-h')}, ${c.g('--help')}                   show this help
@@ -838,6 +848,26 @@ const HELP = {
   Learned facts are added directly by default: ${c.g('spectoflow config set brain.autoAdd false')} to confirm them first.`,
   context: `${c.bold('spectoflow context')} ${c.dim('[--refresh] [--json]')}\n\n  The project card: language(s) and versions, package manager, the commands to install / run / test / build,\n  how the project is deployed today, and its top-level modules — read from the files, one line each. It lives\n  in the "Project" section of ${c.dim('.spectoflow/memory.md')}; your agent reads it at session start.\n    ${c.g('context')}            show what the files say now, and whether the saved card is up to date\n    ${c.g('context --refresh')}  write it (only the lines spectoflow wrote are replaced — yours stay)\n    ${c.g('context --json')}     the same as JSON`,
   runners: `${c.bold('spectoflow runners')} ${c.dim('[allow <agent>]')}\n\n  The commands that launch each agent (${c.dim('.spectoflow/config.json → runners')}). A command other than the\n  agent's default only runs once you allow it on this machine — config.json is committed, so it can come\n  from a cloned repository, a teammate, or an agent's edit.\n    ${c.g('runners')}                list them: default · allowed · needs your OK\n    ${c.g('runners allow <agent>')}  allow that agent's current command, for this project, on this machine`,
+  next: `${c.bold('spectoflow next')} ${c.dim('[--task <id>] [--request "<text>"] [--facts k=v,…] [--json]')}\n
+  Start — or continue — the run of the workflow in ${c.dim('.spectoflow/workflow.md')} for the request you are on, and print the
+  step(s) to do now: its agent persona, its skill, and a brief of what the steps before reported. Steps whose
+  ${c.dim('when:')} condition does not match the facts are skipped, with the reason (tell the user). A step behind a gate
+  waits for ${c.g('flow approve')}. Independent steps are listed together.
+    ${c.g('--facts')}   what you know about the task: ${c.dim('size=quick|standard|major · type=new|feature|bugfix|refactor|docs · touches=auth|payment|… · target=none|local|vps|platform')}
+    ${c.g('--task')}    a task of plans/ (its title is the request, its ~level the size)
+    ${c.g('--from')}    start at a step: what it depends on counts as done ${c.dim('(/sf-build starts at develop)')}
+  Report each step with ${c.g('spectoflow done <step>')}, then call ${c.g('next')} again until the run is complete.`,
+  done: `${c.bold('spectoflow done')} ${c.dim('<step> [--summary "<text>"] [--artifact <path>]… [--reject "<reason>"] [--json]')}\n
+  Report a step as finished. ${c.g('--summary')} is what the next steps are briefed with; ${c.g('--artifact')} names a file it
+  produced. A step declaring ${c.dim('check:test')} is verified by running the project's tests (the Test line of the project card)
+  — if they fail, the step is not done. ${c.g('--reject')} is a negative verdict (a review that found a defect): the work goes
+  back to the step named by ${c.dim('on-reject:')}, at most ${c.dim('max:')} times, then the step is blocked.`,
+  flow: `${c.bold('spectoflow flow')} ${c.dim('status | resume | abort | approve <step> [--deny] | log')}\n
+    ${c.g('status')}          every step of the run: state, why skipped, loop counters
+    ${c.g('resume')}          continue a run that is paused, failed, blocked or interrupted — done steps are never repeated
+    ${c.g('abort')}           end the run
+    ${c.g('approve <step>')}  the user said yes to a gate (${c.g('--deny')} cancels the run)
+    ${c.g('log')}             the run's transitions, one per line`,
   modules: `${c.bold('spectoflow modules')}\n  List the optional modules (analysis, architecture, security, e2e, governance, customization, devops, ux): installed ● or not ○.`,
   add: `${c.bold('spectoflow add')} ${c.dim('<module> [<module>…]')}\n  Install an optional module: its agents and skills, the Playwright MCP wiring for ${c.bold('e2e')}; workflow steps it\n  unlocks are switched on when the project fits them. Idempotent; a file of yours that differs is kept.`,
   remove: `${c.bold('spectoflow remove')} ${c.dim('<module> [<module>…]')}\n  Uninstall a module. A file you modified is never deleted (reported as kept); workflow steps that needed the\n  module are switched off.`,
@@ -863,6 +893,7 @@ const fns = {
   skills: () => { console.log(wordmark()); printSkills(false); },
   workflow: workflowCmd,
   context: contextCmd,
+  next: () => flowCli(), done: () => flowCli(), flow: () => flowCli(),
   skill: () => runCustomize('skill'),
   agent: () => runCustomize('agent'),
 };
