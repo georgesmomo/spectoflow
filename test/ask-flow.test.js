@@ -127,6 +127,21 @@ test('chat: typing on instead of answering drops the card; Clear forgets the car
   assert.ok(!calls()[2].includes('--resume'));
 }));
 
+test('chat: when the conversation goes on with an agent that has no session to keep, the old session is dropped, not left to be resumed later', () => withFakeClaude('ask', async () => {
+  const root = project();
+  await ops['run.start'](root, { prompt: 'a todo app' }, ctx());
+  await waitFor(() => idle(root) && store.readRuntime(root).sessions && store.readRuntime(root).sessions.chat, 'the session');
+  // the project's agent becomes a plain-text one (no stream, no session id)
+  const cp = path.join(root, '.spectoflow', 'config.json');
+  const c = JSON.parse(fs.readFileSync(cp, 'utf8'));
+  fs.writeFileSync(cp, JSON.stringify({ ...c, runners: { claude: `node ${path.resolve(__dirname, 'fixtures', 'chat-agent.js').split(path.sep).join('/')}` } }, null, 2));
+  allowRunners(root);
+  await ops['run.start'](root, { prompt: 'and now?' }, ctx());
+  await waitFor(() => idle(root) && store.readRuntime(root).agents.length === 2 && store.readRuntime(root).agents[1].status !== 'running', 'the plain run');
+  const rt = store.readRuntime(root);
+  assert.ok(!(rt.sessions && rt.sessions.chat), 'no stale session left behind');
+}));
+
 test('chat: an agent started by a custom command cannot be resumed — the answer starts a fresh run with a compact hand-off', () => withFakeClaude('ask', async (calls) => {
   const root = project({ cfg: { runners: { claude: `node ${FAKE.split(path.sep).join('/')}` }, runnerOutput: { claude: 'claude-stream-json' } } });
   await ops['run.start'](root, { prompt: 'I want a budget app' }, ctx());

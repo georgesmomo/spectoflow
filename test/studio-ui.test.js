@@ -106,6 +106,10 @@ test('the client draws the question card (options, recommended, other, decide), 
   assert.match(app, /decide:true/, 'an answer of "you decide"');
   assert.match(app, /\(!ask\.multi&&other_\)\?\[\]/, 'words typed beside a single choice replace it');
   assert.match(app, /approve\('answer',/, 'the plain-text path of an older run is kept');
+  // The widget and the Chat tab both hold a card for the same question: they stay in step, and — found in a real browser —
+  // their radios must not share one group (the document-wide group made ticking one card untick the other).
+  assert.match(app, /function syncAskCards\(\)/);
+  assert.match(app, /inp\.name='ask-'\+ask\.id\+'-'\+qid/, 'one radio group per card');
   assert.match(app, /wf-qmark/); assert.match(app, /wf-why/); assert.match(app, /is-done/); assert.match(app, /is-live/);
   for (const cls of ['.ask-card', '.ask-opt', '.ask-rec', '.wf-runbar', '.wf-qmark', '.costs-table', '.costs-kpis']) assert.ok(css.includes(cls), cls);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.wf-step2\.run-running/, 'the pulse stops for people who asked for less motion');
