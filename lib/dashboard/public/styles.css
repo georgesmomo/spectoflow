@@ -1347,3 +1347,87 @@ body.is-offline .btn.primary, body.is-offline .wf-step2, body.is-offline .wf-min
 .approval-answer { width:100%; resize:vertical; min-height:44px; font:inherit; font-size:13px; padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
 .approval-answer:focus { outline:2px solid var(--signal); outline-offset:1px; }
 @media (max-width:760px){ .wf-col { display:contents; } }
+
+/* ---- Studio (D84): the question card, the graph with a live run, the Costs tab ------------------------------------
+   Flat fills only (a test forbids gradients); motion stops under prefers-reduced-motion. */
+
+/* A question an agent put to the user (both chat surfaces share .approval — this adds the choices). */
+.ask-card { gap:9px; }
+.ask-card .ask-hint { font-size:11.5px; color:var(--muted); }
+.ask-options { display:flex; flex-direction:column; gap:6px; }
+.ask-opt { display:flex; align-items:flex-start; gap:9px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); cursor:pointer; transition:border-color .15s, background-color .15s; }
+.ask-opt:hover { border-color:color-mix(in srgb,var(--cool) 55%,var(--line)); }
+.ask-opt input { margin:3px 0 0; flex:0 0 auto; accent-color:var(--signal); width:15px; height:15px; cursor:pointer; }
+.ask-opt:has(input:checked) { border-color:var(--signal); background:color-mix(in srgb,var(--signal) 10%,var(--bg)); }
+.ask-opt:has(input:focus-visible) { outline:2px solid var(--signal); outline-offset:2px; }
+.ask-opt-body { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ask-opt-title { font-size:13px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+.ask-opt-desc { font-size:12px; color:var(--muted); line-height:1.4; overflow-wrap:anywhere; }
+.ask-rec { margin-left:8px; font-family:var(--mono); font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:1px 6px; border-radius:999px; color:var(--signal); border:1px solid color-mix(in srgb,var(--signal) 50%,var(--line)); vertical-align:1px; }
+.ask-other { width:100%; font:inherit; font-size:13px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+.ask-other:focus { outline:2px solid var(--signal); outline-offset:1px; }
+.ask-other-hint { margin-top:-4px; }
+.ask-error { font-size:12px; color:var(--s-blocked); }
+.ask-card .c-actions { flex-wrap:wrap; }
+
+/* The graph with a run on it. */
+.wf-runbar { margin:8px 0 4px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); display:flex; flex-direction:column; gap:8px; }
+.wf-runhead { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:12.5px; color:var(--muted); }
+.wf-runstate { font-family:var(--mono); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+.wf-runstate.st-running { color:var(--s-in_progress); border-color:color-mix(in srgb,var(--s-in_progress) 55%,var(--line)); }
+.wf-runstate.st-done { color:var(--s-done); border-color:color-mix(in srgb,var(--s-done) 55%,var(--line)); }
+.wf-runstate.st-failed, .wf-runstate.st-blocked { color:var(--s-blocked); border-color:color-mix(in srgb,var(--s-blocked) 55%,var(--line)); }
+.wf-runstate.st-awaiting_answer, .wf-runstate.st-awaiting_approval { color:var(--s-to_analyze); border-color:color-mix(in srgb,var(--s-to_analyze) 55%,var(--line)); }
+.wf-runreq { color:var(--ink); min-width:0; overflow-wrap:anywhere; flex:1 1 180px; }
+.wf-runprog, .wf-runcost { font-family:var(--mono); font-size:11px; color:var(--muted); }
+.wf-runanswer { padding:3px 10px; font-size:12px; }
+.wf-runtrack { height:5px; border-radius:99px; background:var(--line); overflow:hidden; }
+.wf-runfill { height:100%; background:var(--s-done); border-radius:99px; transition:width .4s ease; }
+.wf-runbar.st-running .wf-runfill { background:var(--s-in_progress); }
+.wf-runbar.st-failed .wf-runfill, .wf-runbar.st-blocked .wf-runfill { background:var(--s-blocked); }
+.wf-runbar.st-awaiting_answer .wf-runfill, .wf-runbar.st-awaiting_approval .wf-runfill { background:var(--s-to_analyze); }
+.wf-step2 .wf-circle { position:relative; }
+.wf-qmark { position:absolute; top:-5px; right:-5px; width:18px; height:18px; border-radius:50%; background:var(--s-to_analyze); color:#fff; font:700 11px/18px var(--mono); text-align:center; }
+.wf-why { display:block; margin-top:3px; max-width:116px; font-size:10px; line-height:1.3; color:var(--faint); text-align:center; overflow-wrap:anywhere; }
+.wf-cost { display:block; margin-top:3px; font-family:var(--mono); font-size:9.5px; color:var(--muted); text-align:center; max-width:116px; }
+.wf-step2.run-running .wf-circle { animation:wf-run-pulse 1.6s ease-in-out infinite; }
+@keyframes wf-run-pulse { 0%,100% { box-shadow:0 0 0 0 color-mix(in srgb,var(--s-in_progress) 45%,transparent); } 50% { box-shadow:0 0 0 7px color-mix(in srgb,var(--s-in_progress) 0%,transparent); } }
+.wf-step2.run-awaiting_answer .wf-circle { border-color:var(--s-to_analyze); }
+.wf-link.is-done { background-image:none; background-color:var(--s-done); animation:none; }
+.wf-link.is-done::after { border-left-color:var(--s-done); }
+.wf-link.is-live { background-image:none; background-color:var(--s-in_progress); animation:none; }
+.wf-link.is-live::after { border-left-color:var(--s-in_progress); }
+@media (prefers-reduced-motion: reduce) { .wf-step2.run-running .wf-circle { animation:none; } .wf-runfill { transition:none; } }
+
+/* Costs. */
+.costs-body { display:flex; flex-direction:column; gap:14px; }
+.costs-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+.costs-top { align-items:stretch; }
+.costs-scroll { overflow-x:auto; }
+.costs-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+.costs-table th { text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--faint); font-weight:700; padding:0 10px 7px 0; white-space:nowrap; }
+.costs-table td { padding:7px 10px 7px 0; border-top:1px solid var(--line); color:var(--ink); vertical-align:top; overflow-wrap:anywhere; }
+.costs-table .num { text-align:right; font-family:var(--mono); white-space:nowrap; padding-right:0; padding-left:10px; }
+.costs-table th.num { padding-left:10px; }
+.costs-outside td { color:var(--muted); }
+.costs-none { color:var(--faint); font-style:italic; font-family:var(--sans); }
+.costs-model { color:var(--muted); }
+.costs-resumed { margin-left:6px; font-family:var(--mono); font-size:9px; text-transform:uppercase; letter-spacing:.05em; padding:1px 6px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+.costs-note { margin:2px 0 0; max-width:80ch; color:var(--faint); font-size:12px; line-height:1.5; }
+.costs-empty { padding:22px 16px; border:1px dashed var(--line); border-radius:var(--radius); text-align:center; max-width:70ch; }
+@media (max-width:620px){ .costs-table th, .costs-table td { padding-right:7px; } .costs-runs th:nth-child(3), .costs-runs td:nth-child(3) { display:none; } }
+
+/* Costs: per-day bars, a run's agent and model on two lines. */
+.costs-days { display:flex; gap:6px; align-items:flex-end; overflow-x:auto; padding-bottom:4px; min-height:170px; }
+.costs-day { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1 1 46px; min-width:46px; max-width:90px; }
+.costs-day-track { height:110px; width:100%; display:flex; align-items:flex-end; }
+.costs-bar { width:100%; background:var(--signal); border-radius:4px 4px 0 0; min-height:3px; }
+.costs-day-val, .costs-day-lbl { font-family:var(--mono); font-size:10px; color:var(--muted); white-space:nowrap; }
+.costs-day:hover .costs-bar { background:var(--cool); }
+.costs-who { display:flex; flex-direction:column; align-items:flex-start; gap:1px; }
+.costs-who .costs-model { font-size:11px; }
+.costs-who .costs-resumed { margin:2px 0 0; }
+.costs-runs td:first-child { white-space:nowrap; }
+
+.costs-kpis .kpi-num.is-text { text-transform:none; font-family:var(--sans); font-size:15px; font-weight:600; }
+.costs-table .num, .costs-table th.num { padding-right:3px; }

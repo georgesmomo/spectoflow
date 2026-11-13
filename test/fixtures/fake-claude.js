@@ -6,6 +6,9 @@
 //   STF_FAKE      ask     the first run (no --resume) puts a structured question and stops; a run that is resumed
 //                         with the session id finishes and says what it was told
 //                 plain   always finishes with a summary
+//                 …+reject  (e.g. `ask+reject`) a quality step finds a defect (ends with REJECTED: …) until it was sent back once
+//   STF_SLEEP_MS  wait this long before answering (screenshots of a run in flight)
+//   STF_ASK_ONLY  a regex: only a prompt that matches it gets the question (the other steps just work)
 //
 // The session id is fixed (a real one is a UUID); a resumed run reports the session's CUMULATIVE cost, as the real
 // agent does (total_cost_usd of the second run = first + second), with its own tokens.
@@ -22,13 +25,17 @@ const mode = process.env.STF_FAKE || 'plain';
 const role = (prompt.match(/capability: (\w+)/) || [])[1] || 'agent';
 const say = (kind, msg) => `::spectoflow role=${role} kind=${kind} msg=${msg}`;
 
+const nap = Number(process.env.STF_SLEEP_MS) || 0;
+if (nap) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, nap);
 out({ type: 'system', subtype: 'init', session_id: resumed || SID, model: 'fake-model-1' });
 let text;
 let cost = resumed ? 0.03 : 0.01, outTokens = resumed ? 20 : 10;
-if (mode === 'ask' && !resumed && (role === 'agent' || role === 'intake')) {
+if (/ask/.test(mode) && !resumed && (role === 'agent' || role === 'intake') && (!process.env.STF_ASK_ONLY || new RegExp(process.env.STF_ASK_ONLY).test(prompt))) {
   const ask = { id: 'db', question: 'Which database should it use?', options: [{ label: 'SQLite', description: 'a file, nothing to run' }, { label: 'Postgres', recommended: true, description: 'a server' }], ledger: 'Database' };
   text = 'Before I go on, one thing.\n::spectoflow ask ' + JSON.stringify(ask);
-} else if (mode === 'ask' && resumed) {
+} else if (/reject/.test(mode) && role === 'quality' && !/sent back/.test(prompt)) {
+  text = 'Found a defect in the login handler.\nREJECTED: the SQL is built from user input';
+} else if (/ask/.test(mode) && resumed) {
   text = [say('summary', 'Continued the session with: ' + (prompt.match(/Answer: (.*)/) || [])[1]), say('artifact', 'src/index.js'), 'all good'].join('\n');
 } else {
   text = [say('summary', `Did the ${role} work`), say('artifact', 'src/index.js'), 'all good'].join('\n');
