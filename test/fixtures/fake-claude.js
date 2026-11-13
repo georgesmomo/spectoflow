@@ -1,0 +1,38 @@
+'use strict';
+// Test fixture: a fake `claude` (put on PATH under that name) that speaks `--output-format stream-json` like the real one
+// (Claude Code 2.1.322) and records every invocation, so a test can check how a run was started and resumed.
+//
+//   STF_ARGV_LOG  a file; one JSON line per invocation: { argv }
+//   STF_FAKE      ask     the first run (no --resume) puts a structured question and stops; a run that is resumed
+//                         with the session id finishes and says what it was told
+//                 plain   always finishes with a summary
+//
+// The session id is fixed (a real one is a UUID); a resumed run reports the session's CUMULATIVE cost, as the real
+// agent does (total_cost_usd of the second run = first + second), with its own tokens.
+const fs = require('node:fs');
+const argv = process.argv.slice(2);
+if (process.env.STF_ARGV_LOG) fs.appendFileSync(process.env.STF_ARGV_LOG, JSON.stringify({ argv }) + '\n');
+
+const SID = 'fake-session-0001';
+const out = (o) => console.log(JSON.stringify(o));
+const i = argv.indexOf('--resume');
+const resumed = i >= 0 ? argv[i + 1] : null;
+const prompt = argv[argv.length - 1] || '';
+const mode = process.env.STF_FAKE || 'plain';
+const role = (prompt.match(/capability: (\w+)/) || [])[1] || 'agent';
+const say = (kind, msg) => `::spectoflow role=${role} kind=${kind} msg=${msg}`;
+
+out({ type: 'system', subtype: 'init', session_id: resumed || SID, model: 'fake-model-1' });
+let text;
+let cost = resumed ? 0.03 : 0.01, outTokens = resumed ? 20 : 10;
+if (mode === 'ask' && !resumed && (role === 'agent' || role === 'intake')) {
+  const ask = { id: 'db', question: 'Which database should it use?', options: [{ label: 'SQLite', description: 'a file, nothing to run' }, { label: 'Postgres', recommended: true, description: 'a server' }], ledger: 'Database' };
+  text = 'Before I go on, one thing.\n::spectoflow ask ' + JSON.stringify(ask);
+} else if (mode === 'ask' && resumed) {
+  text = [say('summary', 'Continued the session with: ' + (prompt.match(/Answer: (.*)/) || [])[1]), say('artifact', 'src/index.js'), 'all good'].join('\n');
+} else {
+  text = [say('summary', `Did the ${role} work`), say('artifact', 'src/index.js'), 'all good'].join('\n');
+}
+out({ type: 'assistant', session_id: resumed || SID, parent_tool_use_id: null, message: { content: [{ type: 'text', text }] } });
+out({ type: 'result', subtype: 'success', is_error: false, result: 'done', session_id: resumed || SID, duration_ms: 500, num_turns: 1, total_cost_usd: cost,
+  usage: { input_tokens: 5, output_tokens: outTokens, cache_read_input_tokens: 100, cache_creation_input_tokens: 50 } });

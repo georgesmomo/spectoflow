@@ -1,8 +1,7 @@
 # spectoflow — project brain (read fully at session start)
 
-> Agent-agnostic. Any agent reading this — Claude Code (`CLAUDE.md` points here), Codex/Cursor and most
-> others (the project-root `AGENTS.md` points here) — knows how to behave. Lean on purpose: details live in
-> the skills, which you load only when needed.
+> Agent-agnostic: Claude Code (`CLAUDE.md`), Codex, Cursor and most others (root `AGENTS.md`) point here.
+> Lean on purpose: details live in the skills, loaded only when needed.
 
 ## What spectoflow is
 
@@ -61,8 +60,8 @@ written by code; `spectoflow context --refresh` rewrites only the lines marked `
 
 - **Artifacts (markdown, versioned):** `specs/*.md`, `plans/*.md` (tasks are checkbox lines). The folder
   names are configurable: check `.spectoflow/config.json` → `plansDir`/`specsDir` first (authoritative if
-  set), else `plans/` then `plan/` (same for `specs/`/`spec/`). Tasks in a differently named folder? Use
-  them and tell the user they can pin it with `plansDir`. Only call the project empty after checking both.
+  set), else `plans/` then `plan/` (same for `specs/`/`spec/`). Tasks elsewhere? Use them, and tell
+  the user about `plansDir`. Only call the project empty after checking both.
 - **Task line:** `- [ ] T-012 Add login form @owner ~level %status` — `[x]` done · `~level` quick|standard|
   major · `%status` in_progress|to_validate|to_analyze|blocked (absent → todo) · comments = indented
   `- note: …` sub-bullets.
@@ -83,15 +82,18 @@ the dashboard and you can co-edit. Reflect work as you go (status + comment); no
    with your recommended answer and a one-line reason; the user can say "yes", answer differently, or
    "decide" (→ a recorded assumption). Decisions go in the spec's `## Decisions` ledger (`D-001 …`,
    `source: user|assumption`); every answer is checked against the ledger, the project memory and the
-   existing specs. Soft cap ≈7 questions, then offer to continue on assumptions. Additive: it feeds the
-   steps below, replaces none. By `mode`: **yolo** — no questions, assumptions in the ledger, proceed ·
+   existing specs. Soft cap ≈7 questions, then offer to continue on assumptions. **Started by the dashboard**
+   (a headless run; the prompt says so)? Put each question as ONE line, then stop —
+   `::spectoflow ask {"question":"…","options":[{"label":"…","recommended":true}],"ledger":"<topic>"}`: the user
+   picks, you are resumed with the answer, and the dashboard writes the `ledger` decision itself. In a terminal,
+   just ask. Additive: it feeds the steps below, replaces none. By `mode`: **yolo** — no questions, assumptions in the ledger, proceed ·
    **autopilot** — one stated assumption, proceed · **semi** / **manual** — clarify.
 3. **Classify** — Quick / Standard / Major. Highest signal wins: **scope · risk/reversibility ·
    ambiguity · novelty**. Risk can force the level up even for tiny effort.
 4. **Gate** — by `mode` (`.spectoflow/config.json`): **yolo** proceeds · **autopilot** proceeds, stopping only for
    the brief's validation and policy gates · **semi** (default) confirms if ambiguous/borderline/risky **and
-   always for a Major** · **manual** confirms each step. The brief from clarification is presented for
-   validation once complete, except in yolo.
+   always for a Major** · **manual** confirms each step. Present the clarified brief for
+   validation once, except in yolo.
 5. **Run the flow** — `workflow.md` is a graph (`needs`, `when`, `gate`, `check`, `on-reject`).
    `spectoflow next --request "<request>" --facts size=<quick|standard|major>,type=<new|feature|bugfix|refactor|
    docs>,touches=<auth,payment,…>,target=<none|local|vps|platform>` (or `--task T-012`) starts a run and lists the
@@ -113,8 +115,7 @@ hint at the next step: say what you want to build; and give the dashboard's URL,
 ## Customize spectoflow itself — dashboards, skills, agents
 
 Recognize this request shape — distinct from a feature or bug — whenever it asks to **add/create a
-dashboard, a skill, or an agent** for the project ("add a dashboard that shows my architecture", "create a
-skill for security review grounded in OWASP", "propose dashboards worth building"). Hand it to the
+dashboard, a skill, or an agent** for the project ("add a dashboard that shows my architecture"). Hand it to the
 `framework-curator` agent (capability `customization`), which runs one of: **`generate-dashboard`** (a
 declarative block spec, never raw HTML — written to `.spectoflow/dashboards/<id>.json`),
 **`generate-skill`** (`.spectoflow/skills/<slug>/SKILL.md`, grounded in cited standards),
@@ -141,7 +142,7 @@ or disable a step by changing only its checkbox line.
   **Disabling** a step always goes through the user.
 - `spectoflow workflow suggest` (or the dashboard's *Analyze the project*) re-runs the file analysis.
 - **A step is off because its module isn't installed** (`module-missing`; `config.json` → `modules` lists what
-  is). When a request needs it (brainstorm, analysis, ADRs, security review, end-to-end tests…), tell the user
+  is). When a request needs it, tell the user
   which module (`spectoflow modules`) and offer `spectoflow add <module>` — it switches the steps it unlocks
   back on. Never write around a missing skill.
 
@@ -159,6 +160,5 @@ destructive migration, security). Mode sets routine friction; policy is non-nego
 ## Dashboard
 
 `spectoflow dashboard` (default http://localhost:4319, `--port=NNNN` overrides) — part of the spectoflow
-package, not of this project; zero deps, live via SSE. At the end of `init` and on the first request of a
-session, check (`spectoflow dashboard status`, never assume) whether it runs — unless the user declined or
+package, not of this project. At the end of `init` and on the first request of a session, check (`spectoflow dashboard status`, never assume) whether it runs — unless the user declined or
 `config.json` → `dashboard.autostart` is `false`. If not, start it **detached** and share the URL.

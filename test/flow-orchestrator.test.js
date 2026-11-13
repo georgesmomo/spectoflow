@@ -322,7 +322,9 @@ test('defaultRunStep with a real (stub) agent: summary and artifacts come back t
   const outcome = {};
   const code = await orch.defaultRunStep({ root: d, step: { name: 'Develop', cap: 'implementation' }, agent: 'developer', skill: null, request: 'x', outcome }, noEmit);
   assert.strictEqual(code, 0);
-  assert.deepStrictEqual(outcome, { summary: 'Did the implementation work', artifacts: ['src/index.js'], question: null, rejected: null });
+  const { run, ...said } = outcome;
+  assert.deepStrictEqual(said, { summary: 'Did the implementation work', artifacts: ['src/index.js'], question: null, rejected: null });
+  assert.strictEqual(run.agent, 'claude', 'the run is reported for the books (cost, session)');
 });
 
 test('end to end with a stub agent: it asks, the user answers, it finishes; a reviewer rejects once and is satisfied after the rework', async () => {
