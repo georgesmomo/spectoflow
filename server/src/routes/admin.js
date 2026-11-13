@@ -73,7 +73,7 @@ document.addEventListener('click', async (e) => {
 load();
 </script></body></html>`;
 
-async function registerAdmin(app, { db }) {
+async function registerAdmin(app, { db, audit }) {
   app.get('/api/admin/signup-mode', async (req, reply) => {
     if (!(await requirePlatformPermission(req, reply, db, 'platform.manage_signup'))) return;
     return { mode: await db.getSignupMode() };
@@ -82,7 +82,15 @@ async function registerAdmin(app, { db }) {
     if (!(await requirePlatformPermission(req, reply, db, 'platform.manage_signup'))) return;
     try { await db.setSignupMode(req.body && req.body.mode); }
     catch (e) { return reply.code(400).send({ error: e.message }); }
+    await audit.record(req, { action: 'platform.signup_mode', detail: { mode: req.body.mode } });
     return { ok: true };
+  });
+  // The platform-wide audit log (sign-ins, role changes, accounts, vault), for whoever manages the accounts. Same shape and
+  // pagination as a project's (GET /api/projects/:id/audit); `projectId` and `actor` narrow it.
+  app.get('/api/admin/audit', async (req, reply) => {
+    if (!(await requirePlatformPermission(req, reply, db, 'platform.manage_users'))) return;
+    const q = req.query || {};
+    return db.listAudit({ projectId: q.projectId, actorUserId: q.actor, action: q.action, before: q.before, limit: q.limit });
   });
   app.get('/api/admin/projects', async (req, reply) => {
     if (!(await requirePlatformPermission(req, reply, db, 'platform.view_all_projects'))) return;
@@ -102,6 +110,7 @@ async function registerAdmin(app, { db }) {
     const user = await db.findUserById(req.params.id);
     if (!user) return reply.code(404).send({ error: 'User not found.' });
     await db.assignPlatformRole(req.params.id, db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN);
+    await audit.record(req, { action: 'platform.role_grant', target: req.params.id, detail: { roleId: db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN } });
     return { ok: true };
   });
   app.post('/api/admin/users/:id/demote', async (req, reply) => {
@@ -112,6 +121,7 @@ async function registerAdmin(app, { db }) {
     const targetIsAdmin = await db.hasPlatformPermission(req.params.id, 'platform.manage_signup'); // any real admin permission implies membership in the role, this checks it holds the actual role
     if (targetIsAdmin && count <= 1) return reply.code(400).send({ error: 'Cannot remove the last Platform Admin.' });
     await db.removePlatformRole(req.params.id, db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN);
+    await audit.record(req, { action: 'platform.role_revoke', target: req.params.id, detail: { roleId: db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN } });
     return { ok: true };
   });
   // Assigns a CUSTOM platform role. sys-platform-admin is exclusively managed by /promote (which
@@ -127,6 +137,7 @@ async function registerAdmin(app, { db }) {
     if (!(await db.roleWithin(roleId, await db.listPlatformPermissionKeys(req.user.id)))) return reply.code(403).send({ error: "You can't grant a role with more permissions than your own." });
     try { await db.assignPlatformRole(req.params.id, roleId); }
     catch (e) { return reply.code(400).send({ error: e.message }); }
+    await audit.record(req, { action: 'platform.role_grant', target: req.params.id, detail: { roleId } });
     return { ok: true };
   });
   app.delete('/api/admin/users/:id/roles/:roleId', async (req, reply) => {
@@ -136,6 +147,7 @@ async function registerAdmin(app, { db }) {
     if (req.params.roleId === db.SYSTEM_ROLE_IDS.PLATFORM_ADMIN) return reply.code(400).send({ error: 'Use /demote to remove Platform Admin.' });
     if (!(await db.roleWithin(req.params.roleId, await db.listPlatformPermissionKeys(req.user.id)))) return reply.code(403).send({ error: "You can't revoke a role with more permissions than your own." });
     await db.removePlatformRole(req.params.id, req.params.roleId);
+    await audit.record(req, { action: 'platform.role_revoke', target: req.params.id, detail: { roleId: req.params.roleId } });
     return { ok: true };
   });
   app.get('/admin', async (req, reply) => {

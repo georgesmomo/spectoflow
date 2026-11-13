@@ -73,7 +73,7 @@ document.getElementById('createForm').addEventListener('submit', async (e) => {
 load();
 </script></body></html>`;
 
-async function registerRoles(app, { db }) {
+async function registerRoles(app, { db, audit }) {
   app.get('/api/roles', async (req, reply) => {
     const scope = req.query.scope;
     if (scope !== 'platform' && scope !== 'project') return reply.code(400).send({ error: 'scope must be "platform" or "project"' });
@@ -103,6 +103,7 @@ async function registerRoles(app, { db }) {
     let role;
     try { role = await db.createRole({ scope, ownerUserId: req.user.id, name: name.trim(), permissionKeys }); }
     catch (e) { return reply.code(400).send({ error: e.message }); }
+    await audit.record(req, { action: 'role.create', target: role.id, detail: { scope, name: role.name, permissionKeys } });
     return { role };
   });
 
@@ -118,6 +119,7 @@ async function registerRoles(app, { db }) {
       }
       throw e;
     }
+    await audit.record(req, { action: 'role.delete', target: req.params.id, detail: { name: role.name } });
     return { ok: true };
   });
 }

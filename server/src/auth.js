@@ -38,7 +38,7 @@ function resolveBaseUrl(req, insecureDev, baseUrl) {
   throw new Error('baseUrl is required when insecureDev is false');
 }
 
-async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
+async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl, audit }) {
   await fastify.register(fastifyCookie);
   await fastify.register(fastifyRateLimit, { global: false });
 
@@ -69,6 +69,7 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
     }
     if (await db.findUserByEmail(email)) return reply.code(409).send({ error: 'An account with that email already exists.' });
     const user = await db.createUser(email, password);
+    await audit.record(req, { action: 'auth.signup', actorUserId: user.id, target: user.id });
     // No automatic promotion on a real instance: whoever signs up first on a fresh internet-facing
     // server must not own it. The operator bootstraps the first Platform Admin explicitly with
     // `node cli.js admin create --email=…`. Only --insecure-dev (local, loopback-only) keeps the old
@@ -95,18 +96,20 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
     // unknown email and a wrong password are indistinguishable by response and by timing.
     const ok = await db.verifyPassword(user, typeof password === 'string' ? password : '');
     if (!user || typeof password !== 'string' || !ok) {
+      await audit.record(req, { action: 'auth.login_failed', actorUserId: null, target: user ? user.id : null, detail: { unknownAccount: !user } });
       return reply.code(401).send({ error: 'Incorrect email or password.' });
     }
     await db.touchLastLogin(user.id);
     const session = await db.createSession(user.id, clientMeta(req));
     setSessionCookie(reply, session.token);
+    await audit.record(req, { action: 'auth.login', actorUserId: user.id, target: session.id });
     return { ok: true };
   });
 
   fastify.post('/logout', async (req, reply) => {
     const token = req.cookies[COOKIE];
     const session = token && await db.findSessionByToken(token);
-    if (session) await db.revokeSession(session.id);
+    if (session) { await db.revokeSession(session.id); await audit.record(req, { action: 'auth.logout', actorUserId: session.userId, target: session.id }); }
     reply.clearCookie(COOKIE, { path: '/' });
     return { ok: true };
   });
@@ -115,6 +118,7 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
     const userId = await db.consumeEmailVerificationToken(req.params.token);
     if (!userId) return reply.code(400).type('text/html').send(VERIFY_FAIL_HTML);
     await db.markEmailVerified(userId);
+    await audit.record(req, { action: 'auth.email_verified', actorUserId: userId, target: userId });
     return reply.type('text/html').send(VERIFY_OK_HTML);
   });
   fastify.post('/account/resend-verification', limit(5), async (req, reply) => {
@@ -137,6 +141,7 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
       const user = typeof email === 'string' ? await db.findUserByEmail(email) : null;
       if (!user) return;
       const token = await db.createPasswordResetToken(user.id);
+      await audit.record(req, { action: 'auth.password_reset_requested', actorUserId: user.id, target: user.id });
       const url = `${resolveBaseUrl(req, insecureDev, baseUrl)}/password-reset/${token}`;
       try {
         await emailer.sendPasswordResetEmail(user.email, url);
@@ -160,6 +165,7 @@ async function registerAuth(fastify, { db, insecureDev, emailer, baseUrl }) {
     if (!userId) return reply.code(400).send({ error: 'This link is invalid or has expired.' });
     await db.updatePassword(userId, newPassword);
     await db.revokeAllSessionsForUser(userId);
+    await audit.record(req, { action: 'auth.password_reset', actorUserId: userId, target: userId });
     return { ok: true };
   });
 

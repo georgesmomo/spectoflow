@@ -7,6 +7,7 @@
  */
 const crypto = require('crypto');
 const { findRoute } = require('../../lib/dashboard/routes');
+const { resolveRunAccount } = require('./accounts-resolve');
 
 const REPLY_TIMEOUT_MS = Number(process.env.SPECTOFLOW_RELAY_REPLY_TIMEOUT_MS) || 30000;
 
@@ -19,18 +20,47 @@ const REPLY_TIMEOUT_MS = Number(process.env.SPECTOFLOW_RELAY_REPLY_TIMEOUT_MS) |
 const OP_PERMISSIONS = {
   'project.read': 'project.read', 'agentfile.read': 'project.read', 'files.tree': 'project.read', 'files.read': 'project.read',
   'files.write': 'project.write', 'files.mkdir': 'project.write', 'task.add': 'project.write', 'task.update': 'project.write',
-  'task.comment': 'project.write', 'workflow.toggle': 'project.write', 'workflow.suggest': 'project.read', 'workflow.apply': 'project.write', 'run.start': 'project.write', 'run.stop': 'project.write', 'chat.summarize': 'project.write',
-  'chat.clear': 'project.write', 'orchestrate.start': 'project.write', 'orchestrate.approve': 'project.write', 'orchestrate.resume': 'project.write', 'ask.answer': 'project.write',
+  'task.comment': 'project.write', 'workflow.toggle': 'project.write', 'workflow.suggest': 'project.read', 'workflow.apply': 'project.write', 'run.stop': 'project.write',
+  'chat.clear': 'project.write',
+  // Everything that starts an agent needs project.run_agents (D85) — separate from project.write, so a role can edit tasks and files
+  // without being able to spend an agent account.
+  'run.start': 'project.run_agents', 'chat.summarize': 'project.run_agents',
+  'orchestrate.start': 'project.run_agents', 'orchestrate.approve': 'project.run_agents', 'orchestrate.resume': 'project.run_agents', 'ask.answer': 'project.run_agents',
   'settings.save': 'project.manage_settings',
   'attention.add': 'project.write', 'attention.promote': 'project.write', 'attention.update': 'project.write', 'attention.remove': 'project.write',
   // The project memory is the project's; `memory.move` is not listed (it touches the owner's second brain).
   // A task worked on in isolation (D79); `worktree.merge` and `worktree.pr` are not listed: they change the owner's
   // branches or push from their machine.
-  'worktree.start': 'project.write', 'worktree.feedback': 'project.write', 'worktree.diff': 'project.read', 'worktree.stop': 'project.write', 'worktree.discard': 'project.write',
+  'worktree.start': 'project.run_agents', 'worktree.feedback': 'project.run_agents', 'worktree.diff': 'project.read', 'worktree.stop': 'project.write', 'worktree.discard': 'project.write',
   'memory.read': 'project.read', 'memory.add': 'project.write', 'memory.update': 'project.write', 'memory.remove': 'project.write', 'memory.confirm': 'project.write',
 };
+// The ops that START an agent: the relay picks the agent account the run uses (accounts-resolve.js) and hands it to the machine.
+const RUN_OPS = new Set(['run.start', 'chat.summarize', 'orchestrate.start', 'orchestrate.resume', 'ask.answer', 'worktree.start', 'worktree.feedback']);
 
-function registerRelay(app, { db, registry }) {
+// The agent a remote run uses is always the project's configured one (lib/dashboard/runner.js agentFor): read it from the cached snapshot.
+function agentOf(row) {
+  try {
+    const cfg = row && row.last_snapshot ? JSON.parse(row.last_snapshot).config : null;
+    return (cfg && typeof cfg.agent === 'string' && cfg.agent) || 'claude';
+  } catch (_) { return 'claude'; }
+}
+// What the audit log keeps of an op: a short target and a few harmless facts — never a file's content or a prompt.
+function summarizeOp(op, args) {
+  const a = args && typeof args === 'object' ? args : {};
+  const str = (v) => (typeof v === 'string' ? v.slice(0, 200) : undefined);
+  if (op === 'files.write') return { target: str(a.path), detail: { bytes: typeof a.content === 'string' ? a.content.length : 0 } };
+  if (op === 'files.mkdir') return { target: str(a.path) };
+  if (op === 'task.add') return { target: str(a.title) };
+  if (op === 'workflow.toggle') return { target: str(a.name) };
+  if (op === 'settings.save') return { detail: { keys: Object.keys(a).slice(0, 30) } };
+  if (op === 'run.start') return { detail: { promptChars: typeof a.prompt === 'string' ? a.prompt.length : 0 } };
+  if (op === 'orchestrate.start') return { detail: { requestChars: typeof a.request === 'string' ? a.request.length : 0 } };
+  if (op === 'orchestrate.approve') return { detail: { decision: str(a.decision) } };
+  if (a.id !== undefined) return { target: str(String(a.id)) };
+  return {};
+}
+
+function registerRelay(app, { db, registry, vault, audit }) {
   const pending = new Map();        // reqId -> {resolve,timer,machineId} — a reply is only honoured from machineId
   const sse = new Map();            // serverId -> Set<reply.raw>
   const sseBySession = new Map();   // sessionId -> Set<reply.raw> — closed the moment the session is revoked
@@ -255,11 +285,47 @@ function registerRelay(app, { db, registry }) {
       return { ...snapshot, online: st.connected, lastSeen: st.lastSeen };
     }
     if (!st.connected) return reply.code(503).send({ error: `${owner.localId} is offline (last seen ${st.lastSeen || 'never'}).` });
+    const audited = required !== 'project.read';
+    const note = (status, extra) => {
+      if (!audited) return null;
+      const s = summarizeOp(opName, args);
+      return audit.record(req, { action: 'op.' + opName, projectId: serverId, target: s.target, detail: { status, ...(s.detail || {}), ...extra } });
+    };
+
+    // An op that starts an agent runs on an agent account: the member's own or one shared on the project (accounts-resolve.js).
+    // The machine gets a reference — and, for an API key, the key itself, decrypted only now, on the authenticated machine
+    // socket. The browser never sees it.
+    let ref = null, account = null, source = null, agent = null;
+    if (RUN_OPS.has(opName)) {
+      const row = await db.findProject(serverId);
+      agent = agentOf(row);
+      const picked = await resolveRunAccount(db, { userId: req.user.id, project: row, agent });
+      if (!picked.ok) {
+        await audit.record(req, { action: 'run.refused', projectId: serverId, target: opName, detail: { agent, reason: 'agent accounts policy', status: picked.status } });
+        return reply.code(picked.status).send({ error: picked.error });
+      }
+      account = picked.account; source = picked.source;
+      if (account) {
+        ref = { id: account.id, kind: account.kind, agent: account.agent };
+        if (account.kind === 'api_key') {
+          try { ref.secret = vault.decrypt(await db.getSecretEnvelope(account.id), 'agent-account', account.id); }
+          catch (e) {
+            app.log.warn({ accountId: account.id, code: e.code }, 'relay: an agent account key could not be opened');
+            await audit.record(req, { action: 'run.refused', projectId: serverId, target: opName, detail: { agent, account: account.id, reason: 'secret unreadable', code: e.code } });
+            return reply.code(409).send({ error: 'The key of the account this run would use cannot be read by the server (the vault key may have changed). Its owner should add it again.' });
+          }
+        }
+      }
+    }
+    const runNote = RUN_OPS.has(opName) ? { agent, account: account ? { id: account.id, kind: account.kind, source } : 'machine login' } : {};
+
     const reqId = crypto.randomUUID(); // unguessable: replies are matched on it (and on the machine)
-    const result = await sendOp(owner.machineId, { type: 'op', reqId, p: owner.localId, op: opName, args });
-    if (result.timedOut) return reply.code(504).send({ error: 'The machine did not respond in time.' });
-    if (result.offline) return reply.code(503).send({ error: `${owner.localId} is offline.` });
-    if (result.error) return reply.code(result.error.status || 500).send({ error: result.error.message });
+    const result = await sendOp(owner.machineId, { type: 'op', reqId, p: owner.localId, op: opName, args, actor: { userId: req.user.id }, ...(ref ? { account: ref } : {}) });
+    if (result.timedOut) { await note(504, runNote); return reply.code(504).send({ error: 'The machine did not respond in time.' }); }
+    if (result.offline) { await note(503, runNote); return reply.code(503).send({ error: `${owner.localId} is offline.` }); }
+    if (result.error) { await note(result.error.status || 500, runNote); return reply.code(result.error.status || 500).send({ error: result.error.message }); }
+    if (account) db.touchAccountUsed(account.id).catch(() => {});
+    await note(200, runNote);
     return result.result === undefined ? {} : result.result;
   });
 

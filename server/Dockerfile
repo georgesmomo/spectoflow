@@ -28,6 +28,10 @@ COPY server/migrations ./migrations
 COPY server/src ./src
 COPY server/docker-entrypoint.sh ./
 COPY lib/dashboard/routes.js /app/lib/dashboard/routes.js
+# Also required from server/src: app.js stamps the design into index.html (inject-design.js, which was missing from this image
+# until 0.5.0 — it could not start), and connections.js / relay.js share the agent-account catalog with the local hub.
+COPY lib/dashboard/inject-design.js /app/lib/dashboard/inject-design.js
+COPY lib/agent-accounts.js /app/lib/agent-accounts.js
 COPY lib/dashboard/public /app/lib/dashboard/public
 RUN chmod +x docker-entrypoint.sh
 USER node

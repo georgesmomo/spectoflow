@@ -30,6 +30,7 @@ select,button,input{padding:5px 10px;border-radius:6px;border:1px solid #2a2e3d;
 input{cursor:text}
 a{color:#7c5cff}</style></head><body>
 <h1 style="font-size:17px">Projects</h1>
+<p><a href="/connections">Agent accounts and connections</a> &middot; <a href="/account">Account</a> &middot; <a href="/roles">Roles</a></p>
 <div id="projectList"></div>
 <h2>Groups</h2>
 <div id="groupList"></div>
@@ -55,7 +56,7 @@ async function load() {
   document.getElementById('projectList').innerHTML = projects.map(p =>
     '<div class="row"><span>' + esc(p.name) + '</span>' +
     '<select data-project-group="' + p.id + '">' + groupOptions(p.groupId) + '</select>' +
-    '<a href="/projects/' + p.id + '/members">Manage members</a></div>'
+    '<a href="/projects/' + p.id + '/members">Manage members</a> <a href="/projects/' + p.id + '/audit">Audit log</a></div>'
   ).join('');
   document.getElementById('groupList').innerHTML = groups.map(g =>
     '<div class="row"><span>' + esc(g.name) + '</span>' +

@@ -8,6 +8,7 @@
 const fs = require('fs');
 const readline = require('readline');
 const { createDb } = require('./src/db');
+const { createAudit } = require('./src/audit');
 const argv = process.argv.slice(2);
 const flag = (name) => (argv.find((a) => a.startsWith(`--${name}=`)) || '').split('=').slice(1).join('=') || undefined;
 
@@ -27,8 +28,48 @@ async function readPassword() {
   });
 }
 
+// The vault (D85): the master key that seals agent API keys.
+//   vault key               prints a fresh key (32 random bytes, base64) — set it as SPECTOFLOW_VAULT_KEY
+//   vault status            which key the environment holds, and how many stored secrets it can open
+//   vault rotate            re-seals every secret from SPECTOFLOW_VAULT_KEY to SPECTOFLOW_VAULT_KEY_NEW (or a freshly
+//                           generated key with --generate, printed once), in one transaction: all or nothing.
+// Stop the server first, rotate, put the new key in SPECTOFLOW_VAULT_KEY, start it again.
+async function vaultCommand(db, sub) {
+  const vaultLib = require('./src/vault');
+  if (sub === 'key') { console.log(vaultLib.generateKey()); return; }
+  let current;
+  try { current = vaultLib.vaultFromEnv(process.env, {}); } catch (e) { console.error(`! SPECTOFLOW_VAULT_KEY: ${e.message}`); process.exitCode = 1; return; }
+  if (sub === 'status') {
+    if (!current.available) { console.log('vault: no key set (SPECTOFLOW_VAULT_KEY) — members cannot store API keys'); return; }
+    const { total, readable } = await vaultLib.inspectSecrets(db.knex, current);
+    console.log(`vault: key ${current.keyId} — ${readable} of ${total} stored secret(s) can be opened with it`);
+    if (readable < total) { console.log('! some secrets were sealed with another key (or damaged); owners must add those accounts again'); process.exitCode = 1; }
+    return;
+  }
+  if (sub === 'rotate') {
+    if (!current.available) { console.error('! set SPECTOFLOW_VAULT_KEY to the CURRENT key first'); process.exitCode = 1; return; }
+    let newKeyText = process.env.SPECTOFLOW_VAULT_KEY_NEW;
+    const generated = argv.includes('--generate');
+    if (generated) newKeyText = vaultLib.generateKey();
+    if (!newKeyText) { console.error('! give the new key in SPECTOFLOW_VAULT_KEY_NEW, or pass --generate'); process.exitCode = 1; return; }
+    let next;
+    try { next = vaultLib.createVault({ key: vaultLib.parseKey(newKeyText) }); } catch (e) { console.error(`! new key: ${e.message}`); process.exitCode = 1; return; }
+    if (next.keyId === current.keyId) { console.error('! the new key is the same as the current one'); process.exitCode = 1; return; }
+    let n;
+    try { n = await vaultLib.rotateSecrets(db.knex, current, next); }
+    catch (e) { console.error(`! rotation aborted, nothing changed: ${e.message}`); process.exitCode = 1; return; }
+    await createAudit({ db }).record(null, { action: 'vault.rotate', actorUserId: null, detail: { resealed: n, fromKey: current.keyId, toKey: next.keyId } });
+    console.log(`✓ ${n} secret(s) re-sealed: key ${current.keyId} → ${next.keyId}`);
+    if (generated) console.log(`  new key (shown once, store it now):\n\n  ${newKeyText}\n`);
+    console.log('  Now set SPECTOFLOW_VAULT_KEY to the new key and start the server.');
+    return;
+  }
+  console.error('Usage: node cli.js vault key | vault status | vault rotate [--generate]'); process.exitCode = 1;
+}
+
 async function main() {
   const [cmd, sub] = argv;
+  if (cmd === 'vault' && sub === 'key') return vaultCommand(null, 'key'); // needs no database
   const db = await createDb(process.env.DATABASE_URL);
   try {
     if (cmd === 'migrate') { await db.migrate(); console.log('✓ migrations applied'); return; }
@@ -71,7 +112,8 @@ async function main() {
       console.log((await db.revokeMachine(id)) ? `✓ revoked ${id}` : `! no active machine with id ${id}`);
       return;
     }
-    console.log('Usage: node cli.js migrate | admin create --email=<e> [--password-stdin] | token create --name=<n> | token list | token revoke <id>');
+    if (cmd === 'vault') return await vaultCommand(db, sub);
+    console.log('Usage: node cli.js migrate | admin create --email=<e> [--password-stdin] | token create --name=<n> | token list | token revoke <id> | vault key | vault status | vault rotate [--generate]');
     process.exitCode = 1;
   } finally { await db.destroy(); }
 }

@@ -7,6 +7,7 @@ h2{font-size:15px;border-bottom:1px solid #2a2e3d;padding-bottom:6px}
 button{padding:5px 10px;border-radius:6px;border:1px solid #2a2e3d;background:#1e2130;color:#e7e9f2;cursor:pointer}
 input{padding:7px 9px;border-radius:6px;border:1px solid #2a2e3d;background:#1e2130;color:#e7e9f2}</style></head><body>
 <h1 style="font-size:17px">Account</h1>
+<p><a href="/connections" style="color:#7c5cff">Agent accounts and connections</a></p>
 <div id="profile"></div>
 <h2>Change password</h2>
 <form id="pwForm"><input id="cur" type="password" placeholder="Current password" /><input id="new" type="password" placeholder="New password (12+ chars)" /><button type="submit">Change</button><p id="pwErr" style="color:#e0607a"></p></form>
@@ -42,7 +43,7 @@ document.getElementById('mForm').addEventListener('submit', async (e) => {
 load();
 </script></body></html>`;
 
-async function registerAccount(app, { db, insecureDev, baseUrl }) {
+async function registerAccount(app, { db, insecureDev, baseUrl, audit }) {
   app.get('/account', async (_req, reply) => reply.type('text/html').send(ACCOUNT_PAGE_HTML));
 
   app.get('/api/account', async (req) => {
@@ -59,6 +60,7 @@ async function registerAccount(app, { db, insecureDev, baseUrl }) {
     await db.revokeAllSessionsForUser(user.id); // including the current one — reissue below so this browser tab stays signed in
     const session = await db.createSession(user.id, { userAgent: (req.headers['user-agent'] || '').slice(0, 300), ip: req.ip });
     reply.setCookie('spf_session', session.token, sessionCookieOptions({ insecureDev, baseUrl }, 30 * 24 * 60 * 60));
+    await audit.record(req, { action: 'auth.password_change', target: user.id });
     return { ok: true };
   });
 
@@ -70,6 +72,7 @@ async function registerAccount(app, { db, insecureDev, baseUrl }) {
     const mine = await db.listSessionsForUser(req.user.id);
     if (!mine.some((s) => s.id === req.params.id)) return reply.code(404).send({ error: 'Session not found.' });
     await db.revokeSession(req.params.id);
+    await audit.record(req, { action: 'auth.session_revoke', target: req.params.id });
     return { ok: true };
   });
 
@@ -78,12 +81,14 @@ async function registerAccount(app, { db, insecureDev, baseUrl }) {
     const name = req.body && req.body.name;
     if (typeof name !== 'string' || !name.trim()) return reply.code(400).send({ error: 'name is required' });
     const m = db.createMachine(name.trim(), req.user.id); await m.ready;
+    await audit.record(req, { action: 'machine.create', target: m.id, detail: { name: m.name } });
     return { machine: { id: m.id, name: m.name, token: m.token } };
   });
   app.delete('/api/account/machines/:id', async (req, reply) => {
     const machine = await db.findMachine(req.params.id);
     if (!machine || machine.owner_user_id !== req.user.id) return reply.code(404).send({ error: 'Machine not found.' });
     await db.revokeMachine(req.params.id);
+    await audit.record(req, { action: 'machine.revoke', target: req.params.id });
     return { ok: true };
   });
 }
