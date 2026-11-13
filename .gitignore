@@ -6,3 +6,6 @@ Thumbs.db
 
 # eval harness results (eval/run.js)
 eval/results/
+
+# the team runner's own settings (machine token)
+runner/runner.env
