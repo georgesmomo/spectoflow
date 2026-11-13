@@ -56,7 +56,7 @@ async function load() {
   document.getElementById('projectList').innerHTML = projects.map(p =>
     '<div class="row"><span>' + esc(p.name) + '</span>' +
     '<select data-project-group="' + p.id + '">' + groupOptions(p.groupId) + '</select>' +
-    '<a href="/projects/' + p.id + '/members">Manage members</a> <a href="/projects/' + p.id + '/audit">Audit log</a></div>'
+    '<a href="/projects/' + p.id + '/members">Manage members</a> <a href="/projects/' + p.id + '/budgets">Budgets</a> <a href="/projects/' + p.id + '/audit">Audit log</a></div>'
   ).join('');
   document.getElementById('groupList').innerHTML = groups.map(g =>
     '<div class="row"><span>' + esc(g.name) + '</span>' +

@@ -194,9 +194,22 @@ dashboard records `startedBy` (the user id) and the account's id and kind in `ru
 
 `project.run_agents` (start agents) is now separate from `project.write` (edit tasks and files); migration `0011` keeps existing
 roles working (whoever could write can still run agents). New: `project.use_shared_accounts`, `project.manage_accounts`,
-`project.view_audit`, and `project.deliver` (deliver from the online dashboard: **active since 0.6.0**). Defaults: Owner and Admin hold all
+`project.view_audit`, `project.deliver` (deliver from the online dashboard: **active since 0.6.0**) and `project.manage_budgets` (0.7.0, migration `0013`: Owner and Admin, and any custom role that could manage both settings and members). Defaults: Owner and Admin hold all
 of them, an Editor holds `run_agents` and `use_shared_accounts`, a Viewer none. The platform permission `platform.manage_integrations`
 (Platform Admin) sets GitHub and GitLab up.
+
+## Budgets
+
+Project admins (`project.manage_budgets`: Owner and Admin) set what agent runs on a project may spend — per run, per UTC day and month, in
+USD and tokens — for the project and, inside it, for each **shared agent account**, at **`/projects/:id/budgets`** or
+`GET|PUT /api/projects/:id/budgets` (every member may read; every change is audited as `budget.set` / `budget.remove`). The ledger is what
+the machines report back: each finished run's usage (its `run-end` event, and the run records of every snapshot — one row per run, never
+counted twice; who started it and on which account stays on the server and is not sent to browsers). A run that would start over a
+ceiling is refused with **402** (`budget-exceeded: …`, audited as `run.refused`) — before any key is decrypted; so is approving a gate that
+would let the next step's agent run. The op frame sent to the machine carries what is left (`budget: { perRunUsd, remainingUsd,
+remainingTokens }`), which the machine turns into a cap: an agent that crosses it is stopped mid-run. A cost counts as the agent reported it
+(a run stopped before it could report counts with an estimate). A machine that was offline reports a run when it reconnects (its snapshot).
+`project.read` carries `serverBudget` (limits and what was spent) for the shared dashboard's Costs tab.
 
 ## Delivering from the online dashboard
 

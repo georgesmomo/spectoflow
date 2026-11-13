@@ -36,21 +36,21 @@ test('custom roles keep what they could do, and gain the new permissions that ma
     await db.migrate();
 
     assert.deepStrictEqual(await permsOf(db, 'writer'), ['project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.write']);
-    assert.deepStrictEqual(await permsOf(db, 'adminish'), ['project.manage_members', 'project.manage_settings', 'project.read', 'project.write', ...NEW].sort());
+    assert.deepStrictEqual(await permsOf(db, 'adminish'), ['project.manage_members', 'project.manage_settings', 'project.read', 'project.write', 'project.manage_budgets', ...NEW].sort()); // (0013 gave it manage_budgets as well)
     assert.deepStrictEqual(await permsOf(db, 'reader'), ['project.read'], 'a reader gains nothing');
     assert.deepStrictEqual(await permsOf(db, 'inviter'), ['project.manage_members', 'project.read'], 'managing members alone is not running agents or managing accounts');
     assert.deepStrictEqual(await permsOf(db, 'settings-only'), ['project.manage_settings', 'project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.write']);
     // The member who could run agents (project.write) still can.
     const held = await db.resolveProjectPermissions('u1', 'p1');
     assert.ok(held.has('project.write') && held.has('project.run_agents') && held.has('project.use_shared_accounts'));
-    assert.ok(!held.has('project.manage_accounts') && !held.has('project.view_audit'));
+    assert.ok(!held.has('project.manage_accounts') && !held.has('project.view_audit') && !held.has('project.manage_budgets'));
   } finally { await db.destroy(); }
 });
 
 test('system roles: Owner and Admin hold the identical full set, an Editor runs agents, a Viewer gains nothing', async () => {
   const db = await createDb('sqlite::memory:'); await db.migrate();
   try {
-    const ALL = ['project.deliver', 'project.manage_accounts', 'project.manage_members', 'project.manage_settings', 'project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.view_audit', 'project.write'];
+    const ALL = ['project.deliver', 'project.manage_accounts', 'project.manage_budgets', 'project.manage_members', 'project.manage_settings', 'project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.view_audit', 'project.write'];
     assert.deepStrictEqual(await permsOf(db, 'sys-owner'), ALL);
     assert.deepStrictEqual(await permsOf(db, 'sys-admin'), ALL);
     assert.deepStrictEqual(await permsOf(db, 'sys-editor'), ['project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.write']);
@@ -69,6 +69,7 @@ test('the migration sets an audit salt and keeps existing rows; rolling it back 
     await db.migrate();
     assert.match(await db.getAuditSalt(), /^[0-9a-f]{48}$/);
     assert.strictEqual((await db.knex('users')).length, 1);
+    await db.knex.migrate.down(); // 0013 (budgets)
     await db.knex.migrate.down(); // 0012 (repositories)
     await db.knex.migrate.down(); // 0011 (this one)
     assert.strictEqual(await db.knex.migrate.currentVersion(), '0010');

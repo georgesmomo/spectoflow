@@ -8,6 +8,7 @@
 const crypto = require('crypto');
 const { findRoute } = require('../../lib/dashboard/routes');
 const { resolveRunAccount } = require('./accounts-resolve');
+const { dayOf, monthOf } = require('./models/budgets');
 
 const REPLY_TIMEOUT_MS = Number(process.env.SPECTOFLOW_RELAY_REPLY_TIMEOUT_MS) || 30000;
 
@@ -39,6 +40,28 @@ const OP_PERMISSIONS = {
 };
 // The ops that START an agent: the relay picks the agent account the run uses (accounts-resolve.js) and hands it to the machine.
 const RUN_OPS = new Set(['run.start', 'chat.summarize', 'orchestrate.start', 'orchestrate.resume', 'ask.answer', 'worktree.start', 'worktree.feedback']);
+// What a machine reports of a finished run → a ledger entry (D87), or null when it says nothing a budget could count. `src` is a `run-end`
+// event or a run record from a snapshot; ids are plain tokens or dropped, numbers are numbers or dropped.
+const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+function ledgerEntry(src) {
+  if (!src || typeof src !== 'object') return null;
+  const u = src.usage;
+  if (!u || typeof u !== 'object') return null;
+  const n = (v) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : 0);
+  const runId = typeof (src.runId || src.id) === 'string' ? String(src.runId || src.id).slice(0, 60) : null;
+  if (!runId) return null;
+  return {
+    runId, at: src.endedAt || src.at || undefined,
+    actorUserId: src.startedBy && ID_RE.test(String(src.startedBy.userId || '')) ? String(src.startedBy.userId) : null,
+    accountId: src.account && ID_RE.test(String(src.account.id || '')) ? String(src.account.id) : null,
+    agent: typeof (src.agent || src.tool) === 'string' ? String(src.agent || src.tool).slice(0, 30) : null,
+    model: typeof (src.model || u.model) === 'string' ? String(src.model || u.model).slice(0, 100) : null,
+    costUsd: typeof u.costUsd === 'number' && isFinite(u.costUsd) && u.costUsd >= 0 ? u.costUsd : null, costEstimated: !!u.costEstimated,
+    tokens: n(u.inputTokens) + n(u.outputTokens) + n(u.cacheReadTokens) + n(u.cacheCreationTokens),
+    status: typeof src.status === 'string' ? src.status : (src.code === 0 ? 'done' : undefined),
+  };
+}
+const FINISHED = new Set(['done', 'failed', 'stopped', 'interrupted']);
 
 // The agent a remote run uses is always the project's configured one (lib/dashboard/runner.js agentFor): read it from the cached snapshot.
 function agentOf(row) {
@@ -141,11 +164,28 @@ function registerRelay(app, { db, registry, vault, audit }) {
     const known = registry.entry(machineId).projects && registry.entry(machineId).projects.get(frame.p);
     if (frame.type === 'event') {
       if (!known) return; // unannounced localId — dropped, never stored/fanned out (spec §2 ordering note)
-      fanoutSSE(known.serverId, frame.event);
+      const ev = frame.event;
+      if (ev && ev.type === 'run-end') {
+        // What the run cost goes to the project's ledger (D87) — and who started it and on which account stays on the server: the copy browsers get has neither.
+        const entry = ledgerEntry(ev);
+        if (entry) await db.recordUsage({ projectId: known.serverId, ...entry });
+        const { startedBy, account, ...pub } = ev; // eslint-disable-line no-unused-vars
+        fanoutSSE(known.serverId, pub);
+        return;
+      }
+      fanoutSSE(known.serverId, ev);
       return;
     }
     if (frame.type === 'snapshot') {
       if (!known) return;
+      // A snapshot carries the machine's last run records: whatever its events did not already tell (a run that ended while it was
+      // offline) is added to the ledger — (project, run) is unique, so nothing is counted twice.
+      const runs = frame.project && frame.project.runtime && Array.isArray(frame.project.runtime.agents) ? frame.project.runtime.agents.slice(-100) : [];
+      for (const r of runs) {
+        if (!r || !FINISHED.has(r.status)) continue;
+        const entry = ledgerEntry(r);
+        if (entry) await db.recordUsage({ projectId: known.serverId, ...entry });
+      }
       await db.saveSnapshot(known.serverId, frame.project);
       const cached = registry.entry(machineId).projects.get(frame.p);
       if (cached) cached.stats = statsOf(frame.project);
@@ -201,6 +241,36 @@ function registerRelay(app, { db, registry, vault, audit }) {
     const reqId = crypto.randomUUID();
     const out = await sendOp(machineId, { ...frame, reqId });
     return out.error || out.offline || out.timedOut ? out : { result: out.result === undefined ? {} : out.result };
+  }
+
+  // Budgets (D87): may a run start on this project, on this agent account? → { refuse: { scope, metric, message, limit, spent } } or
+  // { frame: { perRunUsd?, remainingUsd?, remainingTokens? } | null } — the room that is left, which the machine turns into a cap for the
+  // run (it stops the agent mid-run when it is crossed). The project's ceilings apply to every run; an account's, to the runs on it.
+  async function budgetVerdict(serverId, account) {
+    const b = await db.getBudgets(serverId);
+    const scopes = [{ label: 'project', limits: b.project, accountId: null }];
+    if (account && b.accounts[account.id]) scopes.push({ label: `account "${account.label || account.id}"`, limits: b.accounts[account.id], accountId: account.id });
+    const now = Date.now(), day = dayOf(now), month = monthOf(now);
+    const frame = {};
+    const tighter = (k, v) => { if (frame[k] === undefined || v < frame[k]) frame[k] = v; };
+    for (const s of scopes) {
+      if (!s.limits) continue;
+      const refuse = (metric, limit, spent, window) => ({ refuse: { scope: s.accountId ? 'account' : 'project', accountId: s.accountId, metric, limit, spent, window, message: `${s.label} ${window} ${metric === 'usd' ? 'budget' : 'token budget'} reached (${metric === 'usd' ? '$' + spent.toFixed(2) + ' of $' + limit.toFixed(2) : Math.round(spent) + ' of ' + Math.round(limit) + ' tokens'})` } });
+      if (s.limits.perRunUsd !== null) tighter('perRunUsd', s.limits.perRunUsd);
+      const needDay = s.limits.perDayUsd !== null || s.limits.perDayTokens !== null, needMonth = s.limits.perMonthUsd !== null || s.limits.perMonthTokens !== null;
+      const d = needDay ? await db.sumUsage(serverId, { day, accountId: s.accountId }) : null;
+      const m = needMonth ? await db.sumUsage(serverId, { month, accountId: s.accountId }) : null;
+      if (s.limits.perDayUsd !== null) { if (d.usd >= s.limits.perDayUsd) return refuse('usd', s.limits.perDayUsd, d.usd, 'daily'); tighter('remainingUsd', s.limits.perDayUsd - d.usd); }
+      if (s.limits.perMonthUsd !== null) { if (m.usd >= s.limits.perMonthUsd) return refuse('usd', s.limits.perMonthUsd, m.usd, 'monthly'); tighter('remainingUsd', s.limits.perMonthUsd - m.usd); }
+      if (s.limits.perDayTokens !== null) { if (d.tokens >= s.limits.perDayTokens) return refuse('tokens', s.limits.perDayTokens, d.tokens, 'daily'); tighter('remainingTokens', s.limits.perDayTokens - d.tokens); }
+      if (s.limits.perMonthTokens !== null) { if (m.tokens >= s.limits.perMonthTokens) return refuse('tokens', s.limits.perMonthTokens, m.tokens, 'monthly'); tighter('remainingTokens', s.limits.perMonthTokens - m.tokens); }
+    }
+    return { frame: Object.keys(frame).length ? frame : null };
+  }
+  // The same check as a reply to the browser: 402 with the reason, written to the audit log.
+  async function refuseOverBudget(req, reply, serverId, opName, verdict, extra) {
+    await audit.record(req, { action: 'run.refused', projectId: serverId, target: opName, detail: { reason: 'budget-exceeded', scope: verdict.refuse.scope, metric: verdict.refuse.metric, window: verdict.refuse.window, limit: verdict.refuse.limit, spent: verdict.refuse.spent, ...(verdict.refuse.accountId ? { account: verdict.refuse.accountId } : {}), ...(extra || {}) } });
+    return reply.code(402).send({ error: `budget-exceeded: ${verdict.refuse.message}. A project admin can raise it.`, budget: { scope: verdict.refuse.scope, metric: verdict.refuse.metric } });
   }
 
   // Resolves to exactly one of 'ok' | 'forbidden' | 'not-member'. A real member missing the specific
@@ -299,7 +369,9 @@ function registerRelay(app, { db, registry, vault, audit }) {
       const link = await db.getProjectRepo(serverId);
       const perms = link ? await db.resolveProjectPermissions(req.user.id, serverId) : null;
       const repo = link ? { provider: link.provider, fullName: link.fullName, webUrl: link.webUrl, defaultBranch: link.defaultBranch, canPr: perms.has('project.write') } : undefined;
-      return { ...snapshot, online: st.connected, lastSeen: st.lastSeen, ...(repo ? { repo } : {}) };
+      // The team's own budget for this project (D87), next to what the machine reports: the ceilings, and what the ledger says was spent.
+      const sb = await serverBudgetView(serverId, req.user.id);
+      return { ...snapshot, online: st.connected, lastSeen: st.lastSeen, ...(repo ? { repo } : {}), ...(sb ? { serverBudget: sb } : {}) };
     }
     if (!st.connected) return reply.code(503).send({ error: `${owner.localId} is offline (last seen ${st.lastSeen || 'never'}).` });
     const audited = required !== 'project.read';
@@ -312,7 +384,13 @@ function registerRelay(app, { db, registry, vault, audit }) {
     // An op that starts an agent runs on an agent account: the member's own or one shared on the project (accounts-resolve.js).
     // The machine gets a reference — and, for an API key, the key itself, decrypted only now, on the authenticated machine
     // socket. The browser never sees it.
-    let ref = null, account = null, source = null, agent = null;
+    let ref = null, account = null, source = null, agent = null, budgetFrame = null;
+    // Approving a gate lets the next step's agent run: it answers to the project's budget too (cancelling does not).
+    if (opName === 'orchestrate.approve' && args.decision !== 'cancel') {
+      const verdict = await budgetVerdict(serverId, null);
+      if (verdict.refuse) return refuseOverBudget(req, reply, serverId, opName, verdict);
+      budgetFrame = verdict.frame;
+    }
     if (RUN_OPS.has(opName)) {
       const row = await db.findProject(serverId);
       agent = agentOf(row);
@@ -322,6 +400,10 @@ function registerRelay(app, { db, registry, vault, audit }) {
         return reply.code(picked.status).send({ error: picked.error });
       }
       account = picked.account; source = picked.source;
+      // Budgets come before anything is decrypted: a run over the project's (or this account's) budget does not start.
+      const verdict = await budgetVerdict(serverId, account);
+      if (verdict.refuse) return refuseOverBudget(req, reply, serverId, opName, verdict, { agent });
+      budgetFrame = verdict.frame;
       if (account) {
         ref = { id: account.id, kind: account.kind, agent: account.agent };
         if (account.kind === 'api_key') {
@@ -337,7 +419,7 @@ function registerRelay(app, { db, registry, vault, audit }) {
     const runNote = RUN_OPS.has(opName) ? { agent, account: account ? { id: account.id, kind: account.kind, source } : 'machine login' } : {};
 
     const reqId = crypto.randomUUID(); // unguessable: replies are matched on it (and on the machine)
-    const result = await sendOp(owner.machineId, { type: 'op', reqId, p: owner.localId, op: opName, args, actor: { userId: req.user.id }, ...(ref ? { account: ref } : {}) });
+    const result = await sendOp(owner.machineId, { type: 'op', reqId, p: owner.localId, op: opName, args, actor: { userId: req.user.id }, ...(ref ? { account: ref } : {}), ...(budgetFrame ? { budget: budgetFrame } : {}) });
     if (result.timedOut) { await note(504, runNote); return reply.code(504).send({ error: 'The machine did not respond in time.' }); }
     if (result.offline) { await note(503, runNote); return reply.code(503).send({ error: `${owner.localId} is offline.` }); }
     if (result.error) { await note(result.error.status || 500, runNote); return reply.code(result.error.status || 500).send({ error: result.error.message }); }
@@ -345,6 +427,17 @@ function registerRelay(app, { db, registry, vault, audit }) {
     await note(200, runNote);
     return result.result === undefined ? {} : result.result;
   });
+
+  // For project.read: the team's budgets on this project and what was spent (UTC day and month) — null when there is nothing to show.
+  async function serverBudgetView(serverId, userId) {
+    const b = await db.getBudgets(serverId);
+    const perms = await db.resolveProjectPermissions(userId, serverId);
+    const has = !!b.project || Object.keys(b.accounts).length > 0;
+    if (!has && !perms.has('project.manage_budgets')) return null;
+    const now = Date.now();
+    const day = await db.sumUsage(serverId, { day: dayOf(now) }), month = await db.sumUsage(serverId, { month: monthOf(now) });
+    return { limits: b.project, accounts: Object.keys(b.accounts).length, spent: { day, month }, canManage: perms.has('project.manage_budgets'), url: `/projects/${serverId}/budgets` };
+  }
 
   // Read-only access to a project's cached config, gated by the exact same check the `/api/*`
   // catch-all above applies to `project.read` (owner.published + checkAccess(..., 'project.read')) —

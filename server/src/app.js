@@ -89,6 +89,8 @@ async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, regis
   await registerConnections(app, { db, vault: theVault, audit, repos, registry: reg, baseUrl, insecureDev });
   const { registerAudit } = require('./routes/audit');
   await registerAudit(app, { db });
+  const { registerBudgets } = require('./routes/budgets');
+  await registerBudgets(app, { db, audit });
   app.decorate('connectorRegistry', reg);
   app.get('/', async (_req, reply) => reply.sendFile('hub.html'));
   // Stamps the served index.html's <html data-design="..."> with THIS project's own config.design
