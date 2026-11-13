@@ -3,7 +3,63 @@
 This repository is the **source of spectoflow**, an agent-agnostic spec-driven development (SDD)
 framework with a real-time local control plane. This file orients you to **build spectoflow itself**
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
-`docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D23), `docs/ROADMAP.md` (what's next).
+`docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D87), `docs/ROADMAP.md` (what's next).
+
+## What exists (v0.42.0 / server 0.7.0 — see DECISIONS D87)
+
+**Phase 7a, governance: machine-checked policy, enforced budgets, a per-run sandbox.** None of it is negotiable by mode: yolo asks the
+same questions. **Policy** (`lib/policy.js`): `.spectoflow/policy.md` keeps its prose and gains a fenced ```` ```policy ```` block of rules, `- <kind> key:value`:
+`gate` (approval before a step, every mode — a policy gate), `require` (the step cannot be skipped by its `when`, runs even when switched
+off in `workflow.md`; a `require` that picks no step refuses the run), `signoff` (the step finishes, then waits in `awaiting_approval` with
+`stage:'signoff'` until a person signs it off), `forbid path:<glob>,…`, `limit files:<n>`. `on:` selects steps (`cap`, `profile`, `skill`, `step`
+— `expr.STEP_FACTS`), `when:` selects tasks (the `expr` facts); `lib/flow/expr.js` gained a schema parameter. A rule that cannot be read is an
+error with its line, and `runner.startRun` / `flow.startRun` refuse (fail closed; `spectoflow policy [--json]` lints). The engine takes the rules
+as `plan(…, {policy})`, keeps them in `state.policy.rules` (a mid-run edit of the file cannot relax the run), and `begin`/`complete`/`approve`/
+`interrupt`/`resume` know the sign-off stage (the orchestrator asks again after a restart). `lib/run-guard.js` watches what ONE run writes —
+a walk fingerprints the files a `forbid` pattern matches (it sees gitignored `.env` files; exact-file patterns are stat'ed, not walked), `git status` +
+commits give the file count, and `config.json`'s governance keys (`budgets`, `sandbox*`, `remoteRuns`, `runners`) are compared — and the run fails
+with `run.policy` (`run-end.policy`; the step fails with `policy: …`); `isolation.js` re-checks the branch's own diff before merge / PR / push
+(`policyCheck`, 409) and the drawer's diff carries `policy`. `.spectoflow/policy.md` is a built-in forbidden path. `spectoflow deliver` asks a
+person for a gated target (a TTY prompt; no terminal = refused, `policy-approval`). The shipped template carries four default rules. Prose-only files
+behave as before.
+
+**Budgets** (`lib/budget.js`, `config.json → budgets {perRun, perDay, perTask, tokens:{…}}`, local only — `settings.save` ignores it from a remote caller
+and refuses invalid values with 400). `runner.startRun` works out the room (today's and the task's spend from `runtime.usage.byDay/byTask`, the
+server's `budget` from the op frame) and refuses with `budget-exceeded` when there is none; `agent-output` parsers gained `progress()` (Claude: usage
+of each API message, once per message id; Codex: per turn) fed to a meter that SIGTERMs the agent at the cap. Tokens are exact; Claude Code reports
+its cost only in the final `result`, so USD mid-run is an ESTIMATE from the unit price this project's earlier runs of the same model reported
+(`rateFor(byModel)`; the ratios output 5× / cache read 0.1× / cache write 1.25× or 2× were confirmed on real runs and predict a real run exactly);
+no earlier report = no live USD stop, said once. A stopped run is `stopped` + `stopReason`, its usage is `partial` with `costEstimated` (kept
+in `usage.estUsd`, never in `costUsd`, never in `byModel`); `engine.complete({budget})` makes the step `blocked` (`budget-exceeded: …`; `resume`
+retries). Agents that report nothing: said once (`runtime.budget.warned`). `runtime.budget.last`, `costs.summarize(rt, {budgets})` → the Costs tab
+budget card (bars, last stop, warnings, a form shown locally only) and `project.read.costs.budget`. Summaries and meeting notes check the day budget.
+
+**Sandbox** (`lib/sandbox.js`, `config.json → sandbox: auto|agent|docker|off`, `sandboxNetwork`, `sandboxAllowDomains`, `sandboxDocker`). `decide()` →
+want / kind / refuse; `permissions.resolveProfile` makes yolo need a usable sandbox (else `deliver`, reason `sandbox-unavailable`); a remote run in a
+yolo project with none is refused; an explicit `agent`/`docker` that cannot be honoured refuses every run. Claude Code: `--settings` JSON
+(`sandbox.enabled`, `failIfUnavailable`, no unsandboxed retries, `denyRead` of credential folders, a registry-only allow-list; Bash allow-list
+stays the authority below yolo). Codex: `--sandbox workspace-write` (yolo = contained, not `--dangerously-bypass…`). Docker: `docker run --rm` with the
+worktree at the same path, the repository read-only except the worktree's own git folder, named env vars only, host uid, `--cap-drop=ALL`, image
+`spectoflow-runner` (phase 6b) by default. Availability: Claude needs bwrap + socat + a user namespace (probe `unshare -Ur`; found with a real run
+— this machine has the first two and no namespace, and `failIfUnavailable` made every command refuse), Codex `codex sandbox -- true`, docker
+`info` + `image inspect`. The run record keeps `sandbox:{kind,reason,code?}`; a missing sandbox is said once in the chat.
+
+**Server 0.7.0.** Migration `0013`: permission `project.manage_budgets` (Owner, Admin, admin-like custom roles), `project_budgets` (per project and per
+shared account: per-run USD, per-day/month USD, per-day/month tokens) and `usage_ledger` (one row per finished run, unique `(project, run)`, by UTC day
+and month). The relay records `run-end` events and the run records of every snapshot (the copy sent to browsers loses `startedBy`/`account`), refuses
+`RUN_OPS` and a non-cancelling `orchestrate.approve` over budget with **402** before any key is decrypted (audit `run.refused`), and puts the room
+left on the op frame (`budget`). `routes/budgets.js`: `GET|PUT /api/projects/:id/budgets`, `DELETE …/:scope`, page `/projects/:id/budgets`
+(`budget.set|remove` audited — as text: the audit redactor masks any key containing "token"); `project.read` carries `serverBudget`.
+
+**Test hygiene.** `test/helpers/tmp.js` `tmpDir()` removes what a test file made when its process exits (80 files migrated; a copy for `server/`);
+`scripts/test.js` (what `npm test` runs, both packages) fails a run that leaves a new `stf-*` entry in the temp dir;
+`test/tmp-hygiene.test.js` guards the helper, the wrapper and any new test file that makes a temp folder another way.
+Verified with the real thing: a real `claude -p` (haiku) stopped mid-run by a $0.001 per-run budget after the first model message (estimated
+$0.0052 against the $0.0057 the earlier run really reported), the day ceiling refusing the next run; a real docker container (alpine) running a fake agent
+as the host user, seeing only the mounted folder; a real Claude run told by the policy note not to write `.env` complied; headless Chrome of the Costs and
+Info tabs. NOT verified: Claude's own sandbox working (this kernel forbids the user namespace — only its fail-closed behaviour), a full Codex run, a
+Docker image built from `runner/Dockerfile` used as the sandbox, MySQL/PostgreSQL for migration `0013`, a real team server fed by a real machine
+(tested with the relay driven by frames).
 
 ## What exists (v0.41.0 / server 0.6.0 — see DECISIONS D86)
 

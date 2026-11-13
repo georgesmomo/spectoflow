@@ -5,12 +5,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const registry = require('../lib/registry');
+const { tmpDir } = require('./helpers/tmp');
 
 function tmpBase() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'stf-registry-'));
+  return tmpDir('stf-registry-');
 }
 function tmpProject(name) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'stf-proj-' + name + '-'));
+  return tmpDir('stf-proj-' + name + '-');
 }
 
 test('readRegistry returns an empty project list when no file exists yet', () => {

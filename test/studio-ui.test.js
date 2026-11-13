@@ -120,5 +120,9 @@ test('Costs never invents a figure: not reported is a word, an agent without usa
   assert.match(body, /typeof v!=='number'[^;]*return t\('costs\.notReported'\)/);
   assert.match(body, /tot\.costRuns\?fmtCost\(tot\.costUsd\):t\('costs\.notReported'\)/);
   assert.match(body, /costs\.agentNoUsage/);
-  assert.ok(!/estimate|price list|pricing/i.test(body.replace(/never estimated/g, '')), 'no estimate anywhere in the tab');
+  // D87: a run stopped by a budget before it could report is shown with an ESTIMATE — but only as such: flagged (usage.estimated), marked with ≈
+  // and a tooltip, never mixed into the totals. Nowhere else does an estimate, or a price list, appear.
+  const rest = body.replace(/never estimated/g, '').replace(/r\.usage\.estimated/g, '').replace(/costs\.budget\.est\b/g, '');
+  assert.ok(!/estimat|price list|pricing/i.test(rest), 'no estimate anywhere in the tab except the flagged one');
+  assert.match(body, /r\.usage&&r\.usage\.estimated&&typeof r\.usage\.costUsd==='number'[^;]*'≈ '\+fmtCost/);
 });

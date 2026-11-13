@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 const run = (home, args) => new Promise((resolve) => {
@@ -15,7 +16,7 @@ const run = (home, args) => new Promise((resolve) => {
 });
 
 test('M7: dashboard login refuses a plain http:// URL unless it is this machine', async () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-seclogin-'));
+  const home = tmpDir('stf-seclogin-');
   for (const url of ['http://dashboard.example.com', 'http://192.168.1.10:3000', 'http://10.0.0.5', 'http://localhost.evil.example']) {
     const r = await run(home, ['dashboard', 'login', `--url=${url}`, '--token=spf_x']);
     assert.strictEqual(r.status, 1, url);

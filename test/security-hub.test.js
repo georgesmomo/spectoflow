@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { spawn } = require('node:child_process');
+const { tmpDir } = require('./helpers/tmp');
 
 const HUB = path.resolve(__dirname, '..', 'lib', 'dashboard', 'hub-server.js');
 
@@ -20,7 +21,7 @@ const get = (port, p, headers = {}) => new Promise((resolve) => {
 });
 
 test('M4: every hub response forbids framing (no clickjacking of a page that launches agents)', async () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-sechub-'));
+  const home = tmpDir('stf-sechub-');
   const port = 5500 + Math.floor(Math.random() * 100);
   const srv = await startHub(home, port);
   try {

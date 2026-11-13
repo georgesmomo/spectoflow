@@ -13,6 +13,7 @@ const { spawn, execFileSync } = require('node:child_process');
 const { createDb } = require('../src/db');
 const { buildApp } = require('../src/app');
 const workspace = require('../../lib/workspace');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..', '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
@@ -54,8 +55,8 @@ function startHub(home, port) {
 
 test('two accounts, a real invitation accepted as Viewer, real 200 read / real 403 write', { timeout: 60000 }, async () => {
   const { app, db, url, emailer, signupAndLogin } = await bootServer();
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-e2e-share-'));
-  const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-e2e-share-proj-'));
+  const home = tmpDir('stf-e2e-share-');
+  const projectDir = tmpDir('stf-e2e-share-proj-');
   execFileSync('node', [BIN, 'init', projectDir], { stdio: 'pipe' });
   const owner = await signupAndLogin('owner@example.com');
   // A machine token is created via the account, not the admin CLI — matching how a real user would

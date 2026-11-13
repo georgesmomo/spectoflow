@@ -12,9 +12,10 @@ const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
 const TEMPLATES = path.join(KIT, 'templates');
 const VERSION = require('../package.json').version;
+const { tmpDir } = require('./helpers/tmp');
 
 function runInit() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-init-'));
+  const dir = tmpDir('stf-init-');
   execFileSync('node', [BIN, 'init', dir, '--profile=full'], { stdio: 'pipe' });
   return dir;
 }

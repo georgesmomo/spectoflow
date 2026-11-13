@@ -9,8 +9,9 @@ const { spawnSync } = require('node:child_process');
 const CLI = path.resolve(__dirname, '..', 'cli.js');
 const { createDb } = require('../src/db');
 const { createVault, generateKey, parseKey } = require('../src/vault');
+const { tmpDir } = require('./helpers/tmp');
 
-const dbUrl = () => 'sqlite:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'stf-srv-vault-')), 'db.sqlite');
+const dbUrl = () => 'sqlite:' + path.join(tmpDir('stf-srv-vault-'), 'db.sqlite');
 const run = (url, args, env = {}) => {
   const r = spawnSync('node', [CLI, ...args], { encoding: 'utf8', env: { ...process.env, SPECTOFLOW_VAULT_KEY: '', SPECTOFLOW_VAULT_KEY_NEW: '', DATABASE_URL: url, ...env } });
   return { code: r.status, out: r.stdout, err: r.stderr };

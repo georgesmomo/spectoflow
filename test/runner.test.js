@@ -8,13 +8,14 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const store = require('../lib/store');
 const { startRun } = require('../lib/dashboard/runner');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
 const FIXTURE = path.join(KIT, 'test', 'fixtures', 'chat-agent.js').split(path.sep).join('/');
 
 function installWithStub() {
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-runner-'));
+  const proj = tmpDir('stf-runner-');
   execFileSync('node', [BIN, 'init', proj], { stdio: 'pipe' });
   const cfgPath = path.join(proj, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
@@ -87,7 +88,7 @@ test('resolveRunnerCommand prefers an explicit config.json → runners entry ove
 
 test('resolveRunnerCommand falls back to the registry default for a known, headless, installed agent with no configured runner', () => {
   const { resolveRunnerCommand } = require('../lib/dashboard/runner');
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-resolve-'));
+  const proj = tmpDir('stf-resolve-');
   fs.mkdirSync(path.join(proj, '.opencode')); // dir signal → "installed" without touching real PATH
   const cfg = { runners: {} };
   assert.strictEqual(resolveRunnerCommand(proj, cfg, 'opencode'), 'opencode run --quiet');
@@ -95,19 +96,19 @@ test('resolveRunnerCommand falls back to the registry default for a known, headl
 
 test('resolveRunnerCommand returns null for a known agent that is not actually installed', () => {
   const { resolveRunnerCommand } = require('../lib/dashboard/runner');
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-resolve-'));
+  const proj = tmpDir('stf-resolve-');
   const cfg = { runners: {} };
   // Isolated PATH: the machine running this suite may genuinely have opencode installed for real,
   // which would make this test flaky if it fell through to the real process.env.PATH.
-  const opts = { env: { PATH: fs.mkdtempSync(path.join(os.tmpdir(), 'stf-empty-')) }, platform: 'linux' };
+  const opts = { env: { PATH: tmpDir('stf-empty-') }, platform: 'linux' };
   assert.strictEqual(resolveRunnerCommand(proj, cfg, 'opencode', opts), null);
 });
 
 test('resolveRunnerCommand returns null for a non-headless agent (kimi) even if installed', () => {
   const { resolveRunnerCommand } = require('../lib/dashboard/runner');
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-resolve-'));
+  const proj = tmpDir('stf-resolve-');
   const cfg = { runners: {} };
-  const bindir = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-kimi-'));
+  const bindir = tmpDir('stf-kimi-');
   fs.writeFileSync(path.join(bindir, 'kimi'), '');
   const opts = { env: { PATH: bindir }, platform: 'linux' };
   assert.strictEqual(resolveRunnerCommand(proj, cfg, 'kimi', opts), null, 'kimi has no runner regardless of install status');
@@ -139,7 +140,7 @@ test('parseLearnLine reads category and msg; anything else is not a learn line',
 
 test('a `::spectoflow learn` line lands in "To confirm" (whatever brain.autoAdd says), never in the chat log, never as raw output', async () => {
   const prevHome = process.env.SPECTOFLOW_HOME;
-  process.env.SPECTOFLOW_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-runner-brain-'));
+  process.env.SPECTOFLOW_HOME = tmpDir('stf-runner-brain-');
   try {
     const proj = installWithStub();
     const cfgPath = path.join(proj, '.spectoflow', 'config.json');
@@ -162,7 +163,7 @@ test('a `::spectoflow learn` line lands in "To confirm" (whatever brain.autoAdd 
 
 test('a run started with learn:false (a remote caller) never writes into the second brain', async () => {
   const prevHome = process.env.SPECTOFLOW_HOME;
-  process.env.SPECTOFLOW_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-runner-brain-'));
+  process.env.SPECTOFLOW_HOME = tmpDir('stf-runner-brain-');
   try {
     const proj = installWithStub();
     const cfgPath = path.join(proj, '.spectoflow', 'config.json');

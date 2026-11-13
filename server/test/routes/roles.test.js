@@ -105,7 +105,7 @@ test('GET /api/permissions?scope=project and ?scope=platform return the fixed ca
   try {
     const alice = await signupAndLogin('permcat-alice@example.com');
     const project = await (await alice.fetch('/api/permissions?scope=project')).json();
-    assert.deepStrictEqual(project.permissions.map((p) => p.key), ['project.deliver', 'project.manage_accounts', 'project.manage_members', 'project.manage_settings', 'project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.view_audit', 'project.write']);
+    assert.deepStrictEqual(project.permissions.map((p) => p.key), ['project.deliver', 'project.manage_accounts', 'project.manage_budgets', 'project.manage_members', 'project.manage_settings', 'project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.view_audit', 'project.write']);
     const platform = await (await alice.fetch('/api/permissions?scope=platform')).json();
     assert.deepStrictEqual(platform.permissions.map((p) => p.key), ['platform.manage_integrations', 'platform.manage_roles', 'platform.manage_signup', 'platform.manage_users', 'platform.view_all_projects']);
     // labels are carried through too, not just keys

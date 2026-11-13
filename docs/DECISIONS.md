@@ -2777,3 +2777,128 @@
   existante, rien à pousser), GitLab (PKCE, rafraîchissement unique et rotatif, merge request), repli, déconnexion et suppression en
   cascade, runner, page (noms hostiles en texte, liens https seulement), fuite de secret (réponses, pages, journaux, audit, toutes les
   tables, rotation), `deliver.run` par permission, migration `0012`, état à usage unique.
+
+
+### D87 — phase 7a « gouvernance » : politiques vérifiées par la machine, budgets appliqués, bac à sable par exécution (0.42.0, serveur 0.7.0)
+
+- **Ce que dit la phase, et ce qui est fait.** Les trois garde-fous sont indépendants du mode d'autonomie (« mode ≠ politique », invariant du
+  cœur) : yolo pose les mêmes questions. Un correctif d'hygiène des tests passe en premier (voir plus bas). Reste pour 7b : OIDC, import Jira,
+  modules de déploiement de plateforme.
+- **Politique vérifiée par la machine (`lib/policy.js`).** `policy.md` garde sa prose pour l'agent et gagne un bloc ```` ```policy ```` que **le
+  moteur** applique. Une règle par ligne, `- <genre> clé:valeur …` (valeur entre guillemets si elle contient des espaces) : `gate` (approbation
+  avant l'étape, quel que soit le mode — c'est une porte de politique), `require` (l'étape ne peut pas être sautée par son `when`, et **tourne
+  même si `workflow.md` l'a éteinte** : une politique n'ajoute que des contrôles ; si aucune étape ne correspond, le run est **refusé**),
+  `signoff` (l'étape se termine, puis attend dans `awaiting_approval` avec `stage:'signoff'` qu'une personne valide son résultat ; refuser
+  annule le run), `forbid path:<glob>[,<glob>]` (un run d'agent n'écrit pas ces chemins), `limit files:<n>`. `on:` choisit des **étapes** (`cap`,
+  `profile`, `skill`, `step` : `expr.STEP_FACTS`), `when:` des **tâches** (les faits de `workflow.md`) — **le même langage de conditions** :
+  `lib/flow/expr.js` reçoit un paramètre de schéma, rien d'autre ne change. Les globs sont ceux de gitignore (sans `/` = à toute profondeur,
+  avec `/` = ancré, `**`, `/` final = tout le contenu), insensibles à la casse (un système de fichiers qui l'est ne doit pas être une
+  échappatoire).
+- **Une règle illisible refuse le run (échec fermé).** Une erreur avec son numéro de ligne ; `runner.startRun` et `flow.startRun` refusent tant
+  que ce n'est pas corrigé, comme pour un `workflow.md` cassé. Un fait inconnu ou une valeur inconnue dans un `when` est aussi une erreur : la
+  règle serait sinon silencieusement fausse. `spectoflow policy [--json]` vérifie le fichier avant d'en avoir besoin (code de sortie 1 si une
+  règle est illisible). Un `policy.md` **sans** bloc se comporte exactement comme avant.
+- **Les règles vivent dans l'état du run.** `plan(nodes, facts, {policy})` ; `state.policy.rules` est conservé, donc modifier le fichier en
+  cours de run ne relâche pas **ce** run (un replan réutilise les règles du run). `begin` explique la porte (`policy gate: <raison>`),
+  `interrupt`/`resume` laissent un sign-off en attente (rien ne tournait : l'étape n'est pas relancée), l'orchestrateur repose la question
+  après un redémarrage, `spectoflow flow approve` valide un sign-off.
+- **Ce qu'un run a écrit (`lib/run-guard.js`).** Indépendant de l'agent : on regarde le dossier où il a tourné, avant et après. Une **marche**
+  empreinte (SHA-1 jusqu'à 1 Mo, sinon taille + mtime) les seuls fichiers qu'un motif `forbid` désigne — elle voit donc les `.env` **ignorés
+  par git** (`git status` ne les montrerait jamais), un fichier supprimé, ou réécrit à l'identique ; un motif qui nomme un fichier exact est
+  simplement `stat`é (pas de marche : le cas du fichier de politique). `git status` + les commits faits pendant le run donnent le nombre de
+  fichiers (seulement si une règle `limit` s'applique). Les clés de gouvernance de `config.json` (`budgets`, `sandbox*`, `remoteRuns`,
+  `runners`) sont comparées avant/après : un agent ne relève pas ses propres plafonds. Un run fautif est `failed` (`run.policy`,
+  `run-end.policy`), l'étape échoue avec `policy: …`, le chat reçoit une ligne `⛔`. Pour un travail isolé, `isolation.js` **relit le diff réel
+  de la branche** avant `merge`, `pr` et `push` (409 ; le diff du tiroir porte `policy`) : le contrôle d'un run n'est jamais la seule ligne
+  de défense. Le fichier de politique est un chemin interdit **intégré** (pas dans un fichier) — et le tiroir « Fichiers » en ligne refuse les
+  écritures distantes dans `policy.md` (comme pour `config.json`). L'agent est **prévenu** (une phrase ajoutée à son prompt, seulement si le
+  projet a des règles à lui) : avec un vrai Claude, il a obéi.
+- **`spectoflow deliver`.** Une règle `gate` qui vise un environnement (ssh = `target=vps`) demande l'accord **d'une personne** : une question
+  sur le terminal ; sans terminal (le shell d'un agent, un tube, la CI) c'est refusé (`policy-approval`). Le bouton Deliver du tableau de bord
+  est une action humaine : il vaut accord. La politique livrée porte quatre règles par défaut (porte pour une livraison distante, `require` d'une
+  revue de sécurité si `touches=auth|payment|secrets`, `signoff` de la revue à `rigor=critical`, `forbid` pour CI et identifiants).
+- **Budgets locaux (`lib/budget.js`).** `config.json → budgets { perRun, perDay, perTask, tokens: { … } }`, **locaux** : `settings.save` les ignore
+  d'un appelant distant et refuse (400) une valeur invalide. Avant de lancer, le runner calcule la place restante (dépense du jour et de la
+  tâche depuis `runtime.usage.byDay/byTask`, plus les plafonds du serveur) : aucune place = le run ne démarre pas (`budget-exceeded`) ; sinon
+  elle devient le **plafond du run**. Pendant le run, les parseurs gagnent `progress()` (Claude : l'usage de chaque message d'API, compté
+  **une fois par identifiant** — un message est annoncé une fois par bloc ; Codex : par tour) et un compteur envoie SIGTERM à l'agent au
+  plafond. Un run arrêté est `stopped` + `stopReason`, même si l'agent quitte de lui-même (Claude sort avec 143 — vu en vrai) ; un run
+  d'orchestration devient **`blocked`** avec la raison `budget-exceeded: …` (reprendre après avoir relevé le plafond relance l'étape).
+- **Honnêteté des budgets.** *Jetons* : exacts, lus dans les événements de l'agent. *USD* : Claude Code ne déclare le coût qu'avec le `result`
+  final, donc en cours de run c'est une **estimation** — le prix unitaire que **les runs précédents du même modèle de ce projet ont
+  réellement déclaré** (`coût / (entrée + 5·sortie + 0,1·lecture de cache + 1,25 ou 2·écriture de cache)` ; les rapports entre types de
+  jetons sont les mêmes pour tous les modèles Claude, confirmés sur deux vrais runs : le coût du second est prédit **au dix-millionième**).
+  Aucune liste de prix à tenir à jour. Pas de run précédent = pas d'arrêt USD en direct (dit une fois ; contrôlé à la fin du run, sans bloquer
+  un run fini). Une estimation est **marquée** partout (`costEstimated`, `≈`), gardée à part (`estUsd`, jamais dans `costUsd`, jamais dans
+  `byModel`, qui sert à apprendre le prix), mais **comptée** par les budgets. Un agent qui ne déclare rien ne peut pas être mesuré : dit une fois
+  (`runtime.budget.warned`), jamais prétendu. Codex déclare des jetons à la fin d'un tour : plafond en jetons seulement. Le jour est un jour
+  UTC, comme dans l'onglet Coûts. Les résumés et les notes de réunion vérifient le plafond du jour.
+- **Onglet Coûts.** `costs.summarize(rt, {budgets})` → une carte « Budgets » : barres dépensé/plafond (aujourd'hui, les tâches les plus
+  chères, le dernier run), le dernier arrêt avec sa raison, les budgets qui ne peuvent pas être appliqués, et — **localement seulement** — le
+  formulaire pour les fixer (un membre distant ne peut pas lever le plafond qui le borne) ; en ligne, la carte « Budget d'équipe ». La
+  section « Politique et bac à sable » est dans l'onglet Infos. Six langues. Le test qui interdisait toute estimation dans l'onglet autorise
+  maintenant **la seule** estimation marquée.
+- **Bac à sable par exécution (`lib/sandbox.js`).** `config.json → sandbox` : `auto` (défaut) | `agent` | `docker` | `off`, plus
+  `sandboxNetwork` (`restricted` : les registres de paquets seulement ; `open`), `sandboxAllowDomains`, `sandboxDocker`. Locaux, comme les
+  budgets. `auto` isole les runs **distants** et **yolo** avec le bac à sable **propre à l'agent** : *Claude Code* par `--settings` (`sandbox.enabled`,
+  `failIfUnavailable`, `allowUnsandboxedCommands:false`, `denyRead` des dossiers d'identifiants, liste blanche réseau ; sous yolo les commandes Bash
+  sont auto-approuvées, en dessous la liste d'autorisations du profil reste l'autorité — flags relus dans la documentation officielle) ; *Codex* par
+  `--sandbox workspace-write` (yolo devient « sans question mais contenu » au lieu de `--dangerously-bypass-approvals-and-sandbox`).
+  `docker` : `docker run --rm` avec le worktree au même chemin, le dépôt en lecture seule sauf le dossier git du worktree (un agent ne dépose pas un
+  hook qui tournera plus tard sur l'hôte), des variables d'environnement **nommées** (jamais leur valeur sur la ligne de commande), l'uid de
+  l'hôte, `--cap-drop=ALL`, pas de socket Docker, l'image `spectoflow-runner` de la phase 6b par défaut.
+- **`sandbox-unavailable`.** Dit clairement, jamais un déclassement silencieux : yolo (local) retombe sur le profil `deliver` ; un run distant
+  dans un projet en yolo est **refusé** ; un run distant en mode normal tourne comme avant et le run le note ; un réglage explicite `agent` /
+  `docker` impossible refuse **chaque** run. Disponibilité : Claude = `bwrap` + `socat` **+ un espace de noms utilisateur** (sonde `unshare -Ur` :
+  trouvé avec un vrai run — cette machine a les deux premiers et pas le troisième, donc `failIfUnavailable` a fait refuser toutes les commandes),
+  Codex = `codex sandbox -- true`, docker = `info` + `image inspect`. Sous Docker Desktop seuls les chemins partagés avec sa VM se montent
+  (`/run/media` ne l'est pas : le contrôle réel a donc été fait sous `$HOME`).
+- **Serveur 0.7.0.** Migration `0013` : permission `project.manage_budgets` (Owner, Admin, rôles personnalisés « admin de fait »), `project_budgets`
+  (par projet et par compte partagé : par run, par jour/mois en USD, par jour/mois en jetons) et `usage_ledger` (une ligne par run terminé,
+  unique `(projet, run)`, jour et mois UTC en chaînes : même comportement sur tous les pilotes). Le relais **enregistre** l'événement `run-end`
+  et les enregistrements de run de chaque snapshot (une machine hors ligne rattrape son retard ; la copie envoyée aux navigateurs perd
+  `startedBy` et `account`) ; il **refuse** (402, avant de déchiffrer une clé, audit `run.refused`) les `RUN_OPS` et un `orchestrate.approve` qui
+  n'annule pas ; il met la **place restante** sur la trame d'opération (`budget`), que la machine transforme en plafond — l'agent est arrêté en
+  cours de run. `routes/budgets.js` : `GET|PUT /api/projects/:id/budgets`, `DELETE …/:scope`, page `/projects/:id/budgets` (échappée), audit
+  `budget.set|remove` **écrit en texte** : le masqueur d'audit remplace toute clé qui contient « token » (trouvé en testant : `perDayTokens`
+  devenait `[redacted]`). `project.read` porte `serverBudget`.
+- **Hygiène des tests.** La suite laissait des milliers de dossiers `stf-*` dans le dossier temporaire (un tmpfs plein d'inodes).
+  `test/helpers/tmp.js` : `tmpDir()` crée et **supprime à la sortie du processus** (un processus par fichier de test : un seul crochet suffit, même
+  après une erreur ou `process.exit`) ; 80 fichiers migrés, une copie pour `server/` ; `scripts/test.js` (ce que lance `npm test`, des deux côtés)
+  échoue si une exécution laisse un **nouveau** `stf-*` ; `test/tmp-hygiene.test.js` couvre l'aide, l'enveloppe et tout nouveau test qui crée un
+  dossier temporaire autrement. La suite complète laisse zéro `stf-*`.
+- **Écarté.** Une liste de prix de modèles (périmée le jour de son écriture) ; estimer sans le dire ; bloquer un run déjà fini parce que son coût
+  final dépasse le plafond ; des budgets modifiables en ligne par un membre qu'ils bornent ; ignorer une règle de politique illisible ; faire
+  confiance à `git status` pour les fichiers interdits (`.env` est presque toujours ignoré) ; laisser l'agent éditer `policy.md` ;
+  `--dangerously-skip-permissions` « parce qu'il y a un bac à sable » ; relâcher yolo sans bac à sable sans le dire ; monter la socket Docker ;
+  passer l'environnement entier de l'hôte au conteneur ; un budget par jour en heure locale (le reste de l'outil compte en UTC) ; refuser
+  l'approbation d'une porte **annulée** (annuler ne coûte rien).
+- **Vérifié pour de vrai.** Un vrai `claude -p` (haiku) passé par le vrai runner : le premier run, sans budget, apprend le prix (0,0057 $ déclaré) ;
+  le second, avec un plafond de 0,001 $ par run et un prompt à plusieurs étapes, est **arrêté après le premier message du modèle** (≈ 0,0052 $
+  estimé, `stopped`, `stopReason: budget-exceeded`, usage `partial` + `costEstimated`, `estUsd` à part, ligne dans le chat), et le troisième
+  (plafond du jour) est refusé au démarrage avec le total (rapporté + estimé). Un vrai conteneur Docker (alpine) a fait tourner un faux agent
+  par le vrai runner : il a vu le dossier du projet, pas `/run/media`, pas la variable d'environnement secrète de l'hôte, n'a pas pu écrire hors
+  du dossier, et le fichier qu'il a écrit appartient à l'uid de l'hôte ; aucun conteneur ne reste. Un vrai Claude, **prévenu** par la politique
+  de ne pas écrire `.env`, a obéi (n'a écrit que `hello.txt`). Le bac à sable de Claude, lancé pour de vrai avec les réglages générés, a
+  **échoué fermé** (« apply-seccomp : … espace de noms imbriqué ») — d'où la sonde. `codex sandbox -- echo hi` répond. Un vrai Chrome sans tête
+  a rendu les onglets Coûts (barres, dernier arrêt, avertissement, formulaire, badge « arrêtée par le budget », `≈`) et Infos (règles,
+  bac à sable). **Non vérifié** : le bac à sable de Claude **en train de contenir** (ce noyau interdit l'espace de noms — seul son comportement
+  fermé est vu) ; un tour Codex complet ; l'image construite depuis `runner/Dockerfile` utilisée comme bac à sable ; MySQL et PostgreSQL pour
+  la migration `0013` (SQLite seulement) ; un vrai serveur d'équipe alimenté par une vraie machine (le relais est testé avec des trames) ;
+  la dérive d'un prix Claude entre deux modèles différents dans un même run (le prix est appris **par modèle**, un sous-agent d'un autre modèle
+  sans historique n'est pas estimé).
+- **Limites connues.** Les runs conduits par un agent dans sa propre session (`spectoflow next/done`) ne passent pas par le runner : ni budget ni
+  garde de chemins ; la porte de politique y est affichée (« demandez à l'utilisateur ») mais c'est l'agent qui lance `flow approve` — seul le
+  tableau de bord applique la porte. Un humain qui modifie un fichier interdit pendant qu'un run tourne dans le même dossier est confondu avec
+  l'agent (les travaux isolés n'ont pas ce défaut). Deux runs simultanés voient la même place restante (dépassement d'au plus un run chacun).
+  Le plafond « par tâche » ne compte que les runs rattachés à la tâche (isolés, ou workflow lancé pour elle).
+- **Tests.** Racine 938/938 (861 avant), serveur 233/233 (219 avant) : politique (analyse, erreurs avec ligne, globs, `forNode`/`unmet`,
+  violations, `deliverGate`, moteur : porte en yolo, `require` d'une étape éteinte, sign-off, interruption/reprise, règles dans l'état),
+  politique en vrai (faux agent : chemin interdit, fichier existant non imputé, fichier de politique, `limit`, clés de gouvernance,
+  orchestrateur, porte en yolo, sign-off et reprise, travail isolé refusé au merge/PR, `branchViolations`, `deliver`), budgets (arithmétique,
+  prix appris des vraies fixtures, `room`, compteur, `progress` sur une vraie trace, usage partiel, onglet Coûts, `settings.save`, refus au
+  démarrage, arrêt en jetons et en USD, sans historique, agent muet, plafonds du serveur, orchestrateur bloqué puis repris), bac à sable
+  (réglages, disponibilité, décision, `--settings`, Codex, `prepare`, `docker run`, `repoMounts`, à travers le runner avec de faux `claude`,
+  `codex` et `docker`), interface (six langues, formulaire, `spectoflow policy`), hygiène (aide, enveloppe, garde statique) ; serveur :
+  migration `0013`, modèle et grand livre, ingestion (événement + snapshot, sans doublon, sans identité vers les navigateurs), refus 402
+  audité, jetons/mois, compte, trame d'opération, permissions, audit, `project.read`, page échappée.

@@ -35,7 +35,7 @@ select,button{padding:5px 10px;border-radius:6px;border:1px solid #2a2e3d;backgr
 <div class="bar"><label>Show <select id="filter">
   <option value="">everything</option><option value="op.">operations (writes and runs)</option><option value="run.">refused runs</option>
   <option value="account.">agent accounts</option><option value="member.">members and invitations</option><option value="project.">project settings</option>
-  <option value="repo.">repositories (connect, link, push, pull request)</option><option value="integration.">GitHub / GitLab setup</option><option value="runner.">runner</option>
+  <option value="budget.">budgets</option><option value="repo.">repositories (connect, link, push, pull request)</option><option value="integration.">GitHub / GitLab setup</option><option value="runner.">runner</option>
 </select></label></div>
 <p class="err" id="err"></p>
 <div id="entries"></div>

@@ -8,9 +8,10 @@ const { execFileSync } = require('node:child_process');
 require('./helpers/allow-runners'); // a throwaway SPECTOFLOW_HOME: viewer prefs go to the dashboard workspace
 const { ops, OpError } = require('../lib/dashboard/ops');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
-function project() { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ops-')); execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' }); return d; }
+function project() { const d = tmpDir('stf-ops-'); execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' }); return d; }
 function ctx() { const events = []; return { emit: (e) => events.push(e), events }; }
 
 test('project.read returns the full payload with projectName, version and the agent roster', async () => {

@@ -7,9 +7,10 @@ const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
 const { startFakeRelay } = require('./helpers/fake-relay');
 const workspace = require('../lib/workspace');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
-const home = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-remote-'));
+const home = () => tmpDir('stf-cli-remote-');
 const FREE_PORT = 45000 + Math.floor(Math.random() * 5000);
 // A real (non-blocking) child spawn, awaited — never spawnSync: several of these tests spawn the
 // CLI while a fake relay server listens in *this same process*; spawnSync would freeze this
@@ -73,7 +74,7 @@ test('logout removes remote.json and resets dashboard.url to the local default',
 
 test('publish/unpublish flip the flag in meta.json — by cwd, and by --id', async () => {
   const h = home(); const base = path.join(h, 'dashboard');
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-pub-'));
+  const d = tmpDir('stf-cli-pub-');
   execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
   const entry = workspace.registerProject(d, base);
   let r = await run(h, ['dashboard', 'publish'], { cwd: d });
@@ -83,7 +84,7 @@ test('publish/unpublish flip the flag in meta.json — by cwd, and by --id', asy
   assert.strictEqual(r.status, 0); assert.strictEqual(workspace.isPublished(entry.id, base), false);
   r = await run(h, ['dashboard', 'publish', '--id=zzzzzz']);
   assert.strictEqual(r.status, 1); assert.match(r.stdout, /no project registered/i);
-  const stranger = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-unreg-'));
+  const stranger = tmpDir('stf-cli-unreg-');
   r = await run(h, ['dashboard', 'publish'], { cwd: stranger });
   assert.strictEqual(r.status, 1); assert.match(r.stdout, /spectoflow dashboard/);
 });

@@ -9,6 +9,7 @@ const http = require('node:http');
 const { execFileSync, spawn } = require('node:child_process');
 const store = require('../lib/store');
 const registry = require('../lib/registry');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
@@ -16,7 +17,7 @@ const HUB = path.join(KIT, 'lib', 'dashboard', 'hub-server.js');
 const FIXTURE = path.join(KIT, 'test', 'fixtures', 'chat-agent.js').split(path.sep).join('/');
 
 function project() {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-srv-'));
+  const d = tmpDir('stf-srv-');
   execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   const cfgP = path.join(d, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgP, 'utf8'));
@@ -44,7 +45,7 @@ function post(port, p, obj) {
 let currentId = null;
 const withP = (p) => p + (p.includes('?') ? '&' : '?') + 'p=' + currentId;
 function startServer(root, port, extraEnv = {}) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-home-'));
+  const home = tmpDir('stf-home-');
   allowRunners(root, home);
   currentId = registry.addProject(root, path.join(home, 'dashboard')).id;
   return new Promise((resolve) => {

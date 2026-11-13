@@ -1,6 +1,6 @@
 {
   "name": "spectoflow",
-  "version": "0.41.0",
+  "version": "0.42.0",
   "description": "Agent-agnostic spec-driven development framework + real-time local control plane. Markdown artifacts, intent router, workflow-by-scope.",
   "keywords": [
     "spec-driven-development",
@@ -41,7 +41,7 @@
   "scripts": {
     "status": "node bin/spectoflow.js status",
     "postinstall": "node bin/postinstall.js",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node scripts/test.js"
   },
   "engines": {
     "node": ">=22"

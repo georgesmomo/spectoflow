@@ -7,6 +7,7 @@ const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
 const { startFakeRelay } = require('./helpers/fake-relay');
 const workspace = require('../lib/workspace');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
@@ -14,9 +15,9 @@ const HUB = path.join(KIT, 'lib', 'dashboard', 'hub-server.js');
 const J = { 'Content-Type': 'application/json' };
 
 function setup(relay, { remote = true } = {}) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-hubremote-'));
+  const home = tmpDir('stf-hubremote-');
   const base = path.join(home, 'dashboard');
-  const mk = (n) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), `stf-hr-${n}-`)); execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' }); return workspace.registerProject(d, base); };
+  const mk = (n) => { const d = tmpDir(`stf-hr-${n}-`); execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' }); return workspace.registerProject(d, base); };
   const a = mk('a'), b = mk('b');
   workspace.setPublished(a.id, true, base);
   if (remote) workspace.writeRemote({ url: relay.url, token: relay.token, machineName: 'hub-under-test', transport: 'ws' }, base);

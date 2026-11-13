@@ -9,6 +9,7 @@ const http = require('node:http');
 const { execFileSync, spawn } = require('node:child_process');
 const store = require('../lib/store');
 const registry = require('../lib/registry');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
@@ -17,7 +18,7 @@ const CHAT_FIXTURE = path.join(KIT, 'test', 'fixtures', 'chat-agent.js').split(p
 const SUMMARY_FIXTURE = path.join(KIT, 'test', 'fixtures', 'summary-agent.js').split(path.sep).join('/');
 
 function project() {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-agentsapi-'));
+  const d = tmpDir('stf-agentsapi-');
   execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   const cfgP = path.join(d, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgP, 'utf8'));
@@ -33,7 +34,7 @@ function project() {
 // directory (not the rest of the real PATH) is included for exactly that, and nothing else.
 const NODE_DIR = path.dirname(process.execPath);
 function isolatedPath(...names) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-bin-'));
+  const d = tmpDir('stf-bin-');
   const ext = process.platform === 'win32' ? '.CMD' : '';
   for (const name of names) fs.writeFileSync(path.join(d, name + ext), process.platform === 'win32' ? '@echo off\r\n' : '#!/bin/sh\n');
   return [d, NODE_DIR].join(path.delimiter);
@@ -53,7 +54,7 @@ function req(port, method, p, obj) {
 let currentId = null;
 const withP = (p) => p + (p.includes('?') ? '&' : '?') + 'p=' + currentId;
 function startServer(root, port, extraEnv = {}) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-home-'));
+  const home = tmpDir('stf-home-');
   allowRunners(root, home);
   currentId = registry.addProject(root, path.join(home, 'dashboard')).id;
   return new Promise((resolve) => {

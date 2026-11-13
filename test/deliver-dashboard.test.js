@@ -9,10 +9,11 @@ const path = require('node:path');
 const { ops, OpError } = require('../lib/dashboard/ops');
 const { findRoute } = require('../lib/dashboard/routes');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 const PUB = path.join(__dirname, '..', 'lib', 'dashboard', 'public');
 function project(environments, files = {}) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ddash-'));
+  const d = tmpDir('stf-ddash-');
   fs.mkdirSync(path.join(d, '.spectoflow'), { recursive: true });
   fs.writeFileSync(path.join(d, '.spectoflow', 'config.json'), JSON.stringify({ mode: 'semi', agent: 'claude', environments }));
   for (const [f, text] of Object.entries(files)) fs.writeFileSync(path.join(d, f), text);
@@ -52,7 +53,7 @@ test('deliver.run starts the delivery and returns at once; the result lands in r
   const d = project({ local: { type: 'compose', url: 'http://localhost:3000' } }, { 'docker-compose.yml': '' });
   const events = [];
   const prev = process.env.PATH;
-  process.env.PATH = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ddash-nopath-')); // nothing on it: docker cannot be found
+  process.env.PATH = tmpDir('stf-ddash-nopath-'); // nothing on it: docker cannot be found
   try {
     const r = await ops['deliver.run'](d, { env: 'local' }, local(events));
     assert.deepStrictEqual(r, { started: true, env: 'local' });

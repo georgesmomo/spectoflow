@@ -5,13 +5,14 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 
 // Every invocation gets its own SPECTOFLOW_HOME so these tests never touch the real developer
 // machine's ~/.spectoflow/projects.json (same isolation convention as SPECTOFLOW_ROOT elsewhere).
 function freshHome() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-registry-home-'));
+  return tmpDir('stf-cli-registry-home-');
 }
 function run(home, args) {
   return execFileSync('node', [BIN, ...args], {
@@ -28,7 +29,7 @@ test('projects list prints a friendly message when nothing is registered yet', (
 
 test('projects list shows a registered project\'s id, name and path', () => {
   const home = freshHome();
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-registry-proj-'));
+  const proj = tmpDir('stf-cli-registry-proj-');
   const registry = require('../lib/registry');
   const entry = registry.addProject(proj, path.join(home, 'dashboard'));
   const out = run(home, ['projects', 'list']);
@@ -39,7 +40,7 @@ test('projects list shows a registered project\'s id, name and path', () => {
 
 test('projects (no subcommand) behaves the same as projects list', () => {
   const home = freshHome();
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-registry-proj2-'));
+  const proj = tmpDir('stf-cli-registry-proj2-');
   const registry = require('../lib/registry');
   const entry = registry.addProject(proj, path.join(home, 'dashboard'));
   const out = run(home, ['projects']);
@@ -48,7 +49,7 @@ test('projects (no subcommand) behaves the same as projects list', () => {
 
 test('projects remove <id> removes a known entry', () => {
   const home = freshHome();
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-registry-proj3-'));
+  const proj = tmpDir('stf-cli-registry-proj3-');
   const registry = require('../lib/registry');
   const entry = registry.addProject(proj, path.join(home, 'dashboard'));
   const out = run(home, ['projects', 'remove', entry.id]);

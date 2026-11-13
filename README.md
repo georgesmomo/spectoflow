@@ -529,6 +529,25 @@ share them — and your other projects don't inherit them.
   only).
 - Created on the first fact; `spectoflow update` never touches it.
 
+## Govern what agents may do, spend and touch
+
+Three things bind an agent run, whatever the autonomy mode — **yolo included** (the mode decides how often you are asked; these are not
+negotiable):
+
+- **Policy** — next to the prose of `.spectoflow/policy.md`, a fenced ` ```policy ` block the engine itself enforces: `gate` (ask for
+  approval before a step — e.g. delivering to a server), `require` (a step that cannot be skipped, even switched off — e.g. a security
+  review when a task touches auth), `signoff` (a person signs a step's result off), `forbid path:…` (agents may not write `.github/workflows/**`,
+  `.env*`…), `limit files:n`. Same condition language as `workflow.md`. A rule that cannot be read refuses every run, with its line number:
+  `spectoflow policy` checks it ahead of time. The policy file itself is always off-limits to agents.
+- **Budgets** — `config.json → budgets` (`perRun`, `perDay`, `perTask` in USD, `tokens.*`) or the Costs tab. A run with no room left does not
+  start; an agent that crosses its cap is stopped, and a workflow run waits, *blocked*, with the reason `budget-exceeded`. Tokens are exact;
+  Claude Code reports its cost only when a run ends, so during a run the cost is an **estimate** from the cost per token your own earlier runs
+  reported (marked as an estimate, never mixed into the reported totals). An agent that reports nothing cannot be metered — it is said once.
+  On the team server, project admins set the team's own budgets (per project and per shared account).
+- **Sandbox** — runs started from the online dashboard, and yolo runs, run contained when they can: Claude Code's own sandbox, Codex's
+  `workspace-write`, or `docker run` with only the worktree mounted (`config.json → sandbox`: `auto`, `agent`, `docker`, `off`). When no sandbox
+  is available the answer is `sandbox-unavailable`: yolo falls back to the `deliver` profile, a remote run in a yolo project is refused.
+
 ## A workflow that fits the project
 
 The workflow (`.spectoflow/workflow.md`) isn't one-size-fits-all anymore.

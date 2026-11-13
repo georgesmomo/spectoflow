@@ -5,8 +5,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
+const { tmpDir } = require('./helpers/tmp');
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
-const home = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-dinit-'));
+const home = () => tmpDir('stf-cli-dinit-');
 const run = (h, args, opts = {}) => execFileSync('node', [BIN, ...args], { encoding: 'utf8', env: { ...process.env, SPECTOFLOW_HOME: h }, ...opts });
 
 test('dashboard init creates the default workspace and reports where it is', () => {

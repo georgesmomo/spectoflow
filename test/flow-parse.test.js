@@ -9,6 +9,7 @@ const path = require('node:path');
 const { parseWorkflow, annotation, slug, layout, formatIssue } = require('../lib/flow/parse');
 const engine = require('../lib/flow/engine');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 const parse = (...lines) => parseWorkflow(lines.join('\n'));
 const byId = (r, id) => r.nodes.find((n) => n.id === id);
@@ -158,7 +159,7 @@ test('CRLF files and non-step lines are tolerated', () => {
 });
 
 test('store.readWorkflow / readWorkflowGraph: same steps, plus the graph; a broken file still lists its steps', () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-flowparse-'));
+  const d = tmpDir('stf-flowparse-');
   fs.mkdirSync(path.join(d, '.spectoflow'));
   fs.writeFileSync(path.join(d, '.spectoflow', 'workflow.md'), '- [x] A {cap:x needs:Nope}\n- [x] B {cap:y when:size>=standard}\n');
   const steps = store.readWorkflow(d);

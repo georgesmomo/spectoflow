@@ -8,11 +8,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 
 function project() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'stf-dirs-'));
+  return tmpDir('stf-dirs-');
 }
 
 test('resolvePlansDir defaults to "plans" when nothing exists on disk', () => {

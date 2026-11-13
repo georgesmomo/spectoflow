@@ -10,11 +10,12 @@ const { execFileSync, spawn } = require('node:child_process');
 const { ops, OpError } = require('../lib/dashboard/ops');
 const runner = require('../lib/dashboard/runner');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 const fx = (n) => path.join(__dirname, 'fixtures', n).split(path.sep).join('/');
 function project(cfgPatch = {}) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-secruns-'));
+  const d = tmpDir('stf-secruns-');
   execFileSync(process.execPath, [BIN, 'init', d, '--agent=claude'], { stdio: 'pipe', env: process.env });
   const cp = path.join(d, '.spectoflow', 'config.json');
   fs.writeFileSync(cp, JSON.stringify({ ...JSON.parse(fs.readFileSync(cp, 'utf8')), ...cfgPatch }, null, 2) + '\n');
@@ -85,7 +86,7 @@ test('C2: the chat label of a run is plain text', () => {
 });
 
 test('M2: what an agent learns during a remote run is never auto-confirmed', () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-secruns-home-'));
+  const home = tmpDir('stf-secruns-home-');
   const file = path.join(home, 'memory.md');
   const { createMemoryStore } = require('../lib/memory-store');
   const mem = createMemoryStore({ name: 'm', title: 'M', categories: ['facts'], headings: { facts: 'Facts' }, fallback: 'facts', idPrefix: 'x', defaultFile: () => file, autoAdd: () => true });

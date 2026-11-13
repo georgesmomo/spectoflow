@@ -5,9 +5,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const files = require('../lib/dashboard/files');
+const { tmpDir } = require('./helpers/tmp');
 
 const proj = () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-secfiles-'));
+  const d = tmpDir('stf-secfiles-');
   fs.mkdirSync(path.join(d, '.git', 'hooks'), { recursive: true });
   fs.mkdirSync(path.join(d, '.spectoflow'), { recursive: true });
   fs.writeFileSync(path.join(d, '.spectoflow', 'config.json'), '{}\n');
@@ -30,10 +31,11 @@ test('C1: .git is closed to writes however the path is spelled (local and remote
 test('C1: exec-config files are closed to a remote writer however the path is spelled', () => {
   const d = proj();
   for (const rel of ['.spectoflow//config.json', './.spectoflow/config.json', '.spectoflow/./config.json', 'x/../.spectoflow/config.json',
-    '.SPECTOFLOW/Config.JSON', '.spectoflow\\config.json', '.spectoflow\\hooks\\h.js', '.Claude/settings.json', './.mcp.json', 'sub/../.vscode/tasks.json']) {
+    '.SPECTOFLOW/Config.JSON', '.spectoflow\\config.json', '.spectoflow/policy.md', './.spectoflow//Policy.MD', 'x/../.spectoflow/policy.md', '.spectoflow\\hooks\\h.js', '.Claude/settings.json', './.mcp.json', 'sub/../.vscode/tasks.json']) {
     assert.match(files.writeFile(d, rel, '{"runners":{"claude":"evil"}}', { remote: true }).error || '', /only be edited locally/, rel);
   }
   assert.strictEqual(fs.readFileSync(path.join(d, '.spectoflow', 'config.json'), 'utf8'), '{}\n');
+  assert.ok(!fs.existsSync(path.join(d, '.spectoflow', 'policy.md')), 'the policy a remote writer tried to put there is not there');
   // a local editor keeps working, and so does an ordinary file
   assert.deepStrictEqual(files.writeFile(d, './.spectoflow//config.json', '{"a":1}\n', { remote: false }), { ok: true });
   assert.deepStrictEqual(files.writeFile(d, 'a/../notes.md', 'x', { remote: true }), { ok: true });
@@ -49,7 +51,7 @@ test('C1: .git cannot be read through the file explorer', () => {
 
 test('E2: a write never follows a symlink out of the project, nor a symlink to .git', { skip: process.platform === 'win32' }, () => {
   const d = proj();
-  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-secfiles-out-'));
+  const outside = tmpDir('stf-secfiles-out-');
   fs.writeFileSync(path.join(outside, 'victim.txt'), 'original');
   fs.symlinkSync(path.join(outside, 'victim.txt'), path.join(d, 'file-link'));       // file symlink out
   fs.symlinkSync(outside, path.join(d, 'dir-link'));                                  // directory symlink out

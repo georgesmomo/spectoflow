@@ -4,9 +4,10 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { tmpDir } = require('./helpers/tmp');
 
 function withHome(fn) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-gc-'));
+  const home = tmpDir('stf-gc-');
   const prev = process.env.SPECTOFLOW_HOME; process.env.SPECTOFLOW_HOME = home;
   delete require.cache[require.resolve('../lib/global-config')];
   try { return fn(require('../lib/global-config'), home); }

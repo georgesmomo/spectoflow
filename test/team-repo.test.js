@@ -11,11 +11,12 @@ const { execFileSync } = require('node:child_process');
 const teamRepo = require('../lib/team-repo');
 const worktree = require('../lib/worktree');
 const repoAuth = require('../lib/repo-auth');
+const { tmpDir } = require('./helpers/tmp');
 
 const SECRET = 'ghs_FAKEinstallTokenFAKEinstallToken0123456789';
 const ID = { GIT_AUTHOR_NAME: 'seed', GIT_AUTHOR_EMAIL: 'seed@example.com', GIT_COMMITTER_NAME: 'seed', GIT_COMMITTER_EMAIL: 'seed@example.com' };
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, ...ID } }).trim();
-const tmp = (n) => fs.mkdtempSync(path.join(os.tmpdir(), `stf-teamrepo-${n}-`));
+const tmp = (n) => tmpDir(`stf-teamrepo-${n}-`);
 
 function makeOrigin() {
   const base = tmp('origin');

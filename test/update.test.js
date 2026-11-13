@@ -7,13 +7,14 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const manifest = require('../lib/manifest');
 const { runUpdate } = require('../lib/update');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
 const TEMPLATES = path.join(KIT, 'templates');
 
 function tmp(prefix) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  return tmpDir(prefix);
 }
 function copyDir(src, dst) {
   fs.mkdirSync(dst, { recursive: true });

@@ -471,6 +471,11 @@ function flowCli() {
   require('../lib/flow/cli').main(argv, { c }).then((code) => { process.exitCode = code; });
 }
 
+// ---- policy: what the engine reads from .spectoflow/policy.md (D87) ----
+function policyCli() {
+  process.exitCode = require('../lib/policy-cli').main(argv.slice(1), { c });
+}
+
 // ---- deliver / env: local delivery — Docker on this machine or a VPS over ssh (D83) ----
 function deliverCli() {
   require('../lib/deliver-cli').main(argv, { c }).then((code) => { process.exitCode = code; });
@@ -788,6 +793,9 @@ ${c.bold('Deliver')} ${c.dim('— from "the code is written" to "it runs, is hea
   ${c.g('deliver')} ${c.dim('[--env=<name>] [--json]')}  build, bring up (Docker), health-check, smoke-test — locally or on a VPS over ssh
   ${c.g('env')} ${c.dim('[list | add <name> … | remove <name>]')}  the environments a project is delivered to
 
+${c.bold('Govern')} ${c.dim('— what agents may do, spend and touch')}
+  ${c.g('policy')} ${c.dim('[--json]')}  the rules the engine enforces from policy.md (gates, required steps, sign-offs, forbidden paths) — and the line of any it cannot read
+
 ${c.bold('Options')}
   ${c.g('-v')}, ${c.g('--version')}                print the version
   ${c.g('-h')}, ${c.g('--help')}                   show this help
@@ -895,6 +903,12 @@ const HELP = {
   Each failure has a code: ${c.dim('docker-missing docker-daemon compose-missing no-compose-file build-failed up-failed health-failed smoke-failed ssh-failed sync-failed no-environment bad-config')}.
   The result is kept for the dashboard (${c.dim('Info → Delivery')}); ${c.g('--json')} prints it for scripts. Exit code 0 only when delivered.
   ${c.dim('Environments:')} ${c.g('spectoflow env')}. A project with a compose file and nothing configured has an implicit ${c.dim('local')}.`,
+  policy: `${c.bold('spectoflow policy')} ${c.dim('[--json]')}\n
+  What the engine reads from ${c.dim('.spectoflow/policy.md')}: the fenced ${c.dim('```policy')} block next to the prose. Its rules are enforced in
+  every mode, ${c.bold('yolo included')}: ${c.g('gate')} (approval before a step), ${c.g('require')} (a step that cannot be skipped), ${c.g('signoff')} (a person signs
+  a step off), ${c.g('forbid path:<glob>')} (agents may not write these) and ${c.g('limit files:<n>')}. A rule that cannot be read refuses every agent run
+  until fixed — this command shows the line. Exit code 1 when one cannot be read. The policy file itself is always forbidden for agent writes.
+  ${c.dim('Budgets and the sandbox are in .spectoflow/config.json (budgets, sandbox) and the Costs / Info tabs.')}`,
   env: `${c.bold('spectoflow env')} ${c.dim('[list] | add <name> [options] | remove <name>')}\n
   The places a project is delivered to, kept in ${c.dim('.spectoflow/config.json → environments')} (no secret goes there).
     ${c.g('env')}                       list them, and the last delivery
@@ -925,6 +939,7 @@ const fns = {
   brain: brainCmd,
   runners: runnersCmd,
   deliver: deliverCli, env: deliverCli,
+  policy: policyCli,
   agents: () => { console.log(wordmark()); printAgents(false); },
   skills: () => { console.log(wordmark()); printSkills(false); },
   workflow: workflowCmd,

@@ -1,4 +1,5 @@
 'use strict';
+const { tmpDir } = require('./helpers/tmp');
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -6,14 +7,14 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-process.env.SPECTOFLOW_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-card-home-'));
+process.env.SPECTOFLOW_HOME = tmpDir('stf-card-home-');
 const card = require('../lib/project-card');
 const pm = require('../lib/project-memory');
 const { ops } = require('../lib/dashboard/ops');
 const globalConfig = require('../lib/global-config');
 
 const BIN = path.join(__dirname, '..', 'bin', 'spectoflow.js');
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stf-card-'));
+const tmp = () => tmpDir('stf-card-');
 const put = (root, rel, text) => { const fp = path.join(root, rel); fs.mkdirSync(path.dirname(fp), { recursive: true }); fs.writeFileSync(fp, text); };
 const find = (d, key) => (d.facts.find((f) => f.key === key) || {}).text;
 
@@ -204,7 +205,7 @@ test('memory.read surfaces the card, and its staleness', async () => {
 });
 
 test('init writes the card; an empty folder gets the minimal one', () => {
-  const env = { ...process.env, SPECTOFLOW_HOME: fs.mkdtempSync(path.join(os.tmpdir(), 'stf-card-h-')) };
+  const env = { ...process.env, SPECTOFLOW_HOME: tmpDir('stf-card-h-') };
   const empty = tmp();
   execFileSync('node', [BIN, 'init', empty, '--agent=claude'], { env, stdio: 'pipe' });
   assert.match(fs.readFileSync(pm.fileFor(empty), 'utf8'), /## Project\n<!-- spectoflow:card[^\n]*\n- New project, no code yet/);
@@ -214,7 +215,7 @@ test('init writes the card; an empty folder gets the minimal one', () => {
 });
 
 test('spectoflow context: --json, --refresh, and a stale warning', () => {
-  const env = { ...process.env, SPECTOFLOW_HOME: fs.mkdtempSync(path.join(os.tmpdir(), 'stf-card-h-')) };
+  const env = { ...process.env, SPECTOFLOW_HOME: tmpDir('stf-card-h-') };
   const r = nodeProject();
   execFileSync('node', [BIN, 'init', r, '--agent=claude'], { env, stdio: 'pipe' });
   const run = (...a) => execFileSync('node', [BIN, 'context', ...a], { cwd: r, env, encoding: 'utf8' });

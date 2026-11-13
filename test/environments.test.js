@@ -6,9 +6,10 @@ const os = require('node:os');
 const path = require('node:path');
 const environments = require('../lib/environments');
 const flow = require('../lib/flow');
+const { tmpDir } = require('./helpers/tmp');
 
 function project(config = {}, files = {}) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-env-'));
+  const d = tmpDir('stf-env-');
   fs.mkdirSync(path.join(d, '.spectoflow'), { recursive: true });
   fs.writeFileSync(path.join(d, '.spectoflow', 'config.json'), JSON.stringify({ mode: 'semi', agent: 'claude', ...config }, null, 2));
   for (const [f, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), text); }

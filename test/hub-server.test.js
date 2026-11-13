@@ -7,16 +7,17 @@ const path = require('node:path');
 const http = require('node:http');
 const { execFileSync, spawn } = require('node:child_process');
 const registry = require('../lib/registry');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
 const HUB = path.join(KIT, 'lib', 'dashboard', 'hub-server.js');
 
 function freshHome() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'stf-hub-home-'));
+  return tmpDir('stf-hub-home-');
 }
 function project(home, namePrefix) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), `stf-hub-${namePrefix}-`));
+  const d = tmpDir(`stf-hub-${namePrefix}-`);
   execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
   return registry.addProject(d, path.join(home, 'dashboard'));
 }
@@ -200,7 +201,7 @@ test('GET /api/hub/browse with no path returns starting points (at least one)', 
 
 test('GET /api/hub/browse?path=<real dir> lists its subfolders', async () => {
   const home = freshHome();
-  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-hubapi-browse-'));
+  const parent = tmpDir('stf-hubapi-browse-');
   fs.mkdirSync(path.join(parent, 'my-project'));
   const port = 6400 + Math.floor(Math.random() * 100);
   const srv = await startHub(home, port);
@@ -213,7 +214,7 @@ test('GET /api/hub/browse?path=<real dir> lists its subfolders', async () => {
 
 test('POST /api/hub/projects registers an already-inited folder without re-initing it', async () => {
   const home = freshHome();
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-hubapi-add-'));
+  const d = tmpDir('stf-hubapi-add-');
   execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
   const port = 6500 + Math.floor(Math.random() * 100);
   const srv = await startHub(home, port);
@@ -228,7 +229,7 @@ test('POST /api/hub/projects registers an already-inited folder without re-initi
 
 test('POST /api/hub/projects auto-inits a plain folder that is not a spectoflow project yet', async () => {
   const home = freshHome();
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-hubapi-autoinit-'));
+  const d = tmpDir('stf-hubapi-autoinit-');
   const port = 6600 + Math.floor(Math.random() * 100);
   const srv = await startHub(home, port);
   try {
@@ -388,7 +389,7 @@ test('an unknown project id still 404s on the page route (no design leaks for a 
 
 test('a pre-0.24 ~/.spectoflow/projects.json is moved into the workspace on first start, projects intact', async () => {
   const home = freshHome();
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-hub-legacy-'));
+  const d = tmpDir('stf-hub-legacy-');
   execFileSync('node', [BIN, 'init', d], { stdio: 'pipe' });
   const entry = registry.addProject(d, home); // legacy location: directly under home
   const port = 7400 + Math.floor(Math.random() * 100);

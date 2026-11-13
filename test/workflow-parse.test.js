@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 // The shape every caller has relied on since the workflow existed (the graph annotations come on top, see
 // test/flow-parse.test.js): a workflow written before the graph reads exactly like this.
@@ -12,7 +13,7 @@ const LEGACY = ['name', 'enabled', 'optional', 'cap', 'skill', 'policy'];
 const legacy = (step) => Object.fromEntries(LEGACY.map((k) => [k, step[k]]));
 
 function wf(lines) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-wf-'));
+  const d = tmpDir('stf-wf-');
   fs.mkdirSync(path.join(d, '.spectoflow'));
   fs.writeFileSync(path.join(d, '.spectoflow', 'workflow.md'), lines.join('\n'));
   return d;

@@ -20,6 +20,7 @@ const { createGroupsModel } = require('./models/groups');
 const { createAccountsModel } = require('./models/accounts');
 const { createAuditModel } = require('./models/audit');
 const { createReposModel } = require('./models/repos');
+const { createBudgetsModel } = require('./models/budgets');
 
 function randomId(bytes) { return crypto.randomBytes(bytes).toString('base64url'); }
 function hash(token) { return crypto.createHash('sha256').update(token).digest('hex'); }
@@ -108,6 +109,7 @@ async function createDb(databaseUrl) {
   const accountsModel = createAccountsModel(knex);
   const auditModel = createAuditModel(knex);
   const reposModel = createReposModel(knex);
+  const budgetsModel = createBudgetsModel(knex);
 
   return {
     knex, events, migrate, createMachine, machineByToken, touchMachine, listMachines, revokeMachine,
@@ -123,6 +125,7 @@ async function createDb(databaseUrl) {
     ...accountsModel,
     ...auditModel,
     ...reposModel,
+    ...budgetsModel,
     destroy: () => knex.destroy(),
   };
 }

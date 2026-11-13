@@ -9,13 +9,14 @@ const { execFileSync } = require('node:child_process');
 const store = require('../lib/store');
 const files = require('../lib/dashboard/files');
 const { runMeetingGenerate, formatTasks, todayLocal, meetingPath, buildPrompt } = require('../lib/dashboard/meeting');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
 const SUMMARY_FIXTURE = path.join(KIT, 'test', 'fixtures', 'summary-agent.js').split(path.sep).join('/');
 
 function installWithStub() {
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-meeting-'));
+  const proj = tmpDir('stf-meeting-');
   execFileSync('node', [BIN, 'init', proj], { stdio: 'pipe' });
   const cfgPath = path.join(proj, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));

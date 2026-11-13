@@ -4,9 +4,10 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { tmpDir } = require('./helpers/tmp');
 
 function withHome(fn) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ws-'));
+  const home = tmpDir('stf-ws-');
   const prev = process.env.SPECTOFLOW_HOME; process.env.SPECTOFLOW_HOME = home;
   for (const m of ['../lib/global-config', '../lib/registry', '../lib/workspace']) delete require.cache[require.resolve(m)];
   try { return fn(require('../lib/workspace'), require('../lib/registry'), require('../lib/global-config'), home); }
@@ -31,7 +32,7 @@ test('init() is idempotent and only updates fields explicitly passed', () => wit
 
 test('init({path}) moves the workspace and carries the registry over when the new one is empty', () => withHome((ws, registry, gc, home) => {
   ws.init({});
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ws-proj-'));
+  const proj = tmpDir('stf-ws-proj-');
   ws.registerProject(proj);
   const elsewhere = path.join(home, 'elsewhere');
   const r = ws.init({ path: elsewhere });
@@ -43,7 +44,7 @@ test('init({path}) moves the workspace and carries the registry over when the ne
 
 test('registerProject() writes projects/<id>/meta.json and stamps kind:spectoflow on the entry', () => withHome((ws) => {
   ws.init({});
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ws-proj2-'));
+  const proj = tmpDir('stf-ws-proj2-');
   const e = ws.registerProject(proj);
   assert.strictEqual(e.kind, 'spectoflow');
   const meta = JSON.parse(fs.readFileSync(path.join(ws.projectDir(e.id), 'meta.json'), 'utf8'));
@@ -90,8 +91,8 @@ test('remote.json: write (0600), read, clear', () => withHome((ws, _r, _gc, home
 
 test('published flag lives in projects/<id>/meta.json and listPublished() filters the registry', () => withHome((ws, _r, _gc, home) => {
   const base = path.join(home, 'dashboard');
-  const a = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ws-a-'));
-  const b = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ws-b-'));
+  const a = tmpDir('stf-ws-a-');
+  const b = tmpDir('stf-ws-b-');
   const ea = ws.registerProject(a, base); ws.registerProject(b, base);
   assert.strictEqual(ws.isPublished(ea.id, base), false);
   assert.deepStrictEqual(ws.listPublished(base), []);

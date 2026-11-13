@@ -7,9 +7,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 function crlfProject() {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-crlf-'));
+  const d = tmpDir('stf-crlf-');
   const sf = path.join(d, '.spectoflow');
   fs.mkdirSync(path.join(sf, 'agents'), { recursive: true });
   const agent = ['---', 'name: business-analyst', 'title: Business Analyst',

@@ -5,9 +5,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const detect = require('../lib/detect');
+const { tmpDir } = require('./helpers/tmp');
 
 function tmp() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'stf-detect-'));
+  return tmpDir('stf-detect-');
 }
 function bindir(...bins) {
   const d = tmp();

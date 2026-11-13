@@ -1,13 +1,13 @@
 {
   "name": "spectoflow-server",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Hosted relay for spectoflow's online dashboard (sub-project C1) — not published, deployed alongside a checkout of the spectoflow repo.",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
     "migrate": "node cli.js migrate",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node ../scripts/test.js"
   },
   "engines": {
     "node": ">=22"

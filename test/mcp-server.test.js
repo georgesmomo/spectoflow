@@ -5,12 +5,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.join(__dirname, '..', 'bin', 'spectoflow.js');
 
 // Starts a real `spectoflow mcp` against its own SPECTOFLOW_HOME; send() resolves with the response
 // carrying that id. Every stdout line must be valid JSON-RPC — nothing else may leak onto stdout.
-function startServer(home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-mcp-'))) {
+function startServer(home = tmpDir('stf-mcp-')) {
   const child = spawn(process.execPath, [BIN, 'mcp'], { env: { ...process.env, SPECTOFLOW_HOME: home, NO_COLOR: '1' } });
   const waiting = new Map(), lines = [];
   let buf = '';
@@ -32,7 +33,7 @@ function startServer(home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-mcp-'))) 
 }
 
 test('initialize negotiates the version and ships the known brain in instructions', async () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-mcp-'));
+  const home = tmpDir('stf-mcp-');
   fs.writeFileSync(path.join(home, 'brain.md'), '# Second brain\n\n## Profile\n- Scrum master\n');
   const s = startServer(home);
   try {
@@ -76,7 +77,7 @@ test('brain_learn writes ~/.spectoflow/brain.md, brain_read returns it, a duplic
 });
 
 test('with brain.autoAdd false, a learned fact waits for confirmation', async () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-mcp-'));
+  const home = tmpDir('stf-mcp-');
   fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ brain: { autoAdd: false } }));
   const s = startServer(home);
   try {

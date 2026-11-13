@@ -1,4 +1,5 @@
 'use strict';
+const { tmpDir } = require('./helpers/tmp');
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -6,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-process.env.SPECTOFLOW_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-pmem-home-'));
+process.env.SPECTOFLOW_HOME = tmpDir('stf-pmem-home-');
 const brain = require('../lib/brain');
 const pm = require('../lib/project-memory');
 const { ops, OpError } = require('../lib/dashboard/ops');
@@ -17,7 +18,7 @@ const BIN = path.join(__dirname, '..', 'bin', 'spectoflow.js');
 const local = () => { const events = []; return { emit: (e) => events.push(e), events }; };
 const remote = () => ({ emit: () => {}, remote: true });
 function project() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-pmem-'));
+  const root = tmpDir('stf-pmem-');
   fs.mkdirSync(path.join(root, '.spectoflow'), { recursive: true });
   fs.writeFileSync(path.join(root, '.spectoflow', 'config.json'), '{"mode":"semi"}\n');
   return root;
@@ -144,7 +145,7 @@ test('memory routes map to their ops; the relay lists memory.* but never memory.
 });
 
 test('spectoflow init ships no memory.md of its own (only the project card), and update never touches one', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-pmem-upd-'));
+  const root = tmpDir('stf-pmem-upd-');
   execFileSync(process.execPath, [BIN, 'init', root], { stdio: 'pipe', env: process.env });
   const f = pm.fileFor(root);
   assert.ok(!fs.existsSync(path.join(__dirname, '..', 'templates', 'memory.md')), 'the kit ships none');

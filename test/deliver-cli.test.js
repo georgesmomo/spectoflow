@@ -6,12 +6,13 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const cli = require('../lib/deliver-cli');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 const plain = { g: String, y: String, dim: String, bold: String, cy: String, amber: String };
 
 function project(config = {}, files = {}) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-dcli-'));
+  const d = tmpDir('stf-dcli-');
   fs.mkdirSync(path.join(d, '.spectoflow'), { recursive: true });
   fs.writeFileSync(path.join(d, '.spectoflow', 'config.json'), JSON.stringify({ mode: 'semi', agent: 'claude', ...config }, null, 2));
   for (const [f, text] of Object.entries(files)) fs.writeFileSync(path.join(d, f), text);

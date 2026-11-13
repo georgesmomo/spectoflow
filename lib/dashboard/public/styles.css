@@ -1417,6 +1417,30 @@ body.is-offline .btn.primary, body.is-offline .wf-step2, body.is-offline .wf-min
 .costs-empty { padding:22px 16px; border:1px dashed var(--line); border-radius:var(--radius); text-align:center; max-width:70ch; }
 @media (max-width:620px){ .costs-table th, .costs-table td { padding-right:7px; } .costs-runs th:nth-child(3), .costs-runs td:nth-child(3) { display:none; } }
 
+/* Budgets (D87). Flat fills only — the design test forbids colour-blend gradients. */
+.budget-card { display:flex; flex-direction:column; gap:10px; }
+.budget-row { display:flex; flex-direction:column; gap:4px; }
+.budget-head { display:flex; justify-content:space-between; gap:10px; font-size:12.5px; }
+.budget-label { color:var(--muted); }
+.budget-val { font-family:var(--mono); color:var(--ink); }
+.budget-track { height:7px; border-radius:4px; background:var(--surface-2); border:1px solid var(--line); overflow:hidden; }
+.budget-fill { height:100%; background:var(--signal); }
+.budget-row.is-over .budget-fill { background:var(--s-blocked); }
+.budget-row.is-over .budget-val { color:var(--s-blocked); }
+.budget-last { font-size:12.5px; color:var(--s-blocked); overflow-wrap:anywhere; }
+.budget-warn { font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+.budget-edit-title { margin-top:4px; font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--faint); font-weight:700; }
+.budget-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; align-items:end; }
+.budget-field { display:flex; flex-direction:column; gap:3px; font-size:11.5px; color:var(--muted); }
+.budget-field input { font:inherit; font-family:var(--mono); font-size:12.5px; padding:6px 8px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); min-width:0; }
+.budget-msg { font-size:12px; color:var(--cool); align-self:center; }
+.budget-msg.is-err { color:var(--s-blocked); }
+.budget-link { font-size:12.5px; color:var(--signal); }
+.costs-stopped { color:var(--s-blocked); border-color:var(--s-blocked); }
+.policy-box { display:flex; flex-direction:column; gap:8px; }
+.policy-problems { font-size:12.5px; color:var(--s-blocked); font-weight:600; }
+.policy-problem { font-family:var(--mono); font-size:12px; color:var(--s-blocked); overflow-wrap:anywhere; }
+
 /* Costs: per-day bars, a run's agent and model on two lines. */
 .costs-days { display:flex; gap:6px; align-items:flex-end; overflow-x:auto; padding-bottom:4px; min-height:170px; }
 .costs-day { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1 1 46px; min-width:46px; max-width:90px; }
