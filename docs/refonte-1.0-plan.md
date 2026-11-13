@@ -54,7 +54,8 @@ Each phase ends with: tests green, `docs/DECISIONS.md` updated, a version bump, 
    image, GitHub + GitLab, remote deploy. → **6b shipped** (GitHub App by manifest + GitLab OAuth + token fallback, commits as the app
    with the member as co-author, the runner image, `deliver.run` online behind `project.deliver`; D86, 0.41.0 / server 0.6.0).
 7. **Governance & enterprise** — policies, enforced budgets, per-run sandbox, OIDC, Jira import, platform deploy
-   modules.
+   modules. → **7a shipped** (machine-checked policy in `policy.md`, enforced budgets locally and on the team server, a per-run sandbox;
+   D87, 0.42.0 / server 0.7.0); 7b = OIDC, Jira import, platform deploy modules.
 8. **1.0** — stabilisation, docs, compatibility guarantees.
 
 ## Phase 0 — detail
