@@ -4,7 +4,12 @@ services:
       context: .
       dockerfile: server/Dockerfile
     restart: unless-stopped
-    env_file: ./server/.env
+    env_file:
+      - ./server/.env
+      # The vault key (agent API keys are sealed under it) is for this service alone — not for MySQL or Caddy, which both
+      # read server/.env in full. Docker Compose 2.24 or later; if you prefer, put SPECTOFLOW_VAULT_KEY in server/.env instead.
+      - path: ./server/vault.env
+        required: false
     depends_on:
       mysql:
         condition: service_healthy

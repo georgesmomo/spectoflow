@@ -49,7 +49,9 @@ Each phase ends with: tests green, `docs/DECISIONS.md` updated, a version bump, 
 5. **Studio** — structured questions with options in the dashboard (awaiting-answer state, session resume for
    first-rank agents), graph view, Costs tab, reduced core + modules.
 6. **Team, first tier** — runner image with agents, Connections screen + vault, account sharing per project,
-   GitHub + GitLab, actor identity, audit log, fine permissions, remote deploy.
+   GitHub + GitLab, actor identity, audit log, fine permissions, remote deploy. → **6a shipped** (Connections screen + vault,
+   agent accounts shared per project, actor identity, audit log, fine permissions; D85, 0.40.0 / server 0.5.0); 6b = runner
+   image, GitHub + GitLab, remote deploy.
 7. **Governance & enterprise** — policies, enforced budgets, per-run sandbox, OIDC, Jira import, platform deploy
    modules.
 8. **1.0** — stabilisation, docs, compatibility guarantees.

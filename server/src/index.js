@@ -7,6 +7,7 @@
 const { createDb } = require('./db');
 const { buildApp } = require('./app');
 const { createEmailer } = require('./email');
+const { vaultFromEnv } = require('./vault');
 
 async function main() {
   const insecureDev = process.argv.includes('--insecure-dev') || process.env.INSECURE_DEV === '1';
@@ -25,6 +26,14 @@ async function main() {
     process.exit(1);
   }
 
+  // The vault key (agent API keys are stored encrypted under it). A malformed key refuses to boot; a missing one only refuses to
+  // STORE a secret (--insecure-dev makes an ephemeral key instead and says so).
+  let vault;
+  try { vault = vaultFromEnv(process.env, { insecureDev }); }
+  catch (e) { console.error(`SPECTOFLOW_VAULT_KEY: ${e.message}`); process.exit(1); }
+  if (vault.ephemeral) console.error('! --insecure-dev: no SPECTOFLOW_VAULT_KEY, so API keys are sealed with a key that exists only in this process — they cannot be read again after a restart.');
+  else if (!vault.available) console.error('! SPECTOFLOW_VAULT_KEY is not set: members cannot store API keys on this server (subscription logins still work). Generate one with `node cli.js vault key`.');
+
   const db = await createDb(process.env.DATABASE_URL);
   await db.migrate();
   const emailer = createEmailer({
@@ -32,7 +41,7 @@ async function main() {
     smtpUser: process.env.SMTP_USER, smtpPass: process.env.SMTP_PASS,
     smtpFrom: process.env.SMTP_FROM, insecureDev,
   });
-  const app = await buildApp({ db, insecureDev, trustProxy: process.env.TRUST_PROXY === '1', emailer, baseUrl, logger: true });
+  const app = await buildApp({ db, insecureDev, trustProxy: process.env.TRUST_PROXY === '1', emailer, baseUrl, logger: true, vault });
   const host = insecureDev ? '127.0.0.1' : '0.0.0.0';
   await app.listen({ port, host });
   console.log(`spectoflow server → http://${host}:${port}${insecureDev ? ' (insecure-dev)' : ''}`);

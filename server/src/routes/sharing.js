@@ -42,7 +42,7 @@ async function callerHoldsRole(db, req, projectId, roleId) {
 }
 const ESCALATION_ERROR = "You can't grant or change a role with more permissions than your own.";
 
-async function registerSharing(app, { db, emailer, insecureDev, baseUrl }) {
+async function registerSharing(app, { db, emailer, insecureDev, baseUrl, audit }) {
   app.get('/api/projects/:id/members', async (req, reply) => {
     if (!(await requirePermission(req, reply, db, req.params.id, 'project.read'))) return;
     return { members: await db.listProjectMembers(req.params.id) };
@@ -57,6 +57,7 @@ async function registerSharing(app, { db, emailer, insecureDev, baseUrl }) {
     if (!(await isAssignableProjectRole(db, ownerUserId, roleId))) return reply.code(400).send({ error: 'Not a valid role for this project.' });
     if (!(await callerHoldsRole(db, req, projectId, roleId))) return reply.code(403).send({ error: ESCALATION_ERROR });
     const token = await db.createInvitation({ projectId, email, roleId, invitedByUserId: req.user.id });
+    await audit.record(req, { action: 'member.invite', projectId, target: String(email).toLowerCase(), detail: { roleId } });
     const project = await db.findProject(projectId);
     const url = `${resolveBaseUrl(req, insecureDev, baseUrl)}/invitations/${token}`;
     try {
@@ -76,6 +77,11 @@ async function registerSharing(app, { db, emailer, insecureDev, baseUrl }) {
     const result = await db.removeProjectMember(req.params.id, req.params.userId);
     if (result === 'not-found') return reply.code(404).send({ error: 'Not a member of this project.' });
     if (result === 'protected') return reply.code(403).send({ error: "The project owner's membership can't be removed here — unpublish the project locally instead." });
+    await audit.record(req, { action: 'member.remove', projectId: req.params.id, target: req.params.userId });
+    // Someone who leaves the project takes their shared accounts with them.
+    for (const accountId of await db.unshareAccountsOwnedBy(req.params.id, req.params.userId)) {
+      await audit.record(req, { action: 'account.unshare', projectId: req.params.id, target: accountId, detail: { reason: 'owner removed from the project' } });
+    }
     return { ok: true };
   });
 
@@ -92,6 +98,7 @@ async function registerSharing(app, { db, emailer, insecureDev, baseUrl }) {
     const result = await db.changeMemberRole(projectId, req.params.userId, roleId);
     if (result === 'not-found') return reply.code(404).send({ error: 'Not a member of this project.' });
     if (result === 'protected') return reply.code(403).send({ error: "The project owner's role can't be changed here." });
+    await audit.record(req, { action: 'member.role_change', projectId, target: req.params.userId, detail: { from: target ? target.roleId : null, to: roleId } });
     return { ok: true };
   });
 
@@ -111,6 +118,7 @@ async function registerSharing(app, { db, emailer, insecureDev, baseUrl }) {
   app.post('/invitations/:token/accept', async (req, reply) => {
     const projectId = await db.acceptInvitation(req.params.token, req.user.id);
     if (!projectId) return reply.code(400).send({ error: 'This invitation is invalid or has already been used.' });
+    await audit.record(req, { action: 'invitation.accept', projectId, target: req.user.id });
     return { ok: true, projectId };
   });
 }

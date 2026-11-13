@@ -15,6 +15,12 @@
 const fs = require('node:fs');
 const argv = process.argv.slice(2);
 if (process.env.STF_ARGV_LOG) fs.appendFileSync(process.env.STF_ARGV_LOG, JSON.stringify({ argv }) + '\n');
+// STF_ENV_LOG: a file; one JSON line per invocation with the agent credentials this process was started with (an agent account's
+// API key is handed over through the environment — a test checks it arrives, and only here).
+if (process.env.STF_ENV_LOG) {
+  const names = ['ANTHROPIC_API_KEY', 'CODEX_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'CURSOR_API_KEY', 'SPECTOFLOW_REMOTE_RUN'];
+  fs.appendFileSync(process.env.STF_ENV_LOG, JSON.stringify({ env: Object.fromEntries(names.map((k) => [k, process.env[k] === undefined ? null : process.env[k]])) }) + '\n');
+}
 
 const SID = 'fake-session-0001';
 const out = (o) => console.log(JSON.stringify(o));

@@ -28,7 +28,7 @@ test('removeProjectMember/changeMemberRole refuse to touch the Owner\'s own memb
     await db.addProjectMember(project.id, owner.id, db.SYSTEM_ROLE_IDS.OWNER);
     assert.strictEqual(await db.removeProjectMember(project.id, owner.id), 'protected');
     assert.strictEqual(await db.changeMemberRole(project.id, owner.id, db.SYSTEM_ROLE_IDS.ADMIN), 'protected');
-    assert.deepStrictEqual(await db.resolveProjectPermissions(owner.id, project.id), new Set(['project.read', 'project.write', 'project.manage_settings', 'project.manage_members']));
+    assert.deepStrictEqual(await db.resolveProjectPermissions(owner.id, project.id), new Set(['project.read', 'project.write', 'project.manage_settings', 'project.manage_members', 'project.run_agents', 'project.use_shared_accounts', 'project.manage_accounts', 'project.view_audit', 'project.deliver']));
     const editor = await db.createUser('editor2@example.com', 'password-123456');
     await db.addProjectMember(project.id, editor.id, db.SYSTEM_ROLE_IDS.EDITOR);
     assert.strictEqual(await db.changeMemberRole(project.id, editor.id, db.SYSTEM_ROLE_IDS.VIEWER), 'ok');

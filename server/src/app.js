@@ -11,13 +11,29 @@ const { registerAuth } = require('./auth');
 const { registerSecurity } = require('./security');
 const { registerConnector, createRegistry } = require('./connector');
 const { injectDesign } = require('../../lib/dashboard/inject-design');
+const { createVault } = require('./vault');
+const { createAudit, scrubString, SECRET_KEY_RE } = require('./audit');
 
 // Request bodies are small JSON documents (credentials, role edits, op arguments). 1 MB is plenty;
 // the one large payload, a project snapshot, travels over the machine's WebSocket (its own limit).
 const BODY_LIMIT = 1024 * 1024;
 
-// Structured logs must never carry credentials: headers are redacted and tokens that live in URLs
-// (password-reset and invitation links, `spf_…`) are masked in the logged request line.
+// A value headed for a log line, with anything that looks like a credential masked (audit.js's scrubber: `sk-…`, `spf_…`,
+// bearer headers, GitHub/Google keys) and every secret-named key replaced. Errors are cleaned in place.
+function scrubForLog(v, depth = 0) {
+  if (typeof v === 'string') return scrubString(v);
+  if (v instanceof Error) { try { v.message = scrubString(v.message); if (v.stack) v.stack = scrubString(v.stack); } catch (_) { /* frozen */ } return v; }
+  if (!v || typeof v !== 'object' || depth > 4) return v;
+  if (Array.isArray(v)) return v.map((x) => scrubForLog(x, depth + 1));
+  if (Object.getPrototypeOf(v) !== Object.prototype) return v; // a request, a socket…: left to pino's own serializers
+  const out = {};
+  for (const [k, x] of Object.entries(v)) out[k] = SECRET_KEY_RE.test(k) ? '[redacted]' : scrubForLog(x, depth + 1);
+  return out;
+}
+
+// Structured logs must never carry credentials: headers are redacted, tokens that live in URLs
+// (password-reset and invitation links, `spf_…`) are masked in the logged request line, and every
+// log call's arguments are scrubbed of anything that looks like a key or token (agent API keys, D85).
 function loggerOptions(opt) {
   const base = typeof opt === 'object' ? opt : {};
   return {
@@ -25,37 +41,48 @@ function loggerOptions(opt) {
     ...base,
     redact: { paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]', 'headers.authorization', 'headers.cookie'], censor: '[redacted]' },
     serializers: {
-      req: (req) => ({ method: req.method, url: String(req.url || '').replace(/spf_[A-Za-z0-9_-]+/g, 'spf_[redacted]'), hostname: req.hostname, remoteAddress: req.ip }),
+      req: (req) => ({ method: req.method, url: scrubString(String(req.url || '')), hostname: req.hostname, remoteAddress: req.ip }),
       ...(base.serializers || {}),
     },
+    hooks: { logMethod(args, method) { return method.apply(this, args.map((a) => scrubForLog(a))); } },
   };
 }
 
-async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, registry, emailer, baseUrl, revocationCheckMs, logger }) {
+async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, registry, emailer, baseUrl, revocationCheckMs, logger, vault }) {
   const app = Fastify({ trustProxy: !!trustProxy, bodyLimit: BODY_LIMIT, logger: logger ? loggerOptions(logger) : false });
   registerSecurity(app, { baseUrl, insecureDev });
   const PUBLIC_DIR = publicDir || path.resolve(__dirname, '..', '..', 'lib', 'dashboard', 'public');
+  // The vault holds the secrets (agent API keys); a server built without one (tests, an instance that never stored a secret)
+  // still runs — storing a secret is then refused with a clear error.
+  const theVault = vault || createVault({});
+  const audit = createAudit({ db, log: app.log });
+  app.decorate('vault', theVault);
+  app.decorate('audit', audit);
   app.get('/healthz', async () => ({ ok: true }));
-  await registerAuth(app, { db, insecureDev, emailer, baseUrl });
+  await registerAuth(app, { db, insecureDev, emailer, baseUrl, audit });
   await app.register(fastifyStatic, { root: PUBLIC_DIR });
   app.decorate('db', db);
   const reg = registry || createRegistry();
   const { registerRelay } = require('./relay');
-  const relay = registerRelay(app, { db, registry: reg });
+  const relay = registerRelay(app, { db, registry: reg, vault: theVault, audit });
   app.decorate('relay', relay);
   await registerConnector(app, { db, registry: reg, onFrame: onFrame || relay.onFrame, revocationCheckMs });
   const { registerSharing } = require('./routes/sharing');
-  await registerSharing(app, { db, emailer, insecureDev, baseUrl });
+  await registerSharing(app, { db, emailer, insecureDev, baseUrl, audit });
   const { registerAdmin } = require('./routes/admin');
-  await registerAdmin(app, { db });
+  await registerAdmin(app, { db, audit });
   const { registerRoles } = require('./routes/roles');
-  await registerRoles(app, { db });
+  await registerRoles(app, { db, audit });
   const { registerGroups } = require('./routes/groups');
   await registerGroups(app, { db });
   const { registerAccount } = require('./routes/account');
-  await registerAccount(app, { db, insecureDev, baseUrl });
+  await registerAccount(app, { db, insecureDev, baseUrl, audit });
   const { registerProjects } = require('./routes/projects');
   await registerProjects(app, { db });
+  const { registerConnections } = require('./routes/connections');
+  await registerConnections(app, { db, vault: theVault, audit });
+  const { registerAudit } = require('./routes/audit');
+  await registerAudit(app, { db });
   app.decorate('connectorRegistry', reg);
   app.get('/', async (_req, reply) => reply.sendFile('hub.html'));
   // Stamps the served index.html's <html data-design="..."> with THIS project's own config.design

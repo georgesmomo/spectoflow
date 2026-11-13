@@ -41,6 +41,18 @@ Edit `server/.env` and fill in every `CHANGE_ME` value:
   email provider (e.g. Postmark, SES, Mailgun, SendGrid). Every account signup, password reset, and
   project invitation this server ever sends goes through these.
 
+Then create the **vault key**, which seals the agent API keys your members store (skip it and members can only declare
+subscription logins). It goes in its own file, read by the `server` service alone — MySQL and Caddy both read all of
+`server/.env`, so the key does not belong there:
+
+```bash
+echo "SPECTOFLOW_VAULT_KEY=$(openssl rand -base64 32)" > server/vault.env
+chmod 600 server/vault.env
+```
+
+Keep a copy somewhere that is **not** your database backup: without the key, stored API keys cannot be read and members
+re-add them. To change it later, see "Vault" in `server/README.md` (`node cli.js vault rotate`).
+
 ## 4. Start everything
 
 ```bash

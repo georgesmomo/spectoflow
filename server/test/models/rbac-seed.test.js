@@ -5,15 +5,15 @@ const { createDb } = require('../../src/db');
 
 async function fresh() { const db = await createDb('sqlite::memory:'); await db.migrate(); return db; }
 
-test('the permission catalog is seeded exactly (8 rows, correct scopes)', async () => {
+test('the permission catalog is seeded exactly (13 rows, correct scopes)', async () => {
   const db = await fresh();
   try {
     const rows = await db.knex('permissions').select('key', 'scope').orderBy('key');
-    assert.strictEqual(rows.length, 8);
+    assert.strictEqual(rows.length, 13);
     const platform = rows.filter((r) => r.scope === 'platform').map((r) => r.key).sort();
     const project = rows.filter((r) => r.scope === 'project').map((r) => r.key).sort();
     assert.deepStrictEqual(platform, ['platform.manage_roles', 'platform.manage_signup', 'platform.manage_users', 'platform.view_all_projects']);
-    assert.deepStrictEqual(project, ['project.manage_members', 'project.manage_settings', 'project.read', 'project.write']);
+    assert.deepStrictEqual(project, ['project.deliver', 'project.manage_accounts', 'project.manage_members', 'project.manage_settings', 'project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.view_audit', 'project.write']);
   } finally { await db.destroy(); }
 });
 
@@ -25,9 +25,9 @@ test('the 5 system roles are seeded with the right permissions and are marked is
     for (const r of roles) { assert.strictEqual(r.is_system, 1); assert.strictEqual(r.owner_user_id, null); }
     const permsOf = async (roleId) => (await db.knex('role_permissions').where({ role_id: roleId }).select('permission_key').orderBy('permission_key')).map((r) => r.permission_key);
     assert.deepStrictEqual(await permsOf('sys-platform-admin'), ['platform.manage_roles', 'platform.manage_signup', 'platform.manage_users', 'platform.view_all_projects']);
-    assert.deepStrictEqual(await permsOf('sys-owner'), ['project.manage_members', 'project.manage_settings', 'project.read', 'project.write']);
-    assert.deepStrictEqual(await permsOf('sys-admin'), ['project.manage_members', 'project.manage_settings', 'project.read', 'project.write']);
-    assert.deepStrictEqual(await permsOf('sys-editor'), ['project.read', 'project.write']);
+    assert.deepStrictEqual(await permsOf('sys-owner'), ['project.deliver', 'project.manage_accounts', 'project.manage_members', 'project.manage_settings', 'project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.view_audit', 'project.write']);
+    assert.deepStrictEqual(await permsOf('sys-admin'), ['project.deliver', 'project.manage_accounts', 'project.manage_members', 'project.manage_settings', 'project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.view_audit', 'project.write']);
+    assert.deepStrictEqual(await permsOf('sys-editor'), ['project.read', 'project.run_agents', 'project.use_shared_accounts', 'project.write']);
     assert.deepStrictEqual(await permsOf('sys-viewer'), ['project.read']);
   } finally { await db.destroy(); }
 });

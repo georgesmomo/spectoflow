@@ -5,6 +5,37 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D23), `docs/ROADMAP.md` (what's next).
 
+## What exists (v0.40.0 / server 0.5.0 — see DECISIONS D85)
+
+**Phase 6a, team first tier: agent accounts, vault, audit, fine permissions.** A member keeps agent accounts at the server page
+`/connections` (`server/src/routes/connections.js`): an **API key** (sealed in the vault, shown afterwards only as `…abcd` + a
+fingerprint) or a declared **subscription login** (a record of "signed in to the official CLI on machine M" — spectoflow never
+collects or relays a subscription token; sharing one shows the vendor-rules reminder and needs `acknowledged: true`, and only works
+for a project on that machine). A member with `project.use_shared_accounts` shares an account on a project; `project.manage_accounts`
+(Owner/Admin) removes others' shares and forbids personal accounts (`projects.forbid_personal_accounts`). Vault: `server/src/vault.js`,
+AES-256-GCM under `SPECTOFLOW_VAULT_KEY` (envelope `v1.<keyId>.<iv>.<tag>.<ct>`, AAD binds it to `agent-account:<id>`; no key → the
+server runs but refuses to store; malformed key → refuses to boot; `--insecure-dev` → ephemeral key), `node cli.js vault key|status|rotate`
+(rotation is one transaction; `SECRET_COLUMNS` is where 6b's repo tokens register). Secrets are never returned by an API, page, log
+(Fastify `hooks.logMethod` scrubs, `server/src/audit.js` `redact`) or audit entry — `server/test/no-secret-leak.test.js` greps responses,
+logs and every table. **Which account a run uses** (`server/src/accounts-resolve.js`, called by the relay for `RUN_OPS`): the member's saved
+choice (`project_members.preferred_account_id`) → their own account for the project's agent → a shared one → the machine's own login;
+forbidden personal accounts with no shared one = 403. The op frame to the machine now carries `actor:{userId}` always and, for a run,
+`account:{id,kind,agent,secret?}` (key decrypted only then, sent to that machine's socket only). Hub side: `lib/agent-accounts.js` (shared,
+zero-dep, copied into the Docker image — `server/test/docker-image.test.js` guards the COPY list; the image used to lack
+`inject-design.js`) holds the verified API-key variables (`claude` ANTHROPIC_API_KEY, `codex` CODEX_API_KEY, `cursor` CURSOR_API_KEY, `gemini`
+GEMINI_API_KEY — other agents take a subscription declaration only), `fromOpFrame` validates the wire reference, `hub-server.js execOp` →
+`ops.js runIdentity` (also refuses an account for another agent) → `runner.childEnv(remote, account)` puts the key in that ONE child's env
+(never `process.env`, disk, events) and `startRun` records `startedBy:{userId,via:'online'}` + `account:{id,kind,agent}` on the run (also per
+orchestration step, isolated work, summaries). `config.remoteRuns` still gates everything. **Audit**: `audit_log` + `server/src/audit.js`
+(auth events, role/sharing changes, account/secret/policy changes, vault rotation, every relayed op that writes or starts an agent with
+status, a short target and harmless facts — never a prompt/file content/key; salted IP hash), read at `/projects/:id/audit` /
+`GET /api/projects/:id/audit?limit&before&action` (`project.view_audit`) and `GET /api/admin/audit`. **Permissions**: `project.run_agents`
+split from `project.write` (the relay needs it for `run.start`, `chat.summarize`, `orchestrate.*`, `ask.answer`, `worktree.start/feedback`
+— `ask.answer` is no longer `project.write` as the 0.39.0 entry says), plus `use_shared_accounts`, `manage_accounts`, `view_audit`,
+`deliver` (6b); migration `0011` keeps existing roles working. Repo connections (GitHub/GitLab), the runner image and remote deploy are
+6b. Verified with the real server process + a real hub + a fake `claude` + headless Chrome (desktop/phone); not with a real `claude`/`codex`
+key, MySQL/PostgreSQL, or a full `docker compose up`.
+
 ## What exists (v0.39.0 — see DECISIONS D84: phase 5, the Studio)
 
 **Structured questions, session resume, live graph, Costs, reduced nav.** `lib/ask.js` is the protocol: an agent started by
