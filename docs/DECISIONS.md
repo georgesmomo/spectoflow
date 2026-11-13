@@ -2414,3 +2414,106 @@
   `startRun` via de faux `claude`/`codex` sur le PATH, orchestrateur), environnements (validation hostile), livraison
   (succès, docker absent, démon, compose, build, up, santé avec reprises, smoke HTTP et Playwright, ssh complet, occupé,
   vrai client HTTP et vrai exécuteur sans shell), CLI, fiche projet, module, détection, tableau de bord. Serveur non touché.
+
+### D84 — phase 5 « studio » : questions à choix, reprise de la session de l'agent, graphe vivant, onglet Coûts, navigation réduite (0.39.0)
+
+- **Un protocole de question, une seule ligne** (`lib/ask.js`, zéro dépendance). L'agent lancé par le tableau de bord écrit
+  `::spectoflow ask {"id","question","options":[{"label","description","recommended"}],"multi","allowOther","ledger","spec","role"}`
+  (JSON sur UNE ligne : un agent qui l'indente voit son texte affiché tel quel, rien n'est perdu, ce n'est juste pas une carte),
+  puis s'arrête. Tout est du texte non fiable, donc borné : question 600 caractères, 8 options, libellé 80, description 240, pas
+  de caractères de contrôle, doublons écartés, une seule option recommandée pour un choix simple (plusieurs si `multi`, qui
+  exige au moins deux options), les recommandées d'abord. Les options sont **numérotées par nous** (`o1`…, la position chez
+  l'agent) et la normalisation est **idempotente** (une question traverse le runner, l'orchestrateur et le moteur : elle ne doit
+  jamais être renumérotée — un test le pin, c'est ce qui a cassé un premier essai). Une réponse se construit à partir d'**ids
+  d'options et de mots** : un client ne renvoie jamais un libellé, un id inconnu ou deux choix pour une question simple sont refusés
+  (400). La décoration que les agents ajoutent (puce, citation, accents graves) est tolérée, un JSON illisible reste une ligne de
+  sortie ordinaire. **Repli conservé** : la dernière ligne finissant par `?` (phase 3) devient une question à réponse libre (`plain-<étape>-<n>`).
+- **Où vit la question.** Un run de chat qui se termine sur une question la laisse dans `runtime.ask` (avec l'agent, la demande
+  d'origine et l'id de session) ; une étape de workflow la porte sur son nœud (`n.ask`, état `awaiting_answer`, miroir
+  `runtime.orchestration.ask`). Le runner n'écrit jamais `runtime.ask` pour une étape (elle appartient à l'orchestrateur) ni pour un
+  travail isolé. Taper un message au lieu de répondre remplace la carte ; `chat.clear` et `chat.summarize` l'oublient avec la session.
+- **Répondre : `ask.answer`** (`{id, selected[], other, decide}`), route `POST /api/ask/answer`, **relayée** (`'ask.answer':
+  'project.write'` dans `server/src/relay.js`) et soumise aux mêmes droits qu'un `run.start` (`remoteRuns` pour un appelant distant).
+  Il valide, écrit la décision, **puis** relance — l'agent n'a pas à écrire dans la spec en même temps que nous. « Vous décidez »
+  ne touche pas au registre : l'agent note sa propre hypothèse (règle du skill `clarify`).
+- **Le registre de décisions** (`lib/ask-ledger.js`). Une question marquée `ledger` (sujet court, ou `true` = la question) devient
+  `- D-nnn <sujet> : <réponse> (source: user, date)` dans `## Decisions` de la spec, par `lib/ledger.js`. L'agent désigne la spec
+  mais c'est une sortie non fiable : **seul un `.md` situé sous le dossier des specs** est écrit (`.spectoflow/config.json`,
+  `../x.md`, `package.json`… → la spec la plus récente à la place), l'écriture passe par les garde-fous de l'explorateur de
+  fichiers (pas de lien symbolique sortant, rien sous `.git`, rien de ce qui lance des commandes pour un appelant distant), une
+  spec nommée mais absente est créée avec un titre, une décision déjà au registre n'est pas réécrite, et un échec n'empêche pas la
+  réponse. Même niveau de confiance que les autres lignes `::spectoflow` (messages, attention) : une carte forgée par un texte hostile ne peut qu'interroger la personne et, si elle répond, écrire SES mots dans une spec du dossier des specs. Le tableau de bord le dit dans le chat (« recorded D-001 in specs/x.md »). Le skill `clarify` et `templates/SPECTOFLOW.md`
+  enseignent la ligne (le cerveau reste sous son plafond : 11 966 octets sur 12 000, quelques phrases resserrées ailleurs) ;
+  `PROTOCOL_NOTE` est ajouté à l'invite que reçoit un agent lancé par le tableau de bord (option `note` de `startRun` : le chat
+  n'affiche que les mots de la personne, l'enregistrement du run non plus).
+- **Reprise de session pour les agents de premier rang.** L'identifiant vient de la sortie (`session_id` de Claude, `thread_id` de
+  `thread.started` chez Codex) et n'est gardé que s'il est un simple jeton qui ne peut pas se lire comme une option
+  (`isSessionId`) — il finit sur une ligne de commande. Il est rangé sur le nœud de l'étape (`n.session`, dans `state.json`) et
+  sur le groupe de chat (`runtime.sessions.chat`). **Claude** : `--resume <id>` après les arguments de droits (qui finissent par
+  `--permission-mode`) et avant l'invite. **Codex** : `codex exec <options> resume <id> <invite>` — `exec resume` n'a pas
+  `--sandbox`, les options viennent donc avant le sous-commande. Le registre (`adapters.resumeArgs`) porte le tableau, jamais
+  `config.json` : une commande personnalisée n'est **jamais** reprise. `usableSession` exige : même agent, commande du registre,
+  même dossier, moins de 48 h, identifiant valide ; sinon un run neuf reçoit une **passation compacte** (l'invite complète avec
+  « the user already answered » pour une étape ; « Earlier request / You asked / The user answered » pour le chat). Les profils de
+  droits (`lib/permissions.js`) et `runner-trust` décident de la commande comme avant ; l'invite d'un run repris ne contient que
+  la question, la réponse et la demande. Une étape reprend sa session **après une réponse seulement** (une boucle de rejet ou une
+  reprise après redémarrage repart à neuf). Le chat continue la conversation par défaut ; un run repris qui échoue oublie la session
+  (le suivant repart à neuf).
+- **Découverte (coût d'un run repris).** Reprendre une session réelle de Claude Code 2.1.322 a montré que `usage` est celui de
+  l'invocation mais que **`total_cost_usd` et `modelUsage` sont cumulés sur la session** (le second résultat valait la somme des
+  deux, vérifié sur les jetons). Compter le total à chaque réponse aurait refacturé les premiers tours à chaque fois : le coût
+  propre d'un run repris est la différence avec le total déjà atteint (`priorCostUsd` ; un total inférieur au précédent est pris
+  tel quel, jamais négatif). Les jetons sont ceux de l'invocation. Non vérifié pour Codex (voir plus bas).
+- **Coûts.** `usage` gagne le modèle (événement `init`), `runtime.usage` gagne `byModel`, `byStep`, `unreported` et `costRuns`
+  (combien de runs ont déclaré un coût), bornés à 60 clés ; le nœud d'étape tient ses livres (`engine.recordRun` : les 12
+  derniers runs, les totaux, la session — sans événement ni changement d'état) ; `lib/costs.js` (pur) agrège ; `project.read` porte
+  `costs`, donc l'onglet fonctionne aussi en ligne depuis le cliché. **Honnêteté** : un chiffre est ce qu'un agent a déclaré —
+  Claude jetons et coût, Codex jetons seulement, les autres rien : « not reported » est un mot, jamais un zéro, jamais une estimation
+  (pas de grille de prix qui serait fausse le jour même). Le total dit combien de runs ont déclaré un coût ; ce qu'aucune étape
+  n'explique (chat, résumés, notes) a sa ligne. L'onglet : quatre indicateurs, barres par jour (un graphique en aires arrondit son
+  axe à l'entier : des centimes y étaient illisibles), par étape, par agent, par modèle, derniers runs ; sans dégradé.
+- **Graphe vivant.** La barre du run (état, étapes faites, coût à ce jour, « Answer in the chat »), un `?` sur l'étape qui
+  interroge, `↺ n/max` pour une boucle, la raison d'un saut écrite sur l'étape (le survol n'existe pas sur téléphone), le coût
+  de l'étape, des liens qui montrent ce qui est fait et ce qui est en cours, la fenêtre d'une étape enrichie (essais, coût,
+  question). Mis à jour par le SSE existant (chaque transition émet déjà `change`).
+- **Navigation réduite** (`lib/nav.js`, envoyé comme `P.nav`). Un nouveau projet démarre avec **Board, Chat, Workflow, Files,
+  Costs, Personalize** : voir le travail, parler à l'agent, regarder le graphe, lire les fichiers, savoir ce que ça coûte, et
+  l'endroit où tout le reste s'allume (Personalize ne peut jamais être éteint). S'y ajoutent ce que le projet a : Attention avec le
+  module `governance` (le gardien y poste) ou tant qu'un point est ouvert ; Agents & Skills dès qu'un module est installé ; Info
+  avec `devops` ou un environnement de livraison (la section *Delivery* y vit). Requests, Backlog, Bloc note, Daily meeting,
+  Documentation et Second brain sont à activer dans Personalize : aucun module du kit ne les porte, donc aucun module n'a été inventé.
+  `templates/config.json` ne porte plus `navTabs` (un projet neuf dérive), un projet d'avant les profils garde ce qu'il avait
+  (tout sauf Notes et Daily meeting), **une liste enregistrée est conservée telle quelle** — seul un onglet ajouté depuis s'insère
+  juste après son prédécesseur (Costs après Files, pas après Personalize) à son propre défaut. `settings.save {navTabs:null}` oublie
+  la liste (bouton « Use the suggested tabs »).
+- **Écarts assumés.** (1) « Les projets avec `navTabs` enregistré gardent exactement ce qu'ils ont » : ils gardent chaque choix et
+  chaque position, mais reçoivent **Costs, activé** — comme Notes et Daily meeting en leur temps, sinon personne ne le découvre ;
+  à noter : quasiment tout projet initialisé avant cette version a un `navTabs` (l'ancien gabarit l'écrivait), donc seuls les projets
+  neufs voient la liste réduite. (2) Le chat **continue la session par défaut** (changement de comportement : avant, chaque message
+  repartait sans mémoire) ; plafonné à 48 h, remis à zéro par Clear/Summarize. (3) Un clic sur une option ne valide pas : l'option
+  recommandée est présélectionnée et « Send answer » valide (un mauvais clic ne répond pas à la place de la personne). (4) Des
+  mots tapés à côté d'un choix simple **remplacent** le choix (dit sous le champ) ; avec `multi` ils s'ajoutent. (5) `orchestrate.resume`
+  était déjà dans `OP_PERMISSIONS` : la remarque de D82 était périmée. `test/relay-ops.test.js` impose désormais que toute
+  opération du tableau de bord soit relayée ou déclarée locale exprès.
+- **Vérifié pour de vrai.** `claude -p` réel (Haiku, `ANTHROPIC_MODEL`) via un hub jetable : l'agent a émis la ligne `ask`
+  (recommandation, `ledger`, `spec`), la carte est apparue dans `runtime.ask`, la réponse est passée par `POST /api/ask/answer`,
+  **même identifiant de session** (`ab396da2-…`) et `resumed: true`, la décision `D-001 Platform: Application web (source: user)` est
+  dans la spec, et le coût (0,00628 puis 0,00205) somme au total cumulé que Claude déclare (0,00833) : compté une fois. Un vrai
+  Chrome sans tête (bureau 1280 et téléphone 390, thèmes sombre et clair) contre un vrai hub, un faux `claude` scripté pour un run
+  complet, **clics réels** sur la carte : question à choix simple, multiple, à réponse libre, dans l'onglet Chat et le widget (les
+  deux restent synchronisés — le test a trouvé un vrai bug : les boutons radio des deux cartes partageaient un groupe, cocher l'un
+  décochait l'autre), clavier (Tab, Espace, flèches, Entrée), envoi vide refusé, brouillon conservé à travers un rechargement SSE ;
+  graphe (en attente de réponse, étape en cours, boucle 1/3, étapes sautées avec raison, terminé), Costs (avec coûts, puis un agent
+  qui ne déclare rien : « not reported »), projet neuf à six onglets, Personalize (cocher Backlog enregistre la liste, « Use the
+  suggested tabs » l'oublie). **Non vérifié** : un tour Codex complet (le modèle par défaut du compte ChatGPT de la machine n'est pas
+  supporté — seuls `thread.started` réel, la forme de `codex exec resume` et l'ordre des arguments, accepté par le vrai binaire qui
+  a renvoyé le même `thread_id`, ont été vus) ; le relais en ligne en bout en bout (suite `server/` 136/136 et le test
+  d'opérations, pas de session réelle en ligne).
+- **Écarté.** Valider au clic sur une option ; un JSON multi-lignes ; une estimation de prix ; lire les identifiants de session dans
+  `~/.claude` ou `~/.codex` ; reprendre une session de plus de 48 h ; un module « dashboard » inventé pour justifier les onglets ;
+  un graphique en aires pour les coûts ; rafraîchir `demo/` (son manifeste est resté à 0.31.0 : une migration à part).
+- **Tests.** Racine 812/812 (768 avant la phase) : protocole (décoration, erreurs, bornes, idempotence, réponses, texte du registre),
+  sessions (vraies sorties de Claude 2.1.322, premier run et run repris, Codex, jetons malveillants), coût d'un run repris, un faux
+  `claude` de bout en bout (chat : carte, réponse, `--resume`, registre, coût compté une fois ; étape : reprise compacte puis étape
+  suivante à neuf ; commande personnalisée ; question simple ; droits distants), registre confiné, moteur, agrégation des coûts,
+  navigation (suggestions, liste enregistrée, insertion, Personalize), chaînes en 6 langues, opérations relayées. Serveur 136/136.

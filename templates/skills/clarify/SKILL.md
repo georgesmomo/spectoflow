@@ -44,6 +44,19 @@ top items are Clear, stop asking.
   The user can answer **"yes"**, give **their own answer**, or say **"decide"** — then you choose, say what
   you chose, and record it as an **assumption**.
 - Prefer a few concrete options over an open prompt when options genuinely help.
+- **Started by the dashboard** (a headless run: your prompt says a person reads it through the dashboard)? Put the
+  question as **ONE line** and stop. The dashboard shows option buttons — the user picks one, writes their own
+  answer, or says "you decide" — and you are resumed **in the same session** with the answer:
+
+  ```
+  ::spectoflow ask {"id":"currency","question":"One currency or several?","options":[{"label":"EUR only","description":"simplest to build","recommended":true},{"label":"EUR and USD","description":"conversion at entry time"}],"multi":false,"allowOther":true,"ledger":"Currency handling","spec":"specs/budget.md"}
+  ```
+
+  Single-line JSON; 2–6 options, your recommendation first and marked `recommended`; `multi` when several may be
+  picked; `ledger` = a short topic when the answer settles a decision of the spec. **The dashboard then writes that
+  `D-nnn` line itself, with the user's own words (`source: user`) — do not write it yourself;** you still record
+  your own assumptions (an answer of "you decide"). In an interactive terminal session, just ask in plain words.
+  One `ask` per turn; the final-question-mark fallback (a last line ending with "?") still works, without buttons.
 - **Stack is never imposed.** Do not open with technology. Ask the **usage context first** — who uses it,
   on what devices, where it runs (their laptop, a server they have, a platform), how many people, how
   sensitive the data. Then **propose the best stack for that context, with the reason**, and let the user
@@ -105,6 +118,8 @@ A decision-blocking gap that is not yours to settle is a `need`, raised per `pol
 ## Quality bar
 - [ ] The Project card, memory and specs were read first; nothing the code can answer was asked.
 - [ ] One question per turn, each with a recommended answer and a one-line reason.
+- [ ] Through the dashboard, the question was ONE `::spectoflow ask` line (single-line JSON, recommendation first,
+      `ledger` set for spec decisions) and a decision the dashboard records was not written twice.
 - [ ] The rubric stayed hidden: no checklist shown, questions ordered by cost of uncertainty.
 - [ ] For a new project, usage context came before any stack talk; the stack was proposed with a reason and
       the user's override honored.

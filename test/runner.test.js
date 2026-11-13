@@ -232,7 +232,7 @@ test('a stream-json agent: text keeps flowing through the sentinel pipeline, usa
   const rt = store.readRuntime(proj);
   assert.ok(rt.messages.some((m) => m.role === 'developer' && /finished T-001/.test(m.text)), 'sentinel parsed');
   const end = events.find((e) => e.type === 'run-end');
-  const expected = { inputTokens: 10, outputTokens: 20, cacheReadTokens: 300, cacheCreationTokens: 400, costUsd: 0.05, durationMs: 1234, numTurns: 2, sessionId: 'sess-123' };
+  const expected = { inputTokens: 10, outputTokens: 20, cacheReadTokens: 300, cacheCreationTokens: 400, costUsd: 0.05, durationMs: 1234, numTurns: 2, sessionId: 'sess-123', model: null };
   assert.deepStrictEqual(end.usage, expected);
   assert.deepStrictEqual(rt.agents[0].usage, expected);
   assert.strictEqual(rt.usage.byAgent.claude.runs, 1);
@@ -247,7 +247,9 @@ test('a custom runner keeps plain text unless the project sets runnerOutput: not
   const raw = events.filter((e) => e.type === 'run-line').map((e) => e.chunk).join('');
   assert.match(raw, /"type":"result"/, 'the NDJSON is shown as the plain text it is');
   assert.strictEqual(events.find((e) => e.type === 'run-end').usage, undefined);
-  assert.strictEqual(store.readRuntime(proj).usage, undefined);
+  const usage = store.readRuntime(proj).usage;
+  assert.ok(!usage || (!usage.byAgent && !usage.byDay), 'no totals are made up');
+  assert.deepStrictEqual(usage && usage.unreported, { claude: 1 }, 'a finished run without usage is counted as not reported');
 });
 
 test('resolveRunnerOutput: registry default → its format, explicit setting wins, custom command → text', () => {

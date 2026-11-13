@@ -28,7 +28,8 @@ const ctx = (extra = {}) => ({ emit() {}, remote: false, ...extra });
 test('a fresh config.json carries no per-viewer key', () => {
   const d = project();
   for (const k of VIEWER) assert.ok(!(k in cfgOf(d)), `${k} is not in config.json`);
-  for (const k of ['mode', 'language', 'agent', 'kanbanColumns', 'navTabs', 'workflowAutoEnable', 'memoryAutoAdd']) assert.ok(k in cfgOf(d), `${k} stays project-level`);
+  for (const k of ['mode', 'language', 'agent', 'kanbanColumns', 'workflowAutoEnable', 'memoryAutoAdd']) assert.ok(k in cfgOf(d), `${k} stays project-level`);
+  assert.ok(!('navTabs' in cfgOf(d)), 'no saved tab list: a new project gets the tabs its modules suggest (lib/nav.js)');
 });
 
 test('settings.save sends viewer keys to the workspace and project keys to config.json', async () => {

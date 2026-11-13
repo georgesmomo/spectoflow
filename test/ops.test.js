@@ -110,8 +110,8 @@ test('settings.save accepts a valid kanbanColumns subset/kanbanPageSize (Sous-pr
 
 test('settings.save accepts a valid navTabs reorder/enable-state (Sous-projet C, Task 1) and rejects an invalid one', async () => {
   const root = project(); const c = ctx();
-  const NATIVE = ['board', 'chat', 'requests', 'attention', 'backlog', 'workflow', 'team', 'files', 'notes', 'meeting', 'info', 'docs', 'brain', 'personalize'];
-  const reordered = ['chat', 'board', 'requests', 'attention', 'backlog', 'workflow', 'team', 'files', 'notes', 'meeting', 'info', 'docs', 'brain', 'personalize']
+  const NATIVE = ['board', 'chat', 'requests', 'attention', 'backlog', 'workflow', 'team', 'files', 'costs', 'notes', 'meeting', 'info', 'docs', 'brain', 'personalize'];
+  const reordered = ['chat', 'board', 'requests', 'attention', 'backlog', 'workflow', 'team', 'files', 'costs', 'notes', 'meeting', 'info', 'docs', 'brain', 'personalize']
     .map((id) => ({ id, enabled: id !== 'requests' }));
   const r = await ops['settings.save'](root, { navTabs: reordered }, c);
   assert.deepStrictEqual(r.config.navTabs, reordered);
@@ -141,6 +141,11 @@ test('settings.save accepts a valid navTabs reorder/enable-state (Sous-projet C,
   // a non-array is ignored entirely
   const r6 = await ops['settings.save'](root, { navTabs: 'board' }, c);
   assert.deepStrictEqual(r6.config.navTabs, before.navTabs);
+
+  // null forgets the saved list: the project goes back to the tabs its modules suggest
+  const r7 = await ops['settings.save'](root, { navTabs: null }, c);
+  assert.ok(!('navTabs' in r7.config));
+  assert.ok(!('navTabs' in JSON.parse(fs.readFileSync(path.join(root, '.spectoflow', 'config.json'), 'utf8'))));
 });
 
 test('settings.save persists a valid commands array (trimmed, clamped, enabled coerced, deduped)', async () => {

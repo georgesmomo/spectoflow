@@ -18,7 +18,7 @@ test('claude stream-json: assistant text lines come out, system/rate-limit/resul
     J(CLAUDE_RESULT),
   ]);
   assert.deepStrictEqual(out, ['line one', '::spectoflow role=qa kind=status msg=ok']);
-  assert.deepStrictEqual(p.usage(), { inputTokens: 2, outputTokens: 4, cacheReadTokens: 11382, cacheCreationTokens: 27350, costUsd: 0.2211, durationMs: 4794, numTurns: 3, sessionId: 'S1' });
+  assert.deepStrictEqual(p.usage(), { inputTokens: 2, outputTokens: 4, cacheReadTokens: 11382, cacheCreationTokens: 27350, costUsd: 0.2211, durationMs: 4794, numTurns: 3, sessionId: 'S1', model: null });
   assert.strictEqual(p.sessionId(), 'S1');
 });
 
@@ -55,7 +55,7 @@ test('codex jsonl: agent messages are text, turn usage is summed (cached input s
     J({ type: 'turn.completed', usage: { input_tokens: 50, cached_input_tokens: 0, output_tokens: 5 } }),
   ]);
   assert.deepStrictEqual(out, ['hello', 'world']);
-  assert.deepStrictEqual(p.usage(), { inputTokens: 110, outputTokens: 12, cacheReadTokens: 40, cacheCreationTokens: 0, costUsd: null, durationMs: 0, numTurns: 2, sessionId: 'T1' });
+  assert.deepStrictEqual(p.usage(), { inputTokens: 110, outputTokens: 12, cacheReadTokens: 40, cacheCreationTokens: 0, costUsd: null, durationMs: 0, numTurns: 2, sessionId: 'T1', model: null });
 });
 
 test('codex jsonl: a failed turn is reported once (error + turn.failed carry the same message), warnings stay quiet', () => {
