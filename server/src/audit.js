@@ -15,8 +15,9 @@ const SECRET_VALUE_RES = [
   /\bsk-[A-Za-z0-9_-]{12,}/g,               // Anthropic / OpenAI style keys
   /\bspf_[A-Za-z0-9_-]{8,}/g,               // this server's own session / machine / invitation tokens
   /\bAIza[0-9A-Za-z_-]{20,}/g,              // Google API keys
-  /\bgh[pousr]_[A-Za-z0-9]{20,}/g,          // GitHub tokens
-  /\bglpat-[A-Za-z0-9_-]{16,}/g,            // GitLab personal access tokens
+  /\bgh[pousr]_[A-Za-z0-9_]{20,}/g,         // GitHub tokens (classic, OAuth, user-to-server, installation — also the newer JWT-shaped ones)
+  /\bgithub_pat_[A-Za-z0-9_]{20,}/g,        // GitHub fine-grained personal access tokens
+  /\bgl[a-z]{2,6}-[A-Za-z0-9_-]{16,}/g,     // GitLab tokens and application secrets (glpat-, gloas-, glptt-, glrt-, …)
   /\bBearer\s+[A-Za-z0-9._~+/=-]{12,}/gi,   // an Authorization header's value
 ];
 const MASK = '[redacted]';

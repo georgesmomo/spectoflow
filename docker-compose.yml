@@ -68,6 +68,37 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # The team runner (D86, optional): a machine in a container that hosts the server's projects, with git, the spectoflow CLI and the
+  # Claude Code and Codex CLIs. It is not started by a plain `docker compose up`: enable it with the `runner` profile, after creating
+  # a machine token and writing runner/runner.env (see runner/runner.env.example and server/docs/runner.md):
+  #   docker compose --profile runner up -d --build runner
+  # Then sign in to the agents you use, inside it (spectoflow never handles that token):
+  #   docker compose exec runner claude login        (and: docker compose exec runner codex login)
+  # It has its own env file on purpose — it must not receive the server's database or SMTP credentials.
+  runner:
+    profiles: ["runner"]
+    build:
+      context: .
+      dockerfile: runner/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./runner/runner.env
+    environment:
+      SPECTOFLOW_RUNNER: "1"
+    volumes:
+      - runner-workspace:/workspace     # the clones, the isolated work, the hub's own state
+      - runner-home:/home/node          # where the agents keep their own sign-in
+    depends_on:
+      server:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   mysql-data:
   caddy-data:
+  runner-workspace:
+  runner-home:

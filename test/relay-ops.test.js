@@ -11,7 +11,6 @@ const { ROUTES } = require('../lib/dashboard/routes');
 
 const LOCAL_ONLY = [
   'worktree.merge', 'worktree.pr',          // change the owner's branches / push from their machine
-  'deliver.run',                            // runs docker / ssh on the owner's machine (online deploy is phase 6)
   'meeting.generate',                       // not offered online
   'project.update', 'runners.trust',        // write framework files / trust a command on this machine
   'brain.read', 'brain.add', 'brain.settings', 'brain.confirm', 'brain.update', 'brain.remove', 'memory.move', // the owner's personal second brain
@@ -38,6 +37,18 @@ test('everything that starts an agent needs project.run_agents (D85); editing ne
   assert.strictEqual(relayed.get('files.write'), 'project.write');
   assert.strictEqual(relayed.get('run.stop'), 'project.write', 'stopping a run is a write, not a run');
   assert.strictEqual(relayed.get('project.read'), 'project.read');
+});
+
+test('deliver.run is relayed (D86), gated by project.deliver alone: no agent account, no other permission', () => {
+  assert.strictEqual(relayed.get('deliver.run'), 'project.deliver');
+  assert.deepStrictEqual([...relayed].filter(([, p]) => p === 'project.deliver').map(([o]) => o), ['deliver.run']);
+  const m = src.match(/const RUN_OPS = new Set\(\[([^\]]*)\]\)/);
+  assert.ok(!m[1].includes('deliver.run'), 'a delivery starts no agent, so it resolves no agent account');
+});
+
+test('the team server\'s repository operations are not routes: nothing a browser can reach through the relay leads to them', () => {
+  const routed = new Set(ROUTES.map((r) => r[2]));
+  for (const o of ['repo.sync', 'repo.push', 'repo.pr']) { assert.ok(!routed.has(o), `${o} must not be a dashboard route`); assert.ok(!relayed.has(o), `${o} must not be in OP_PERMISSIONS`); }
 });
 
 test('every relayed op that spawns an agent resolves an agent account in the relay (RUN_OPS), and only those', () => {

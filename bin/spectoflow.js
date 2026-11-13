@@ -590,6 +590,13 @@ async function runCustomize(kind) {
 // global registry first, then either joins an already-running hub or spawns a new one — probing first
 // so a second start just reports the running one instead of spawning a duplicate.
 async function startDashboard() {
+  // --foreground (D86): the hub in THIS process, for a container (the team runner image) whose main process must not return.
+  // No registration, no detaching, no prompt: configured by SPECTOFLOW_HOME / SPECTOFLOW_PORT / SPECTOFLOW_SERVER_URL … only.
+  if (argv.includes('--foreground')) {
+    process.env.SPECTOFLOW_PORT = String(resolvePort(argv));
+    require(path.join(KIT, 'lib', 'dashboard', 'hub-server.js'));
+    return;
+  }
   if (!(await resolveDashboardUrl())) return;
   const root = process.cwd();
   workspace.migrateLegacyHome();
@@ -810,11 +817,12 @@ const HELP = {
   ${c.g('--force')} (${c.g('-f')}) overwrites a diverged file in place instead of dropping a ${c.dim('*.new')}
   — use it when you know you have no local edits worth keeping (e.g. a file stuck diverged from an
   earlier update). It never touches config.json, workflow.md, specs/ or plans/.`,
-  dashboard: `${c.bold('spectoflow dashboard')} ${c.dim('[--port=NNNN] [--url=<u>] [init|status|stop|restart|create|validate|login|logout|publish|unpublish]')}\n
+  dashboard: `${c.bold('spectoflow dashboard')} ${c.dim('[--port=NNNN] [--url=<u>] [--foreground] [init|status|stop|restart|create|validate|login|logout|publish|unpublish]')}\n
   Start the local control plane in the ${c.bold('background')} (default ${c.dim('4319')} or
   ${c.dim('$SPECTOFLOW_PORT')}) and hand the prompt back. ${c.g('--url=<u>')} sets which dashboard this
   project talks to (${c.dim('~/.spectoflow/config.json → dashboard.url')}) — asked once, interactively,
-  the first time you ever run a dashboard command; answer it up front with this flag instead. Subcommands:
+  the first time you ever run a dashboard command; answer it up front with this flag instead. ${c.g('--foreground')}
+  keeps the hub in this process (a container's main process: the team runner image does this). Subcommands:
     ${c.g('init')}      create/move the dashboard workspace: ${c.dim('[--path=<dir>] [--port=N] [--name=…] [--design=<id>]')}
     ${c.g('status')}    is it running? (url + pid)
     ${c.g('stop')}      stop it            ${c.dim('(alias: spectoflow stop)')}

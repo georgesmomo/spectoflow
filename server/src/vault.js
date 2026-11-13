@@ -1,6 +1,6 @@
 'use strict';
 /*
- * The vault: secrets (an agent API key today, repository tokens in the next release) encrypted at rest with AES-256-GCM
+ * The vault: secrets (agent API keys, repository tokens, the GitHub App's private key) encrypted at rest with AES-256-GCM
  * under a server master key that lives in the environment, never in the database.
  *
  *   SPECTOFLOW_VAULT_KEY   32 random bytes, base64 (`openssl rand -base64 32`, or `node cli.js vault key`).
@@ -19,9 +19,14 @@ class VaultError extends Error {
   constructor(code, message) { super(message); this.name = 'VaultError'; this.code = code; }
 }
 
-// The columns that hold an envelope: rotation re-seals every one of them. The next release's repository tokens register theirs here.
+// The columns that hold an envelope: rotation re-seals every one of them (and a new secret column must be listed here, or a rotation
+// would leave it sealed under the old key).
 const SECRET_COLUMNS = [
   { table: 'agent_accounts', idColumn: 'id', column: 'secret_ciphertext', purpose: 'agent-account' },
+  { table: 'integrations', idColumn: 'provider', column: 'client_secret_ciphertext', purpose: 'integration-client-secret' },
+  { table: 'integrations', idColumn: 'provider', column: 'private_key_ciphertext', purpose: 'integration-private-key' },
+  { table: 'integrations', idColumn: 'provider', column: 'webhook_secret_ciphertext', purpose: 'integration-webhook-secret' },
+  { table: 'repo_connections', idColumn: 'id', column: 'secret_ciphertext', purpose: 'repo-connection' },
 ];
 
 function parseKey(b64) {

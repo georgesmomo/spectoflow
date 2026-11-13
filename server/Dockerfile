@@ -32,6 +32,8 @@ COPY lib/dashboard/routes.js /app/lib/dashboard/routes.js
 # until 0.5.0 — it could not start), and connections.js / relay.js share the agent-account catalog with the local hub.
 COPY lib/dashboard/inject-design.js /app/lib/dashboard/inject-design.js
 COPY lib/agent-accounts.js /app/lib/agent-accounts.js
+# Repository credentials on the wire (0.6.0): the server builds commit messages and validates what it sends with the same file the runner uses.
+COPY lib/repo-auth.js /app/lib/repo-auth.js
 COPY lib/dashboard/public /app/lib/dashboard/public
 RUN chmod +x docker-entrypoint.sh
 USER node

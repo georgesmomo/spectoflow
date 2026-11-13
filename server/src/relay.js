@@ -26,6 +26,9 @@ const OP_PERMISSIONS = {
   // without being able to spend an agent account.
   'run.start': 'project.run_agents', 'chat.summarize': 'project.run_agents',
   'orchestrate.start': 'project.run_agents', 'orchestrate.approve': 'project.run_agents', 'orchestrate.resume': 'project.run_agents', 'ask.answer': 'project.run_agents',
+  // Delivering from the online dashboard (D86): its own permission, audited with the actor. The machine decides what may be delivered
+  // (an ssh environment, or compose on a team runner, and only when the owner allowed remote runs: lib/dashboard/ops.js).
+  'deliver.run': 'project.deliver',
   'settings.save': 'project.manage_settings',
   'attention.add': 'project.write', 'attention.promote': 'project.write', 'attention.update': 'project.write', 'attention.remove': 'project.write',
   // The project memory is the project's; `memory.move` is not listed (it touches the owner's second brain).
@@ -56,6 +59,7 @@ function summarizeOp(op, args) {
   if (op === 'run.start') return { detail: { promptChars: typeof a.prompt === 'string' ? a.prompt.length : 0 } };
   if (op === 'orchestrate.start') return { detail: { requestChars: typeof a.request === 'string' ? a.request.length : 0 } };
   if (op === 'orchestrate.approve') return { detail: { decision: str(a.decision) } };
+  if (op === 'deliver.run') return { target: str(a.env) };
   if (a.id !== undefined) return { target: str(String(a.id)) };
   return {};
 }
@@ -104,6 +108,7 @@ function registerRelay(app, { db, registry, vault, audit }) {
 
   async function processFrame(machineId, frame) {
     if (frame.type === 'hello') {
+      registry.entry(machineId).runner = frame.runner === true; // a team runner (SPECTOFLOW_RUNNER=1) — the only machine that accepts `provision`
       const seen = new Set();
       for (const p of frame.projects || []) {
         const row = await db.upsertProject({ machineId, localId: p.localId, name: p.name, kind: p.kind || 'spectoflow' });
@@ -188,6 +193,14 @@ function registerRelay(app, { db, registry, vault, audit }) {
       const delivered = registry.send(machineId, frame);
       if (!delivered) { clearTimeout(timer); pending.delete(frame.reqId); resolve({ offline: true }); }
     });
+  }
+
+  // The server's own calls to a machine (D86: provision a runner, push a branch, sync): a frame the server builds itself, never
+  // one a browser caused through the ROUTES table. → { result } | { error: {status,message} } | { offline } | { timedOut }.
+  async function callMachine(machineId, frame) {
+    const reqId = crypto.randomUUID();
+    const out = await sendOp(machineId, { ...frame, reqId });
+    return out.error || out.offline || out.timedOut ? out : { result: out.result === undefined ? {} : out.result };
   }
 
   // Resolves to exactly one of 'ok' | 'forbidden' | 'not-member'. A real member missing the specific
@@ -282,7 +295,11 @@ function registerRelay(app, { db, registry, vault, audit }) {
     if (opName === 'project.read') {
       const row = await db.findProject(serverId);
       const snapshot = row && row.last_snapshot ? JSON.parse(row.last_snapshot) : {};
-      return { ...snapshot, online: st.connected, lastSeen: st.lastSeen };
+      // The repository linked to this project (D86): what the shared dashboard needs to offer "open a pull request".
+      const link = await db.getProjectRepo(serverId);
+      const perms = link ? await db.resolveProjectPermissions(req.user.id, serverId) : null;
+      const repo = link ? { provider: link.provider, fullName: link.fullName, webUrl: link.webUrl, defaultBranch: link.defaultBranch, canPr: perms.has('project.write') } : undefined;
+      return { ...snapshot, online: st.connected, lastSeen: st.lastSeen, ...(repo ? { repo } : {}) };
     }
     if (!st.connected) return reply.code(503).send({ error: `${owner.localId} is offline (last seen ${st.lastSeen || 'never'}).` });
     const audited = required !== 'project.read';
@@ -346,7 +363,7 @@ function registerRelay(app, { db, registry, vault, audit }) {
     return (snapshot && snapshot.config) || {};
   }
 
-  return { onFrame, getVisibleConfig };
+  return { onFrame, getVisibleConfig, callMachine };
 }
 
 module.exports = { registerRelay };

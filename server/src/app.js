@@ -13,6 +13,7 @@ const { registerConnector, createRegistry } = require('./connector');
 const { injectDesign } = require('../../lib/dashboard/inject-design');
 const { createVault } = require('./vault');
 const { createAudit, scrubString, SECRET_KEY_RE } = require('./audit');
+const { createRepos } = require('./repos');
 
 // Request bodies are small JSON documents (credentials, role edits, op arguments). 1 MB is plenty;
 // the one large payload, a project snapshot, travels over the machine's WebSocket (its own limit).
@@ -48,7 +49,7 @@ function loggerOptions(opt) {
   };
 }
 
-async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, registry, emailer, baseUrl, revocationCheckMs, logger, vault }) {
+async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, registry, emailer, baseUrl, revocationCheckMs, logger, vault, fetch: fetchImpl }) {
   const app = Fastify({ trustProxy: !!trustProxy, bodyLimit: BODY_LIMIT, logger: logger ? loggerOptions(logger) : false });
   registerSecurity(app, { baseUrl, insecureDev });
   const PUBLIC_DIR = publicDir || path.resolve(__dirname, '..', '..', 'lib', 'dashboard', 'public');
@@ -79,8 +80,13 @@ async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, regis
   await registerAccount(app, { db, insecureDev, baseUrl, audit });
   const { registerProjects } = require('./routes/projects');
   await registerProjects(app, { db });
+  // Repositories (D86): GitHub / GitLab connections, the repository a project is linked to, the git flow. `fetch` is injectable (tests).
+  const repos = createRepos({ db, vault: theVault, fetch: fetchImpl || globalThis.fetch, baseUrl });
+  app.decorate('repos', repos);
+  const { registerRepos } = require('./routes/repos');
+  await registerRepos(app, { db, repos, relay, registry: reg, audit, baseUrl, insecureDev });
   const { registerConnections } = require('./routes/connections');
-  await registerConnections(app, { db, vault: theVault, audit });
+  await registerConnections(app, { db, vault: theVault, audit, repos, registry: reg, baseUrl, insecureDev });
   const { registerAudit } = require('./routes/audit');
   await registerAudit(app, { db });
   app.decorate('connectorRegistry', reg);

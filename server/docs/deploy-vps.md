@@ -117,6 +117,13 @@ docker compose up -d --build
 Migrations re-run automatically and safely on the new container's start — there is no separate
 migration step to remember.
 
+## Optional: GitHub / GitLab and a team runner
+
+Once the server is up behind `BASE_URL` and has a vault key (`server/vault.env`), connect GitHub and GitLab from the Connections page
+([`repositories.md`](repositories.md)) and, if you want projects hosted on the server's side rather than on members' laptops, start the
+runner container with the `runner` profile ([`runner.md`](runner.md)): `docker compose --profile runner up -d --build runner`, after
+writing `runner/runner.env` (its own file: it never receives the server's database or SMTP credentials).
+
 ## Troubleshooting
 
 - **Caddy can't get a certificate**: confirm your domain's DNS `A` record actually points at this

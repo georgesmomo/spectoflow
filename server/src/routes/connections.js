@@ -19,6 +19,8 @@
  */
 const agentAccounts = require('../../../lib/agent-accounts');
 const { VaultError } = require('../vault');
+const { buildOverview } = require('./repos');
+const { REPOS_SECTION_HTML, REPOS_SCRIPT } = require('./repos-page');
 
 const cleanLabel = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) : '');
 const limit = (max) => ({ config: { rateLimit: { max, timeWindow: '15 minutes' } } });
@@ -27,7 +29,7 @@ function agentOfSnapshot(row) {
   try { const c = row && row.last_snapshot ? JSON.parse(row.last_snapshot).config : null; return (c && typeof c.agent === 'string' && c.agent) || 'claude'; } catch (_) { return 'claude'; }
 }
 
-async function registerConnections(app, { db, vault, audit }) {
+async function registerConnections(app, { db, vault, audit, repos, registry, baseUrl, insecureDev }) {
   // 404 for someone who is not a member at all (as everywhere here), 403 for a member without the permission.
   async function need(req, reply, projectId, permission) {
     const perms = await db.resolveProjectPermissions(req.user.id, projectId);
@@ -59,11 +61,15 @@ async function registerConnections(app, { db, vault, audit }) {
       }) : [];
       return {
         id: p.id, name: p.name, agent: agentOfSnapshot(p), machineId: p.machine_id,
-        canShare: canUse, canManage, canRun: perms.has('project.run_agents'), canViewAudit: perms.has('project.view_audit'), canManageMembers: perms.has('project.manage_members'),
+        canLinkRepo: perms.has('project.manage_settings'), canShare: canUse, canManage, canRun: perms.has('project.run_agents'), canViewAudit: perms.has('project.view_audit'), canManageMembers: perms.has('project.manage_members'),
         forbidPersonal: await db.getForbidPersonal(p.id), preferredAccountId: await db.getPreferredAccount(p.id, uid), shared,
       };
     }));
+    const baseOf = baseUrl || (insecureDev ? `http://${req.headers.host}` : null);
+    const repositories = repos ? await buildOverview({ db, registry, userId: uid, baseUrl: baseOf, github: repos.github, projectIds: projects.map((p) => p.id) }) : undefined;
+    if (repositories) for (const p of projects) { p.repo = repositories.links[p.id] || null; }
     return {
+      repositories,
       vault: { available: vault.available, ephemeral: vault.ephemeral },
       agents: agentAccounts.AGENTS.map((a) => ({ id: a.id, label: a.label, apiKey: !!a.apiKeyEnv, note: agentAccounts.vendorNote(a.id) })),
       machines, accounts, projects, maxAccounts: db.MAX_ACCOUNTS_PER_USER,
@@ -199,8 +205,7 @@ form.add{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 <h2>Projects</h2>
 <div id="projects"></div>
 
-<h2>Repository connections</h2>
-<p class="muted">GitHub and GitLab connections arrive with the next release. There is nothing to configure here yet.</p>
+${REPOS_SECTION_HTML}
 
 <script>
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -242,7 +247,7 @@ function projectBlock(p) {
     + (s.keyHint ? ' · key ' + esc(s.keyHint) : '') + '</span></div>' + ((s.mine || p.canManage) ? '<button data-unshare="' + esc(s.id) + '" data-project="' + esc(p.id) + '">Stop sharing</button>' : '') + '</div>').join('');
   const forbid = p.canManage ? '<label class="ctl" style="margin:8px 0"><input type="checkbox" data-forbid="' + esc(p.id) + '"' + (p.forbidPersonal ? ' checked' : '') + ' /> Forbid personal accounts on this project: only shared accounts may run agents</label>' : (p.forbidPersonal ? '<p class="muted">Personal accounts are forbidden on this project: only shared accounts run agents.</p>' : '');
   const links = '<span class="muted">' + (p.canManageMembers ? '<a href="/projects/' + encodeURIComponent(p.id) + '/members">Members</a>' : '') + (p.canViewAudit ? ' · <a href="/projects/' + encodeURIComponent(p.id) + '/audit">Audit log</a>' : '') + '</span>';
-  return '<div class="box"><h3 style="margin-top:0">' + esc(p.name) + ' ' + links + '</h3>' + forbid + pref
+  return '<div class="box"><h3 style="margin-top:0">' + esc(p.name) + ' ' + links + '</h3>' + forbid + pref + (typeof repoProjectLine === 'function' ? repoProjectLine(p) : '')
     + (p.canShare || p.canManage ? '<div class="muted">Shared accounts</div>' + (sharedRows || '<p class="muted">None yet.</p>') : '<p class="muted">You cannot use or share accounts on this project.</p>') + '</div>';
 }
 
@@ -271,6 +276,7 @@ async function load() {
   document.getElementById('accounts').innerHTML = state.accounts.length ? state.accounts.map(accountRow).join('') : '<p class="muted">You have not added an account yet.</p>';
   document.getElementById('projects').innerHTML = state.projects.length ? state.projects.map(projectBlock).join('') : '<p class="muted">No project is shared with you yet.</p>';
   fillForm();
+  if (typeof renderRepos === 'function') renderRepos();
 }
 
 document.getElementById('agent').addEventListener('change', fillForm);
@@ -303,6 +309,7 @@ document.addEventListener('change', async (e) => {
   if (d.forbid) { const r = await send('PUT', '/api/projects/' + encodeURIComponent(d.forbid) + '/account-settings', { forbidPersonalAccounts: e.target.checked }); say(r.ok ? '' : r.body.error); load(); }
 });
 load();
+${REPOS_SCRIPT}
 </script></body></html>`;
 
 module.exports = { registerConnections, CONNECTIONS_PAGE_HTML };
