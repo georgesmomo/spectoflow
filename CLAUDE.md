@@ -5,6 +5,27 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D23), `docs/ROADMAP.md` (what's next).
 
+## What exists (v0.39.0 — see DECISIONS D84: phase 5, the Studio)
+
+**Structured questions, session resume, live graph, Costs, reduced nav.** `lib/ask.js` is the protocol: an agent started by
+the dashboard prints ONE line `::spectoflow ask {"question","options":[{label,description,recommended}],"multi","allowOther",
+"ledger","spec","role"}` (bounded, options numbered `o1…` by us, idempotent normalisation, answers built from option ids only;
+the plain final-"?" line stays as a free-text fallback). `runner.js` parses it: a chat run leaves `runtime.ask`, a workflow step
+goes `awaiting_answer` with `n.ask` (`lib/flow/engine.js`). Op `ask.answer` (route `/api/ask/answer`, in the relay's
+`OP_PERMISSIONS` as `project.write`; `test/relay-ops.test.js` forces every op to be relayed or local-only on purpose) validates,
+records the choice in the spec's `## Decisions` through `lib/ask-ledger.js` (only a `.md` under the specs folder), then resumes.
+Sessions: `lib/agent-output.js` captures `session_id` / `thread_id` (validated, never an option) and the model; the registry
+(`adapters.resumeArgs`) holds `claude --resume <id>` / `codex exec <opts> resume <id>`; `runner.usableSession` resumes only the
+same agent + registry command + same cwd, < 48 h, else a fresh run with a compact hand-off. The chat continues its session by
+default (`runtime.sessions.chat`; Clear/Summarize reset it); a step resumes after an answer (`n.session`). A resumed Claude run
+reports the session's CUMULATIVE `total_cost_usd`, so its own cost is the difference. Costs: `runtime.usage` gains
+`byModel/byStep/unreported/costRuns`, steps keep books (`engine.recordRun`), `lib/costs.js` → `project.read.costs` → the **Costs**
+tab (honest "not reported", never an estimate). Workflow tab: live run bar, `?` on the asking step, `↺ n/max`, skip reasons on the
+step, per-step cost. Nav: `lib/nav.js` (→ `P.nav`) — a new project shows Board, Chat, Workflow, Files, Costs, Personalize + what
+its modules call for; `templates/config.json` no longer carries `navTabs`, a saved list is kept (new tabs are inserted after
+their predecessor), `settings.save {navTabs:null}` resets. `NATIVE_TABS` is now 15 (`ops.js` + `app.js` + `ROUTES`).
+Verified with a real `claude -p` (same session id after the answer) and a real headless Chrome; not with a full Codex turn.
+
 ## What exists (v0.38.0 — see DECISIONS D83: phase 4, local delivery)
 
 **Agent permission profiles + `spectoflow deliver`.** The agent registry (`lib/adapters.js`) maps `permissions:
@@ -36,7 +57,7 @@ mode, bounded reject loops), `runs.js` (`.spectoflow/runs/<id>/state.json` + `lo
 (test = the card's `Test:` line run without a shell; artifact; health = asks the delivered app, since 0.38), `index.js` (the service), `cli.js` →
 `spectoflow next|done|flow` for an agent with no dashboard. `dashboard/orchestrator.js` drives the same engine (mirror in
 `runtime.orchestration`, briefs between steps, `awaiting_answer`, `orchestrate.resume`, `config.flowParallel`); the Workflow
-tab draws the graph. Not relayed yet: `orchestrate.resume` is missing from `server/src/relay.js` `OP_PERMISSIONS`.
+tab draws the graph. (`orchestrate.resume` is relayed like the other run ops.)
 
 ## What exists (v0.35.0 — see DECISIONS D80)
 
