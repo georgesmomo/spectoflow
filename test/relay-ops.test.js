@@ -30,9 +30,21 @@ test('every dashboard operation is relayed with a permission, or local-only on p
   for (const o of relayed.keys()) assert.ok(ops.includes(o), `${o} is relayed but is no route`);
 });
 
-test('answering a question and resuming a run are relayed as project writes; reading is project.read', () => {
-  assert.strictEqual(relayed.get('ask.answer'), 'project.write');
-  assert.strictEqual(relayed.get('orchestrate.resume'), 'project.write');
-  assert.strictEqual(relayed.get('orchestrate.approve'), 'project.write');
+test('everything that starts an agent needs project.run_agents (D85); editing needs project.write; reading is project.read', () => {
+  const STARTS_AGENTS = ['run.start', 'chat.summarize', 'orchestrate.start', 'orchestrate.resume', 'orchestrate.approve', 'ask.answer', 'worktree.start', 'worktree.feedback'];
+  for (const o of STARTS_AGENTS) assert.strictEqual(relayed.get(o), 'project.run_agents', o);
+  // Nothing else may require it: an op that does not start an agent is not gated on running one.
+  assert.deepStrictEqual([...relayed].filter(([, p]) => p === 'project.run_agents').map(([o]) => o).sort(), [...STARTS_AGENTS].sort());
+  assert.strictEqual(relayed.get('files.write'), 'project.write');
+  assert.strictEqual(relayed.get('run.stop'), 'project.write', 'stopping a run is a write, not a run');
   assert.strictEqual(relayed.get('project.read'), 'project.read');
+});
+
+test('every relayed op that spawns an agent resolves an agent account in the relay (RUN_OPS), and only those', () => {
+  const m = src.match(/const RUN_OPS = new Set\(\[([^\]]*)\]\)/);
+  assert.ok(m, 'RUN_OPS is declared in server/src/relay.js');
+  const runOps = [...m[1].matchAll(/'([a-z.A-Z]+)'/g)].map((x) => x[1]).sort();
+  // orchestrate.approve releases a gate on a run that already has its account; it does not start an agent itself.
+  assert.deepStrictEqual(runOps, ['chat.summarize', 'ask.answer', 'orchestrate.resume', 'orchestrate.start', 'run.start', 'worktree.feedback', 'worktree.start'].sort());
+  for (const o of runOps) assert.strictEqual(relayed.get(o), 'project.run_agents', o);
 });

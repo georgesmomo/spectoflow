@@ -2517,3 +2517,130 @@
   `claude` de bout en bout (chat : carte, réponse, `--resume`, registre, coût compté une fois ; étape : reprise compacte puis étape
   suivante à neuf ; commande personnalisée ; question simple ; droits distants), registre confiné, moteur, agrégation des coûts,
   navigation (suggestions, liste enregistrée, insertion, Personalize), chaînes en 6 langues, opérations relayées. Serveur 136/136.
+
+### D85 — phase 6a « équipe, premier palier » : comptes d'agent, coffre, écran Connections, journal d'audit, permissions fines (0.40.0, serveur 0.5.0)
+
+- **Décisions du propriétaire mises en œuvre (d07, r08).** Pour chaque agent, un membre enregistre dans ses propres réglages soit un
+  **compte API** (une clé), soit une **connexion d'abonnement** ; il peut le **partager sur un projet** ; les membres utilisent le compte
+  partagé ou le leur ; un administrateur du projet peut **interdire les comptes personnels**. spectoflow **ne collecte ni ne relaie
+  jamais un jeton d'abonnement** : Anthropic interdit à une application tierce de collecter ou d'intermédier des identifiants Claude.ai
+  et de faire passer des requêtes d'autres utilisateurs par un abonnement Free/Pro/Max/Ultra (page « Legal and compliance » de Claude
+  Code, relue pour l'occasion). Un « compte abonnement » côté serveur n'est donc qu'un **enregistrement** : l'agent, la machine où le
+  membre s'est connecté lui-même au CLI officiel, le libellé, et qui peut l'utiliser. Aucun secret.
+- **Le coffre** (`server/src/vault.js`). AES-256-GCM, clé maître dans `SPECTOFLOW_VAULT_KEY` (32 octets en base64 ; `node cli.js vault key`
+  en fabrique une). L'enveloppe `v1.<id de clé>.<iv>.<tag>.<chiffré>` dit **quelle clé** l'a scellée (un identifiant dérivé par HMAC, jamais
+  la clé) : une mauvaise clé se distingue d'une enveloppe abîmée. Elle est **liée à sa ligne** par les données associées de GCM
+  (`agent-account:<id>`) : un chiffré recopié dans le compte d'un autre, ou abîmé d'un seul octet, est refusé et non déchiffré (testé sur
+  l'IV, le tag et le chiffré). Sans clé le serveur **démarre quand même** (une instance qui ne stocke aucun secret ne doit pas casser à la
+  mise à jour) mais **refuse de stocker** un secret (503, message qui nomme la variable) ; `--insecure-dev` fabrique une clé éphémère et
+  le dit (ce qu'elle scelle ne survit pas au redémarrage) ; une clé mal formée **refuse de démarrer** (jamais remplacée en silence).
+  **Rotation** : `node cli.js vault rotate` re-scelle tout dans **une transaction** (une enveloppe illisible avec la clé actuelle
+  l'annule, rien ne change) avec `SPECTOFLOW_VAULT_KEY_NEW` ou `--generate` (clé affichée une fois) ; `vault status` compte ce que la clé
+  courante ouvre. La liste des colonnes à re-sceller (`SECRET_COLUMNS`) est la seule chose à compléter pour les jetons de dépôt de la 6b.
+- **Une clé n'est montrée nulle part après sa saisie.** Elle ne ressort d'aucune API (un indice `…abcd` et une empreinte SHA-256 de 12
+  caractères), d'aucune page, d'aucune ligne de journal, d'aucune colonne autre que l'enveloppe, d'aucune entrée d'audit. Le modèle
+  `accounts` n'a qu'**une** lecture du chiffré (`getSecretEnvelope`, appelée par le relais au lancement d'un run) : aucune liste ne peut le
+  porter par accident. Le journal de Fastify passe par une **dépuration** (`hooks.logMethod` : tout argument est nettoyé des motifs
+  `sk-…`, `spf_…`, `Bearer …`, clés GitHub/Google/GitLab, et toute clé nommée token/secret/password/api key est masquée ; l'URL de la
+  requête aussi). Un test fait tout le parcours d'une clé avec un journal au niveau `trace` et cherche la clé partout (réponses, pages,
+  journal, **toutes les tables**, audit) ; il a été vérifié **en cassant exprès** la dépuration (il échoue alors).
+- **L'écran `/connections`** (page rendue par le serveur, comme `/account`, `/roles`). Mes comptes (ajouter une clé / déclarer un
+  abonnement / supprimer / partager sur un projet / ne plus partager), et par projet : les comptes partagés, **mon choix de compte pour ce
+  projet**, et, pour qui a `project.manage_accounts`, l'interrupteur « interdire les comptes personnels ». Pour un abonnement personnel,
+  le **rappel des règles du fournisseur** (texte court + lien officiel : la page « Legal and compliance » de Claude Code pour Claude, la
+  page d'authentification de Codex pour Codex, la documentation de l'agent pour les autres) est affiché avant d'ajouter et **exigé**
+  (`acknowledged: true`) pour partager — le serveur le vérifie, pas seulement la page. La section dépôts (GitHub/GitLab) est un
+  **paragraphe d'attente, sans bouton** (6b). Chaque chaîne venue d'un utilisateur (libellés, noms de projet, e-mails) passe par `esc()` :
+  le test fait tourner le **script de la page** contre un faux DOM avec des données hostiles (`<img onerror>`, `<script>`, guillemet qui
+  sort d'un attribut, lien `javascript:`) et regarde le HTML écrit, au lieu de chercher `esc(` dans la source.
+- **Quel compte pour quel run** (`server/src/accounts-resolve.js`, appelé par le relais pour `run.start`, `chat.summarize`,
+  `orchestrate.start/resume`, `ask.answer`, `worktree.start/feedback`). Le choix enregistré du membre pour ce projet, sinon **son**
+  compte pour l'agent du projet, sinon un compte **partagé**, sinon — si les comptes personnels ne sont pas interdits — ce dont le CLI de
+  la machine est déjà connecté (rien n'est enregistré). Un compte ne compte que pour **l'agent que le projet lance** (celui de
+  `config.agent` dans l'instantané : un run distant n'a jamais d'autre agent) ; un abonnement ne compte que pour un projet **de sa
+  machine**. Comptes personnels interdits et aucun compte partagé utilisable → **403 avec un message clair**, rien n'est envoyé à la
+  machine, entrée `run.refused` dans le journal. Sans `project.use_shared_accounts`, les comptes partagés ne sont pas offerts. Une clé
+  illisible (clé de coffre changée sans rotation, enveloppe abîmée) → 409, le message dit de la ré-ajouter, rien n'est envoyé.
+- **Ce que la machine reçoit.** La trame `op` porte désormais `actor: {userId}` (toujours) et, pour un run, `account: {id, kind, agent,
+  secret?}`. La clé est déchiffrée **au dernier moment** (après la vérification que la machine est en ligne) et ne voyage que sur la
+  WebSocket authentifiée de **cette** machine ; le navigateur ne la voit jamais. Côté hub (`lib/agent-accounts.js`, partagé, zéro
+  dépendance ; `hub-server.js execOp`), la référence est **validée** (un compte mal formé est refusé en 400 : un run ne retombe jamais
+  sur un autre identifiant en silence), puis `runner.childEnv(remote, account)` met la clé dans l'**environnement de ce seul processus
+  enfant** — la variable que l'agent documente — jamais `process.env`, jamais un fichier, jamais un événement ; elle disparaît avec le
+  processus. `config.remoteRuns` reste le portier (`requireRunRights` passe avant tout, désormais via `runIdentity` qui refuse aussi un
+  compte d'un autre agent que celui du projet). Un compte abonnement n'ajoute rien à l'environnement. Les variables ont été **vérifiées
+  dans la documentation de chaque éditeur** : `ANTHROPIC_API_KEY` (Claude Code : « utilisée à la place de l'abonnement même connecté ; en
+  mode `-p` toujours utilisée si présente »), `CODEX_API_KEY` (« pour un seul run, définir `CODEX_API_KEY` en ligne » ; fonctionne avec
+  `codex exec`), `GEMINI_API_KEY`, `CURSOR_API_KEY`.
+- **Identité de l'acteur et journal d'audit** (`audit_log` : id, at, actor_user_id, project_id, action, target, ip_hash, detail JSON).
+  Tout run lancé en ligne enregistre dans `runtime.json` `startedBy: {userId, via: 'online'}` et `account: {id, kind, agent}` (jamais le
+  secret) — aussi pour chaque étape d'une orchestration et un travail isolé. Le journal enregistre : inscription, connexion et connexion
+  ratée (sans acteur, avec le compte visé), déconnexion, changement et réinitialisation de mot de passe, vérification d'e-mail, session
+  révoquée, jeton de machine créé/révoqué ; invitation, acceptation, changement de rôle, retrait ; rôle créé/supprimé ; changements de
+  la plateforme (mode d'inscription, rôle plateforme donné/retiré) ; compte créé/supprimé/partagé/retiré/choix/politique ; `vault.rotate`
+  (par la CLI, acteur nul) ; et **chaque opération relayée qui écrit ou lance un agent**, avec le statut, une cible courte et quelques
+  faits anodins (octets d'un fichier, **nombre** de caractères d'un prompt, compte utilisé et d'où il vient) — **jamais** un prompt, un
+  contenu de fichier, un mot de passe ou une clé : les détails passent par `redact()`, l'adresse du client est un **hachage salé** (sel
+  par base, dans `platform_settings`). Un échec d'enregistrement est journalisé et avalé, il ne casse jamais la requête. Lecture :
+  `GET /api/projects/:id/audit` (`limit` ≤ 200, `before` = dernier id vu, `action` = préfixe) et la page `/projects/:id/audit`
+  (permission `project.view_audit`) ; `GET /api/admin/audit` pour qui gère les comptes (ajout non demandé : sans lui, les événements
+  d'authentification n'avaient aucun endroit où être lus).
+- **Permissions fines.** Catalogue : `project.run_agents` (séparé de `project.write`, dont l'étiquette ne promet plus de lancer des
+  agents), `project.use_shared_accounts`, `project.manage_accounts`, `project.view_audit`, `project.deliver` (réservée à la 6b, aucune
+  opération ne la demande encore). Rôles système : Owner et Admin les ont **toutes** (ensembles identiques, comme avant : Owner est un
+  statut, pas une liste plus longue) ; Editor : `run_agents` + `use_shared_accounts` ; Viewer : rien. La migration `0011` **ne casse
+  rien** : tout rôle personnalisé qui avait `project.write` reçoit `run_agents` et `use_shared_accounts` ; un rôle qui avait
+  `manage_settings` **et** `manage_members` (admin de fait) reçoit aussi `manage_accounts`, `view_audit`, `deliver` ; les autres ne
+  gagnent rien. Le relais exige `project.run_agents` pour toute opération qui démarre un agent (huit, dont `orchestrate.approve`) —
+  `test/relay-ops.test.js` pin l'ensemble exact et sa cohérence avec `RUN_OPS`.
+- **Écarts assumés.** (1) **Clés API seulement pour quatre agents** (Claude Code, Codex, Cursor, Gemini CLI) : ce sont ceux dont la
+  variable a été vérifiée ; pour les huit autres on peut **déclarer un abonnement**, pas stocker une clé — inventer un nom de variable
+  aurait été pire. (2) Pour Codex, **`CODEX_API_KEY` seule** (documentée pour `codex exec`), pas `OPENAI_API_KEY` : la page ne dit pas
+  que `codex exec` la lit, et elle déconseille de la mettre au niveau du job. (3) « Le démarrage refuse de stocker sans clé » est
+  compris comme : le serveur démarre, le stockage est refusé (voir le coffre). (4) **Qui peut partager** : « un membre peut partager le
+  sien » devient `project.use_shared_accounts` (Editor, Admin, Owner) ; `project.manage_accounts` sert à **retirer le partage d'un
+  autre** et à interdire les comptes personnels. Le propriétaire d'un compte peut toujours retirer son partage. Un membre retiré du
+  projet **emporte ses comptes partagés**. (5) Un abonnement **ne se partage que sur un projet de sa machine** (c'est une session de CLI
+  sur une machine) et seulement après le rappel acquitté ; le partage d'un abonnement personnel reste le sujet délicat de la page des
+  conditions d'Anthropic (« chaque utilisateur doit s'authentifier avec ses propres identifiants ») : le rappel le dit, la décision est
+  celle du membre. (6) Pour un compte abonnement, on **ne retire pas** une `ANTHROPIC_API_KEY` présente dans l'environnement de la
+  machine (le CLI la préférerait à l'abonnement) : « ce à quoi le CLI est connecté » est pris au pied de la lettre. (7) Colonne
+  `project_members.preferred_account_id` : sans elle, le front-end partagé du tableau de bord (que cette phase ne touche pas) ne
+  pourrait pas choisir le compte. (8) **L'orchestration continue avec le compte de celui qui l'a lancée** : celui qui approuve une
+  porte ou répond à une question ne change pas de compte en cours de route ; son identité est dans le journal du serveur, pas dans
+  `runtime.json`. (9) Un refus de permission (403/404) d'une opération n'est **pas** journalisé (bruit) ; un run refusé par la politique
+  des comptes l'est ; les lectures ne le sont pas. (10) Les dates du journal sont celles de la base (UTC avec SQLite). (11) Le tableau de
+  bord partagé n'affiche pas encore « lancé par » ni le compte : les données sont dans le run, l'affichage est une passe à part.
+- **Trouvé en route : l'image Docker ne démarrait pas.** `server/src/app.js` exige `lib/dashboard/inject-design.js` (le tampon du
+  thème, D65/D66) mais le `Dockerfile` ne copiait que `routes.js` et `public/` : `Cannot find module` au démarrage, depuis cette
+  époque. Reproduit en rejouant la disposition de l'image, corrigé (deux `COPY`, dont le nouveau `lib/agent-accounts.js`), et un test
+  (`server/test/docker-image.test.js`) suit les `require` de `server/src` vers `lib/` et exige un `COPY` pour chacun. Le fichier
+  `server/vault.env` (lu par le seul service `server` dans `docker-compose.yml`, Compose 2.24+) évite de mettre la clé du coffre dans
+  `server/.env`, que MySQL et Caddy lisent en entier.
+- **Vérifié pour de vrai.** Le **vrai** processus serveur (`--insecure-dev`, SQLite, vraie clé de coffre, journal au niveau `trace`), un
+  **vrai hub** connecté par WebSocket, deux comptes, une fausse clé ajoutée puis partagée, un faux abonnement sans acquittement (400),
+  une invitation acceptée par le second compte (Editor), puis **trois runs lancés par lui à travers le relais** avec un faux `claude`
+  sur le PATH qui note l'environnement reçu : le premier sur **sa** clé (par défaut), le deuxième sur la clé **partagée** (son choix), le
+  troisième sur la clé partagée alors que les comptes personnels venaient d'être interdits ; `runtime.json` porte `startedBy` et le
+  compte (id, nature, agent), et la clé n'est ni dans le répertoire du projet, ni dans le dossier du hub, ni dans le journal du serveur,
+  ni dans le fichier SQLite. Journal d'audit lu en tant qu'Owner (9 entrées, dont les trois runs avec le compte et son origine) ; le
+  second compte reçoit 403. Un vrai Chrome sans tête (bureau 1100 et téléphone 390, aucun débordement horizontal) a rendu
+  `/connections` (Owner et Editor : l'abonnement « Alice `<b>plan</b>` » s'affiche en texte) et `/projects/:id/audit`. Démarrage : clé
+  mal formée → sortie 1 avec message ; sans clé → avertissement et démarrage ; `--insecure-dev` → clé éphémère annoncée.
+  **Non vérifié** : un vrai `claude` ou `codex` avec une vraie clé (le faux `claude` du dépôt prouve que la variable arrive, pas que le
+  CLI s'en sert comme documenté) ; MySQL et PostgreSQL (la migration `0011` et les requêtes n'ont tourné que sur SQLite) ; un
+  `docker compose up --build` complet (seule la disposition des fichiers de l'image a été rejouée) ; un abonnement réellement connecté
+  sur une machine (le serveur n'en sait que l'existence).
+- **Écarté.** Stocker ou relayer un jeton d'abonnement ; chiffrer avec une clé dérivée d'un mot de passe ; mettre la clé de coffre en
+  base ; renvoyer la clé au navigateur « pour vérification » ; deviner des variables d'environnement pour les huit autres agents ; un
+  champ `accountId` libre dans le corps d'un run (le choix du membre est une préférence validée, pas un paramètre que n'importe quel
+  client peut forger) ; journaliser les prompts ; un second journal sur la machine ; interdire le partage d'un abonnement (c'est au
+  membre de décider, avec le rappel) ; toucher au front-end partagé du tableau de bord.
+- **Tests.** Racine 828/828 (812 avant) : catalogue partagé et dérive avec le registre des agents, validation des clés et des
+  références, rappels des éditeurs, hub (clé dans l'environnement du seul processus enfant, jamais `process.env` ni un fichier ni un
+  événement ; abonnement ; `remoteRuns` éteint ; appel local ; mauvais agent ; orchestration ; résumé ; travail isolé ; trame et
+  connecteur), opérations relayées. Serveur 188/188 (136 avant) : coffre (aller-retour, octet abîmé, liaison à la ligne, mauvaise
+  clé, rotation tout-ou-rien), comptes (création, refus, partage, abonnement, retrait, interdiction, préférence, limites, même origine),
+  migration (rôles personnalisés conservés, rôles système, retour arrière), relais (permissions séparées pour les huit opérations,
+  trame, résolution du compte, politique, clé illisible, machine hors ligne, audit), audit (chaque action, lecture, pagination, rendu
+  échappé), fuite de secret (réponses, pages, journal, toutes les tables), CLI du coffre, disposition de l'image Docker.

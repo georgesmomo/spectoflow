@@ -74,6 +74,7 @@ DATABASE_URL=postgres://spectoflow:password@localhost/spectoflow node cli.js mig
 | `PORT` | `3000` | HTTP port |
 | `TRUST_PROXY` | unset | set `1` behind a TLS-terminating reverse proxy |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | unset | outbound mail (verification/reset/invitation emails); with `--insecure-dev` and no `SMTP_HOST`, emails are logged to the console instead of sent |
+| `SPECTOFLOW_VAULT_KEY` | unset | the master key that seals the agent API keys members store (32 random bytes, base64: `node cli.js vault key`). Unset: the server runs, but nobody can store an API key (subscription logins still work). A malformed value refuses to boot. `--insecure-dev` without one makes an ephemeral key (what it seals does not survive a restart) and says so. See "Vault" below. |
 
 There is no `SPECTOFLOW_ACCESS_KEY` or `SESSION_SECRET` — those belonged to C1's original
 single-shared-key auth, since replaced entirely by real per-user accounts and per-device sessions
@@ -117,6 +118,68 @@ dashboard itself once a project is published, or via `/api/projects/:id/invite`;
 owner's machine. What they can't do: edit the files that make tools run commands on their own (`config.json`,
 hooks, MCP and editor configs — refused online), allow a custom agent command (local only), or touch the owner's
 second brain.
+
+## Agent accounts and the Connections screen
+
+Every agent (Claude Code, Codex, …) can run on a member's own credentials. Each member keeps their accounts at
+**`/connections`** (linked from `/projects` and `/account`), of two kinds:
+
+- **API key** — the member pastes it once; it is sealed in the vault, shown afterwards only as `…abcd` plus a short
+  fingerprint, and never returned by any API. Supported for the agents whose API-key variable was checked against the
+  vendor's own documentation: Claude Code (`ANTHROPIC_API_KEY`), Codex (`CODEX_API_KEY`), Cursor (`CURSOR_API_KEY`),
+  Gemini CLI (`GEMINI_API_KEY`). For the others a subscription login can be declared, not a key.
+- **Subscription login** — the member signs in to the agent's official CLI **themselves, on their machine**; the server only
+  records that the login exists, on which machine, and who may use it. spectoflow never collects or relays a subscription
+  token (Anthropic's terms forbid it). Declaring one shows a short vendor-rules reminder with the official link, and sharing it
+  on a project asks the member to acknowledge it. A subscription login lives on one machine: it can only be shared on a project
+  that runs on that machine.
+
+A member holding `project.use_shared_accounts` (Editors, Admins, Owners) may **share** one of their accounts on a project; members
+then use the shared account or their own. Under **Forbid personal accounts** (a switch for `project.manage_accounts`: Owner and
+Admin), only shared accounts may run agents, and a run with none available is refused with a message saying so.
+
+Which account a run uses: the member's saved choice for the project, otherwise their own account for the project's agent, otherwise
+a shared one, otherwise — when personal accounts are not forbidden — whatever the agent's CLI on that machine is already signed
+into (nothing is recorded). For an API key the server decrypts it only when the run starts and sends it over the machine's
+authenticated WebSocket to **that machine only**; the local hub puts it in that one agent process's environment, never on disk or
+in a log, and the browser never sees it. The machine still decides whether it accepts runs from the online dashboard at all
+(`remoteRuns` in its `config.json`, off by default). Note that an agent with a shell tool can read its own environment: the key is
+the agent's credential for that run.
+
+Repository connections (GitHub, GitLab) come with the next release; the screen has a placeholder, no buttons.
+
+## Vault
+
+```bash
+node cli.js vault key                       # a fresh key — put it in SPECTOFLOW_VAULT_KEY
+node cli.js vault status                    # which key the environment holds; how many stored secrets it opens
+SPECTOFLOW_VAULT_KEY=<current> node cli.js vault rotate --generate    # or SPECTOFLOW_VAULT_KEY_NEW=<new>
+```
+
+Secrets are encrypted with AES-256-GCM. Each envelope names the key that sealed it and is bound to its own record, so a ciphertext
+copied to another account, or damaged, is refused rather than decrypted. Keep the key out of database backups — that separation is
+what the vault is for — and back it up somewhere else: without it the stored keys are gone (members re-add them). **Rotation**
+re-seals every secret in one transaction (all or nothing; one that cannot be opened with the current key aborts it): stop the
+server, rotate, set `SPECTOFLOW_VAULT_KEY` to the new key, start it. With Docker, `docker-compose.yml` reads `server/vault.env` for the
+`server` service alone (MySQL and Caddy read all of `server/.env`, so the key is better kept out of it):
+`echo "SPECTOFLOW_VAULT_KEY=$(node cli.js vault key)" > server/vault.env && chmod 600 server/vault.env` (Compose 2.24+).
+
+## Audit log
+
+Every sign-in (and failed one), sign-out, password change or reset, session and machine-token change, role and sharing change,
+invitation, agent-account change, project policy change, vault rotation, and every operation that **writes or starts an agent**
+through the relay is recorded with the actor (user id), the project, a target, and a few harmless facts. Never a prompt, a file's
+content, a password or a key: details go through a redactor, the client address is kept as a salted hash. Owners and Admins
+(`project.view_audit`) read a project's log at **`/projects/:id/audit`** or `GET /api/projects/:id/audit?limit=50&before=<id>&action=<prefix>`;
+whoever manages accounts reads the platform-wide one at `GET /api/admin/audit`. On the machine, each run started from the online
+dashboard records `startedBy` (the user id) and the account's id and kind in `runtime.json`.
+
+## Project permissions
+
+`project.run_agents` (start agents) is now separate from `project.write` (edit tasks and files); migration `0011` keeps existing
+roles working (whoever could write can still run agents). New: `project.use_shared_accounts`, `project.manage_accounts`,
+`project.view_audit`, and `project.deliver` (reserved for remote deploy, next release). Defaults: Owner and Admin hold all of them,
+an Editor holds `run_agents` and `use_shared_accounts`, a Viewer none.
 
 ## Deployment
 
