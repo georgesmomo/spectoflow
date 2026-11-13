@@ -287,6 +287,21 @@ test('a TOKEN budget stops the agent mid-run: cleanly, with the reason, and what
   } finally { env({ STF_STREAM: undefined, STF_GAP_MS: undefined }); }
 });
 
+test('an agent that catches SIGTERM and exits by itself (Claude Code leaves with 143) is still a run STOPPED by the budget, with its usage booked', async () => {
+  const d = project({ budgets: { tokens: { perRun: 5000 } } });
+  env({ STF_STREAM: 8, STF_GAP_MS: 150, STF_TRAP: 1 });
+  try {
+    const { end } = await runToEnd(d, { prompt: 'long job', agent: 'claude' });
+    const run = lastRun(d);
+    assert.strictEqual(end.code, 143, 'the process left with its own exit code, not on a signal');
+    assert.deepStrictEqual([run.status, run.stopReason, run.budget.stopped], ['stopped', 'budget-exceeded', true]);
+    assert.strictEqual(run.usage.partial, true);
+    assert.ok(texts(d).includes('stopped'), 'the chat says stopped, not "finished (exit 143)"');
+    // the orchestrator reads a non-zero code as "the step did not finish"
+    assert.ok(typeof end.code === 'number' && end.code !== 0);
+  } finally { env({ STF_STREAM: undefined, STF_GAP_MS: undefined, STF_TRAP: undefined }); }
+});
+
 test('a USD budget stops the agent mid-run once an earlier run taught the cost per token — estimated, and flagged', async () => {
   const d = project({});
   env({ STF_MODEL: 'stub-model-1', STF_GAP_MS: 100 });

@@ -14,6 +14,7 @@ const write = (list) => {
 };
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 
+if (process.env.STF_TRAP) process.on('SIGTERM', () => process.exit(143)); // like Claude Code: it catches SIGTERM and leaves by itself
 if (process.env.STF_STREAM) {
   const n = Number(process.env.STF_STREAM), model = process.env.STF_MODEL || 'stub-model-1';
   out({ type: 'system', subtype: 'init', session_id: 'sess-stub', model });
