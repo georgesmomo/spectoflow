@@ -106,7 +106,7 @@ test('a run or an orchestration started by a remote caller cannot write into the
 
 test('the hub marks connector ops remote, and its brain watcher only ever writes to local SSE clients', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'dashboard', 'hub-server.js'), 'utf8');
-  assert.match(src, /return ops\[op\]\(proj\.root, args \|\| \{\}, \{ emit: proj\.emit, remote: true, actor: who\.actor, account: who\.account, repo \}\);/);
+  assert.match(src, /return ops\[op\]\(proj\.root, args \|\| \{\}, \{ emit: proj\.emit, remote: true, actor: who\.actor, account: who\.account, repo, budget: budgetLib\.fromOpFrame\(meta\) \}\);/);
   const start = src.indexOf('function watchBrain');
   const watch = src.slice(start, src.indexOf('\n}\n', start) + 3);
   assert.ok(watch.includes('fs.watch'), 'sliced the whole watchBrain function');

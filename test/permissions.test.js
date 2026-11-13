@@ -184,7 +184,7 @@ test('startRun: the step profile and the mode reach the command (read: dontAsk; 
   const root = project('claude', { mode: 'semi' });
   await runToEnd(root, { prompt: 'review', agent: 'claude', profile: 'read' });
   assert.strictEqual(argvOf(out).at(-2), 'dontAsk');
-  const yolo = project('claude', { mode: 'yolo' });
+  const yolo = project('claude', { mode: 'yolo', sandbox: 'off' }); // (the sandbox layer has its own tests: test/sandbox.test.js)
   await runToEnd(yolo, { prompt: 'x', agent: 'claude', profile: 'build' });
   const a = argvOf(out);
   assert.ok(a.includes('Bash(docker *)') && !a.includes('bypassPermissions'));
@@ -199,7 +199,7 @@ test('startRun: the step profile and the mode reach the command (read: dontAsk; 
 test('startRun: yolo mode in an isolated worktree runs with full trust', () => withStubAgents(async (out) => {
   const { top, made } = repoWithWorktree('T-5');
   fs.mkdirSync(path.join(top, '.spectoflow'));
-  fs.writeFileSync(path.join(top, '.spectoflow', 'config.json'), JSON.stringify({ agent: 'claude', mode: 'yolo' }));
+  fs.writeFileSync(path.join(top, '.spectoflow', 'config.json'), JSON.stringify({ agent: 'claude', mode: 'yolo', sandbox: 'off' }));
   await runToEnd(top, { prompt: 'x', agent: 'claude', task: 'T-5', cwd: made.cwd });
   assert.deepStrictEqual(argvOf(out).slice(-3, -1), ['--permission-mode', 'bypassPermissions']);
   await runToEnd(top, { prompt: 'x', agent: 'claude', task: 'T-5', cwd: made.cwd, remote: true });
