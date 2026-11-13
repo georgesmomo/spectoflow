@@ -327,14 +327,12 @@ test('the Connections page escapes labels, project names and emails (rendered th
   assert.ok(page.html.includes('Repository connections') === false, 'the placeholder is static markup, not script output');
 });
 
-test('the Connections page shows the vendor reminder for a subscription, and no fake repository buttons', async () => {
+test('the Connections page shows the vendor reminder for a subscription, and a real Repositories section', async () => {
   const ctx = await boot();
   try {
     const html = await (await ctx.authedFetch('/connections')).text();
-    assert.match(html, /Repository connections/);
-    assert.match(html, /arrive with the next release/);
-    const repoSection = html.slice(html.indexOf('Repository connections'), html.indexOf('<script>'));
-    assert.ok(!/<button|<form|<input/.test(repoSection), 'a placeholder, no buttons');
+    assert.match(html, /<h2 id="repositories">Repositories<\/h2>/);
+    assert.ok(!/arrive with the next release/.test(html), 'the placeholder is gone');
     const state = await (await ctx.authedFetch('/api/connections')).json();
     const claude = state.agents.find((a) => a.id === 'claude');
     assert.strictEqual(claude.apiKey, true);

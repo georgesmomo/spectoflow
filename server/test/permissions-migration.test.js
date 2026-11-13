@@ -69,7 +69,8 @@ test('the migration sets an audit salt and keeps existing rows; rolling it back 
     await db.migrate();
     assert.match(await db.getAuditSalt(), /^[0-9a-f]{48}$/);
     assert.strictEqual((await db.knex('users')).length, 1);
-    await db.knex.migrate.down();
+    await db.knex.migrate.down(); // 0012 (repositories)
+    await db.knex.migrate.down(); // 0011 (this one)
     assert.strictEqual(await db.knex.migrate.currentVersion(), '0010');
     for (const table of ['agent_accounts', 'project_accounts', 'audit_log']) assert.strictEqual(await db.knex.schema.hasTable(table), false, table);
     assert.strictEqual((await db.knex('permissions').whereIn('key', NEW)).length, 0);
