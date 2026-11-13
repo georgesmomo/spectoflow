@@ -1,5 +1,5 @@
 'use strict';
-// Delivery in the dashboard (D83): project.read carries the state, deliver.run is local only and never relayed.
+// Delivery in the dashboard (D83, D86): project.read carries the state; deliver.run is open to this machine's own dashboard, and online only behind the owner's opt-in and project.deliver.
 const { test } = require('node:test');
 const assert = require('node:assert');
 require('./helpers/allow-runners');
@@ -33,9 +33,10 @@ test('project.read carries the delivery state: environments, the last result, wh
   assert.strictEqual(p.delivery.last.status, 'healthy');
 });
 
-test('deliver.run: local only, validated, one at a time; the route exists and the relay does not carry it', async () => {
+test('deliver.run: validated; a remote caller needs the owner\'s opt-in; the route exists and the relay carries it behind project.deliver (D86)', async () => {
   const d = project({ local: { type: 'compose' } }, { 'docker-compose.yml': '' });
-  await rejects(ops['deliver.run'](d, { env: 'local' }, remote()), 404);
+  const off = await rejects(ops['deliver.run'](d, { env: 'local' }, remote()), 403);
+  assert.match(off.message, /turned off/, 'online: refused unless the owner allowed remote runs (the rest is test/remote-deliver.test.js)');
   await rejects(ops['deliver.run'](d, { env: '../etc' }, local()), 400);
   await rejects(ops['deliver.run'](d, { env: 'Prod' }, local()), 400);
   const e = await rejects(ops['deliver.run'](d, { env: 'prod' }, local()), 400);
@@ -44,7 +45,7 @@ test('deliver.run: local only, validated, one at a time; the route exists and th
   const route = findRoute('POST', '/api/deliver');
   assert.strictEqual(route[2], 'deliver.run');
   const relay = fs.readFileSync(path.join(__dirname, '..', 'server', 'src', 'relay.js'), 'utf8');
-  assert.ok(!/['"]deliver\./.test(relay), 'server/src/relay.js has no delivery op: deploying from online is phase 6');
+  assert.deepStrictEqual([...relay.matchAll(/['"](deliver\.[a-z]+)['"]\s*:\s*['"]([a-z_.]+)['"]/g)].map((m) => [m[1], m[2]]), [['deliver.run', 'project.deliver']], 'the relay carries deliver.run, gated by project.deliver alone');
 });
 
 test('deliver.run starts the delivery and returns at once; the result lands in runtime.delivery (here: no docker on PATH)', async () => {
@@ -67,7 +68,7 @@ test('deliver.run starts the delivery and returns at once; the result lands in r
 test('the Info tab shows the delivery (local button, read-only online) in every language', () => {
   const app = fs.readFileSync(path.join(PUB, 'app.js'), 'utf8');
   assert.match(app, /function deliveryBox\(\)/);
-  assert.match(app, /if\(!REMOTE\)\{\s*const b=el\('button','btn btn-xs deliver-go'/, 'the Deliver button is not offered online');
+  assert.match(app, /if\(!REMOTE \|\| \(d\.remote && d\.remote\.enabled && \(d\.remote\.envs\|\|\[\]\)\.includes\(e\.name\)\)\)\{\s*const b=el\('button','btn btn-xs deliver-go'/, 'online, the Deliver button is offered only for the environments the machine says may be delivered from here');
   assert.match(app, /fetch\(withProject\('\/api\/deliver'\)/);
   const i18n = fs.readFileSync(path.join(PUB, 'i18n.js'), 'utf8');
   for (const k of ['deliver.title', 'deliver.none', 'deliver.run', 'deliver.running', 'deliver.last', 'deliver.healthy', 'deliver.failed', 'deliver.inProgress', 'deliver.localOnly', 'deliver.noUrl', 'deliver.detected', 'deliver.error', 'docs.cmd.deliver', 'docs.cmd.env']) {

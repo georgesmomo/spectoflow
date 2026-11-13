@@ -18,7 +18,10 @@ test('every route names an op that exists, and every op is reachable by exactly 
   const { ops } = require(OPS_PATH);
   const named = ROUTES.map((r) => r[2]);
   for (const op of named) assert.ok(typeof ops[op] === 'function', `op ${op} missing in ops.js`);
-  for (const op of Object.keys(ops)) assert.strictEqual(named.filter((n) => n === op).length, 1, `op ${op} should have exactly one route`);
+  // The team server's repository operations (D86) are driven by the server's own frames: they have no route on purpose.
+  const SERVER_DRIVEN = ['repo.sync', 'repo.push', 'repo.pr'];
+  for (const op of SERVER_DRIVEN) assert.strictEqual(named.filter((n) => n === op).length, 0, `op ${op} is server-driven: it must have no route`);
+  for (const op of Object.keys(ops).filter((o) => !SERVER_DRIVEN.includes(o))) assert.strictEqual(named.filter((n) => n === op).length, 1, `op ${op} should have exactly one route`);
 });
 
 test('findRoute matches method + path and extracts args the same way handlers.js does', () => {
