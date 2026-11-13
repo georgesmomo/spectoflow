@@ -74,7 +74,8 @@ DATABASE_URL=postgres://spectoflow:password@localhost/spectoflow node cli.js mig
 | `PORT` | `3000` | HTTP port |
 | `TRUST_PROXY` | unset | set `1` behind a TLS-terminating reverse proxy |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | unset | outbound mail (verification/reset/invitation emails); with `--insecure-dev` and no `SMTP_HOST`, emails are logged to the console instead of sent |
-| `SPECTOFLOW_VAULT_KEY` | unset | the master key that seals the agent API keys members store (32 random bytes, base64: `node cli.js vault key`). Unset: the server runs, but nobody can store an API key (subscription logins still work). A malformed value refuses to boot. `--insecure-dev` without one makes an ephemeral key (what it seals does not survive a restart) and says so. See "Vault" below. |
+| `SPECTOFLOW_GITHUB_WEB_URL` / `SPECTOFLOW_GITHUB_API_URL` | `https://github.com` / `https://api.github.com` | only for GitHub Enterprise Server (never tried against a real one) |
+| `SPECTOFLOW_VAULT_KEY` | unset | the master key that seals the agent API keys, repository tokens and the GitHub App's key members and admins store (32 random bytes, base64: `node cli.js vault key`). Unset: the server runs, but nobody can store an API key (subscription logins still work). A malformed value refuses to boot. `--insecure-dev` without one makes an ephemeral key (what it seals does not survive a restart) and says so. See "Vault" below. |
 
 There is no `SPECTOFLOW_ACCESS_KEY` or `SESSION_SECRET` — those belonged to C1's original
 single-shared-key auth, since replaced entirely by real per-user accounts and per-device sessions
@@ -146,7 +147,22 @@ in a log, and the browser never sees it. The machine still decides whether it ac
 (`remoteRuns` in its `config.json`, off by default). Note that an agent with a shell tool can read its own environment: the key is
 the agent's credential for that run.
 
-Repository connections (GitHub, GitLab) come with the next release; the screen has a placeholder, no buttons.
+## Repositories (GitHub and GitLab) and the runner
+
+The **Repositories** section of `/connections` connects GitHub and GitLab. A Platform Admin (`platform.manage_integrations`) sets each up
+once: for GitHub, **one click** creates a GitHub App for this instance (the server builds the App's manifest from `BASE_URL`, GitHub asks
+for confirmation, and the App's keys are sealed in the vault); for GitLab, the admin pastes the id and secret of an OAuth application
+(scope `api`, redirect URI `<BASE_URL>/connect/gitlab/callback`). Members then click **Connect** (an OAuth sign-in with state and PKCE),
+browse a **repository picker**, and **link** a repository to a project, or paste an access token instead. With a repository linked, a
+finished task becomes a **pull request / merge request**: the work is squashed into one commit authored by the app with the member as
+`Co-authored-by`, pushed to `spectoflow/<task-id>` only, and the server opens the PR through the provider's API. Tokens are minted when
+a call needs them, handed to one machine for one git operation, and never stored or shown. Step by step, with what was checked and what
+was not: **[`docs/repositories.md`](docs/repositories.md)**.
+
+The **runner** is an optional container (`runner/Dockerfile`, the `runner` profile of `docker-compose.yml`) with git, the spectoflow CLI,
+Claude Code and Codex, that connects to this server with a machine token and hosts projects: the server asks it to clone a linked
+repository, members work on it from the online dashboard, and it can deploy over ssh. Setup, the agents' sign-in (done by the operator
+inside the container; spectoflow never handles that token), and the security notes: **[`docs/runner.md`](docs/runner.md)**.
 
 ## Vault
 
@@ -178,8 +194,16 @@ dashboard records `startedBy` (the user id) and the account's id and kind in `ru
 
 `project.run_agents` (start agents) is now separate from `project.write` (edit tasks and files); migration `0011` keeps existing
 roles working (whoever could write can still run agents). New: `project.use_shared_accounts`, `project.manage_accounts`,
-`project.view_audit`, and `project.deliver` (reserved for remote deploy, next release). Defaults: Owner and Admin hold all of them,
-an Editor holds `run_agents` and `use_shared_accounts`, a Viewer none.
+`project.view_audit`, and `project.deliver` (deliver from the online dashboard: **active since 0.6.0**). Defaults: Owner and Admin hold all
+of them, an Editor holds `run_agents` and `use_shared_accounts`, a Viewer none. The platform permission `platform.manage_integrations`
+(Platform Admin) sets GitHub and GitLab up.
+
+## Delivering from the online dashboard
+
+A member with `project.deliver` presses **Deliver** on an environment in the project's Delivery section. The relay carries the operation
+(audited as `op.deliver.run`, with the actor and the environment); the **machine** decides what may run: only when its owner allowed
+remote runs (`remoteRuns`), only for a **named** environment, and only for an `ssh` environment (or `compose` on a team runner). The deploy
+uses the machine's own ssh keys; the result, with who started it, shows in the Delivery section.
 
 ## Deployment
 

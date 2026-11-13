@@ -5,6 +5,38 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D23), `docs/ROADMAP.md` (what's next).
 
+## What exists (v0.41.0 / server 0.6.0 — see DECISIONS D86)
+
+**Phase 6b, team: repositories, the runner image, remote deploy.** Repositories (`server/src/repos.js` + `routes/repos.js`, UI =
+the "Repositories" section of `/connections`, `routes/repos-page.js`; docs `server/docs/repositories.md`): a **GitHub App per
+instance** created through the manifest flow (the server builds the manifest from `BASE_URL`, the admin's browser posts it to
+GitHub, the callback converts the code and seals app id / private key / client secret / webhook secret in the vault); members
+**Connect** through the App's OAuth sign-in (state + PKCE, one-time `oauth_states`) — the `installation_id` of the setup redirect is
+never trusted, it must be listed by `GET /user/installations` for that member and the user token is thrown away; installation
+tokens are minted on demand (JWT RS256 via Node `crypto`, narrowed to one repository, contents + pull requests, never stored).
+**GitLab** (gitlab.com or self-managed): the admin pastes an OAuth application (scope `api`), members connect with PKCE, access
++ refresh token sealed, refresh rotated and stored first, serialised per connection. **Token fallback** for both (validated against the
+provider, sealed). Tables `integrations`, `repo_connections`, `project_repos`, `oauth_states` (migration `0012`, new platform
+permission `platform.manage_integrations`); `vault.js SECRET_COLUMNS` lists the new sealed columns (rotation covers them).
+**Commits as the app, member as co-author**: `lib/repo-auth.js` (shared, zero-dep, copied into the server image — the credential
+shape a machine accepts, `Co-authored-by` trailer, the git auth header) and `lib/team-repo.js` (clone / ff-sync / `pushTask`: the task
+branch becomes ONE commit by the app on top of where it started, pushed to `spectoflow/<id>` only, never forced over commits it did
+not push). The co-author's email is the member's only when verified, else a noreply address. The server opens the PR/MR through the
+provider API and tells the machine (`repo.pr`). Server → machine frames: `op` frames now carry an optional `repo` credential
+(`hub-server.js execOp`, `ops.js` `repo.sync` / `repo.push` / `repo.pr` — remote-only, NOT routes, absent from `OP_PERMISSIONS`; the
+relay's new `callMachine` sends them) and a new `provision` frame. **The runner**: `runner/Dockerfile` (Node 22, git, ssh, rsync,
+spectoflow from this checkout, Claude Code 2.1.311 and Codex 0.168.0 pinned, user `node`, volumes `/workspace` and `/home/node`), a
+`runner` profile in `docker-compose.yml`, `spectoflow dashboard --foreground`; configured by `SPECTOFLOW_SERVER_URL` +
+`SPECTOFLOW_MACHINE_TOKEN` (`hub-server.js effectiveRemote`, same https rule as `dashboard login`), `SPECTOFLOW_RUNNER=1` makes the
+hello say `runner:true` and lets `lib/runner-host.js` accept `provision` (clone with a short-lived credential, `spectoflow init` if
+needed, `remoteRuns: true` kept out of git, register + publish). Subscription logins are the operator's own (`docker compose exec
+runner claude login`). **Remote deploy**: `deliver.run` is relayed with `project.deliver` (audited with the actor); the machine allows
+it only with `remoteRuns`, a named environment, and type `ssh` (or `compose` on a runner); `runtime.delivery.startedBy`;
+`project.read` → `delivery.remote`; the shared dashboard offers Deliver online for those and "Open a pull request" in the task drawer
+(`project.read` carries `repo`). Verified: the real runner image built and connected to a real `--insecure-dev` server, headless
+Chrome of the section (desktop/phone), real `git` for clone/sync/push; NOT with a real GitHub or GitLab (no credentials: the server's
+side is tested against a scripted one), a real agent login or a real ssh deploy.
+
 ## What exists (v0.40.0 / server 0.5.0 — see DECISIONS D85)
 
 **Phase 6a, team first tier: agent accounts, vault, audit, fine permissions.** A member keeps agent accounts at the server page

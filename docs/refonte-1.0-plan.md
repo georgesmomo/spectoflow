@@ -51,7 +51,8 @@ Each phase ends with: tests green, `docs/DECISIONS.md` updated, a version bump, 
 6. **Team, first tier** — runner image with agents, Connections screen + vault, account sharing per project,
    GitHub + GitLab, actor identity, audit log, fine permissions, remote deploy. → **6a shipped** (Connections screen + vault,
    agent accounts shared per project, actor identity, audit log, fine permissions; D85, 0.40.0 / server 0.5.0); 6b = runner
-   image, GitHub + GitLab, remote deploy.
+   image, GitHub + GitLab, remote deploy. → **6b shipped** (GitHub App by manifest + GitLab OAuth + token fallback, commits as the app
+   with the member as co-author, the runner image, `deliver.run` online behind `project.deliver`; D86, 0.41.0 / server 0.6.0).
 7. **Governance & enterprise** — policies, enforced budgets, per-run sandbox, OIDC, Jira import, platform deploy
    modules.
 8. **1.0** — stabilisation, docs, compatibility guarantees.

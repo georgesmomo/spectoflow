@@ -2644,3 +2644,136 @@
   migration (rôles personnalisés conservés, rôles système, retour arrière), relais (permissions séparées pour les huit opérations,
   trame, résolution du compte, politique, clé illisible, machine hors ligne, audit), audit (chaque action, lecture, pagination, rendu
   échappé), fuite de secret (réponses, pages, journal, toutes les tables), CLI du coffre, disposition de l'image Docker.
+
+
+### D86 — phase 6b « équipe, deuxième palier » : dépôts GitHub et GitLab, image du runner, déploiement à distance (0.41.0, serveur 0.6.0)
+
+- **Décisions du propriétaire mises en œuvre (d11, r10).** GitHub **et** GitLab dès le départ, avec un bouton « Connect », un sélecteur de
+  dépôt et un repli par jeton ; les commits sont faits **par l'application**, le membre qui a demandé figure en **co-auteur**. Aussi : une
+  image de **runner** (Node 22, git, la CLI spectoflow de ce dépôt, Claude Code et Codex épinglés) et le **déploiement à distance**
+  (`deliver.run` relayable, derrière `project.deliver`). Les points de l'API ont été relus dans la documentation de GitHub (manifeste,
+  conversion, jeton d'installation, liste des dépôts, JWT, flux OAuth d'application) et de GitLab (OAuth 2.0 avec PKCE, rafraîchissement,
+  portées, `oauth2:<jeton>` pour git) pour l'occasion. Claude Code : `npm install -g @anthropic-ai/claude-code` figure sur sa page
+  d'installation (Node 22+, jamais avec `sudo`) ; Codex : `npm install -g @openai/codex` figure dans son README ; versions épinglées sur
+  l'étiquette `stable` (2.1.311) et la dernière publiée (0.168.0).
+- **GitHub : une App par instance, créée en un clic (flux de manifeste).** `routes/repos.js` : l'administrateur de la plateforme
+  (`platform.manage_integrations`, nouvelle permission, Platform Admin seulement) demande le manifeste ; le serveur le construit avec son
+  `BASE_URL` (`url`, `redirect_url`, `callback_urls`, `setup_url`, `setup_on_update`, `public` au choix, permissions `contents: write` +
+  `pull_requests: write` + `metadata: read`, aucun événement, webhook inactif) et le navigateur le poste à `github.com/settings/apps/new`
+  (ou `/organizations/<org>/settings/apps/new`) avec un `state` à usage unique ; GitHub renvoie `?code&state` ; le serveur échange le code
+  (`POST /app-manifests/{code}/conversions`, valable une heure) et **scelle dans le coffre** la clé privée, le secret client et le secret
+  du webhook. `server/src/vault.js` `SECRET_COLUMNS` liste les quatre nouvelles colonnes scellées : une rotation les ré-scelle.
+- **GitHub : se connecter sans croire l'`installation_id`.** GitHub redirige l'installateur vers `setup_url` avec un `installation_id` que
+  « n'importe qui peut taper » (sa propre documentation le dit) : le serveur ne s'y fie pas. Le membre repasse par le flux OAuth de
+  l'App (`state` + PKCE S256, à usage unique, lié à lui et à l'usage, expirant en dix minutes, stocké haché) et l'installation doit figurer
+  dans `GET /user/installations` pour **son** jeton ; le jeton utilisateur sert à cet appel et est jeté. Une installation n'a donc **aucun
+  secret** : le jeton d'installation est fabriqué à la demande (JWT RS256 signé avec `crypto` de Node — `iat` 60 s dans le passé, `exp` à
+  9 minutes, `iss` = identifiant client —, puis `POST /app/installations/{id}/access_tokens`, valable une heure, **restreint à un dépôt** et à
+  contents + pull requests pour un push), remis à une machine pour une opération git, jamais stocké. Aucune dépendance ajoutée.
+- **GitLab (gitlab.com ou auto-hébergé).** L'administrateur colle l'identifiant et le secret d'une application OAuth (guide pas à pas dans
+  `server/docs/repositories.md` : URI de redirection `<BASE_URL>/connect/gitlab/callback`, portée **`api`** seule — `write_repository` ne
+  permet pas d'ouvrir une merge request) ; l'adresse doit être une origine https sans chemin. Les membres se connectent par le flux
+  d'autorisation avec PKCE et `state`. Jeton d'accès (≈ 2 h) et jeton de rafraîchissement scellés dans le coffre ; **GitLab fait tourner
+  le jeton de rafraîchissement** à chaque usage (l'ancien meurt), donc la nouvelle paire est enregistrée **avant** tout usage et les
+  rafraîchissements d'une même connexion sont sérialisés (trois appels simultanés → un seul rafraîchissement, testé) ; un jeton refusé
+  → « reconnectez-vous ». Un octroi OAuth GitLab agit **en tant que le membre** : la merge request est ouverte par lui, les commits restent
+  ceux du bot générique (un acteur « bot » sur GitLab demande un jeton de projet : le repli).
+- **Repli par jeton** (GitHub fine-grained PAT, GitLab jeton personnel/de projet) : essayé auprès du fournisseur avant d'être gardé (une
+  faute de frappe se voit tout de suite), scellé, montré seulement par ses quatre derniers caractères.
+- **Commits : l'application auteur, le membre co-auteur** (`lib/repo-auth.js`, `lib/team-repo.js`). Le travail d'une tâche devient **un seul
+  commit** posé sur le point de départ de la tâche (`git commit-tree` + `update-ref`, l'historique intermédiaire de l'agent est écrasé),
+  auteur et committer = `<slug>[bot]` avec `<id du compte bot>+<slug>[bot]@users.noreply.github.com` (l'id vient de `GET /users/<slug>[bot]` ;
+  le format de l'e-mail vient de sources secondaires, pas de la page de GitHub — à vérifier en premier si le bot n'est pas reconnu),
+  ou `spectoflow[bot]` pour un octroi GitLab / un jeton ; trailer `Co-authored-by: <nom> <e-mail>` en dernier paragraphe. **L'e-mail du
+  membre n'est utilisé que s'il est vérifié** : sinon une adresse `<id>@users.noreply.<hôte du serveur>` — une adresse tapée à
+  l'inscription et jamais vérifiée aurait permis d'attribuer un commit à n'importe qui. Une ligne `Co-authored-by:` dans le texte d'une
+  tâche est supprimée : le trailer est celui de l'application. Le nom du co-auteur est la partie locale de l'e-mail (les comptes n'ont pas
+  encore de nom d'affichage). Le push ne va **que** sur `spectoflow/<id>` (le serveur choisit le nom) ; une branche qui existe déjà avec
+  des commits que spectoflow n'a pas poussés est **refusée** (jamais de `--force` sur le travail d'un autre : `--force-with-lease` seulement
+  quand la pointe distante est exactement ce que la machine a poussé la dernière fois) ; en cas d'échec la branche locale est remise telle
+  que l'agent l'a laissée. La pull request / merge request est ouverte **par le serveur** avec l'API du fournisseur et le même jeton ;
+  une déjà ouverte pour la branche est renvoyée au lieu d'une erreur ; le lien arrive sur la tâche (`repo.pr`).
+- **Le jeton voyage une fois.** Le serveur fabrique l'identifiant au moment de l'appel, le met dans la trame envoyée à **cette** machine
+  (`op` avec un champ `repo`, ou la nouvelle trame `provision`), et la machine le met dans l'environnement du **seul** processus `git`
+  (`GIT_CONFIG_*` : `http.https://<hôte>/.extraheader`, assistants d'identifiants coupés, aucune invite) — jamais dans l'URL du dépôt,
+  `.git/config`, un fichier, `process.env`, un journal ou un événement ; ce que git imprime est nettoyé du jeton et de son encodage avant
+  d'entrer dans un message d'erreur. Une machine **ne croit rien** : `normalizeRepoAuth` refuse tout ce qui n'est pas exactement la bonne
+  forme (https, aucune identité dans l'URL, hôte déclaré = hôte de l'URL, pas de `..`, jeton imprimable). `repo.sync/push/pr` ne sont **pas
+  des routes** : le navigateur ne peut pas les atteindre (`test/relay-ops.test.js` le pin) ; le relais les envoie lui-même (`callMachine`).
+  Journal d'audit : `integration.github.start|create|delete`, `integration.gitlab.set|delete`, `repo.connect|disconnect|link|unlink|sync|
+  push|pr`, `runner.provision` — jamais un jeton. Le nettoyeur de secrets (`audit.js`) ne connaissait pas `github_pat_…` ni les secrets
+  `gloas-…` : trouvé par le test de fuite, corrigé.
+- **L'image du runner** (`runner/Dockerfile`, contexte = racine du dépôt). Étape 1 : `npm pack` de ce dépôt ; étape 2 : `node:22-bookworm-slim`,
+  git, ssh, rsync, tini, puis `npm install -g` de Claude Code, Codex et du tarball spectoflow, dans `/opt/npm-global` (hors du home pour
+  qu'un volume sur `/home/node` ne les cache pas), utilisateur `node`, mise à jour automatique coupée, volumes `/workspace` (clones, travail
+  isolé, état du hub : `SPECTOFLOW_HOME`) et `/home/node` (connexion des agents), contrôle de santé = « le hub est connecté au serveur ».
+  `spectoflow dashboard --foreground` (nouveau) garde le hub dans le processus. Il se configure par `SPECTOFLOW_SERVER_URL` +
+  `SPECTOFLOW_MACHINE_TOKEN` (+ `SPECTOFLOW_MACHINE_NAME`), avec la **même règle** que `dashboard login` (https, http seulement vers
+  localhost) ; jamais écrits sur disque. `SPECTOFLOW_RUNNER=1` : le `hello` annonce `runner: true`, et `lib/runner-host.js` accepte la
+  trame `provision` — cloner avec l'identifiant court, `spectoflow init` si besoin (non commité), `remoteRuns: true`, enregistrer et publier.
+  **Le d09 est donné par le déploiement** : un runner est une machine dédiée dont la raison d'être est d'être pilotée depuis le serveur ;
+  déployer le runner *est* l'opt-in de l'opérateur (documenté dans `server/docs/runner.md`). Le drapeau est **gardé hors de git**
+  (`skip-worktree` si `config.json` est suivi, entrée `info/exclude` sinon) : il ne peut pas arriver chez un coéquipier par un commit.
+  Une machine qui n'est pas un runner **refuse** `provision` (403) : un serveur ne peut jamais poser un clone sur un portable. Les
+  connexions d'abonnement : l'opérateur se connecte lui-même dans le conteneur (`docker compose exec runner claude login`) ; spectoflow
+  ne touche jamais ce jeton. Le service `runner` de `docker-compose.yml` est derrière le profil `runner` et lit **son propre** fichier
+  (`runner/runner.env`) — il ne reçoit pas les identifiants de MySQL ou du SMTP.
+- **Déploiement à distance.** `deliver.run` entre dans `OP_PERMISSIONS` avec **`project.deliver`** seule (ni `write` ni `run_agents`) et
+  sort de `LOCAL_ONLY` (`test/relay-ops.test.js` mis à jour) ; la trame porte l'acteur ; le relais journalise `op.deliver.run` avec
+  l'environnement et le statut (un refus de la machine aussi). La machine décide : appel distant → `remoteRuns` obligatoire, environnement
+  **nommé** (rien n'est choisi pour l'appelant), type `ssh` — ou `compose` seulement sur un runner —, sinon 403 avec la raison. Les
+  environnements viennent de `config.json` (illisible en écriture en ligne) et sont déjà validés champ par champ (D83). Le résultat garde
+  `startedBy: {userId, via: 'online'}` dans `runtime.delivery` ; `project.read` expose `delivery.remote = {enabled, envs}` et la section
+  Livraison du tableau de bord partagé propose « Livrer » en ligne pour ces environnements ; la phrase `deliver.localOnly` change dans les six
+  langues. Le tableau de bord partagé gagne aussi, en ligne, « Ouvrir une pull request » dans le tiroir d'une tâche quand `project.read`
+  porte `repo` (le relais l'ajoute à partir du lien du projet, avec `canPr`).
+- **Hébergement d'un projet sur un runner.** `POST /api/runner/projects` : la machine doit appartenir à l'appelant, s'être annoncée runner,
+  être en ligne ; la connexion doit être la sienne ; le dépôt doit être joignable par elle. Le serveur envoie `provision` avec un
+  identifiant en lecture seule ; le `hello` qui annonce le projet part **avant** la réponse (l'ordre des trames par machine fait que le
+  serveur le trouve), et le projet est lié au dépôt.
+- **Écarts assumés.** (1) Le webhook de l'App est créé **inactif** avec une URL de remplacement (aucune route) : ce palier ne reçoit aucun
+  événement ; la forme `hook_attributes: {url, active: false}` est celle du schéma documenté, non éprouvée sur un vrai GitHub.
+  (2) `workflows: write` n'est pas demandée : un push qui touche `.github/workflows` échoue (GitHub l'exige à part) ; documenté.
+  (3) **GitLab : pas d'identité « application »** pour un octroi OAuth utilisateur ; commits par `spectoflow[bot]`, merge request par le
+  membre qui s'est connecté. (4) Le co-auteur porte la partie locale de l'e-mail comme nom (pas de nom d'affichage dans les comptes).
+  (5) **Une connexion appartient à un membre** et le lien d'un projet s'en sert pour tous les écrivains du projet : lier un dépôt donne
+  à ces écrivains le pouvoir de pousser des branches `spectoflow/*` et d'ouvrir des PR avec cette connexion, rien de plus ; seul
+  qui gère les réglages du projet lie, et il doit posséder la connexion ; le jeton va à **la machine qui héberge le projet** (le runner, ou
+  l'ordinateur du propriétaire pour un projet publié depuis lui), pour cette opération seulement. (6) Un runner est possédé par le compte du jeton de machine :
+  c'est lui qui héberge (et est Owner de) les projets ; les autres membres sont invités. (7) `docker compose` **sur** le runner n'a pas de
+  démon Docker dans l'image : seul `ssh` déploie sans réglage (monter la socket de l'hôte est un choix d'opérateur, documenté comme tel).
+  (8) `spectoflow init` sur un dépôt qui n'a pas `.spectoflow/` n'est **pas commité** (la tâche isolée part de `HEAD`, donc ne voit pas ces
+  fichiers) : à adopter par une pull request ; documenté. (9) Si le volume de travail du runner est perdu, il faut ré-héberger (pas de
+  re-clone automatique à la reconnexion). (10) GHES : adresses surchargeables (`SPECTOFLOW_GITHUB_WEB_URL`/`_API_URL`), jamais essayé.
+  (11) Les routes de rappel (`/connect/...`) répondent 401 JSON si la session a expiré, comme le reste du serveur ; le code du manifeste
+  vit une heure.
+- **Écarté.** Faire confiance à l'`installation_id` ; garder un jeton d'installation (même court) ; mettre le jeton dans l'URL du dépôt ou
+  dans un fichier d'identifiants ; `git push --force` ; pousser vers une branche choisie par le navigateur ; un champ `repo` dans une route
+  du tableau de bord ; une dépendance JWT ; l'`ssh` du serveur vers les machines ; monter la socket Docker par défaut ; donner au runner le
+  fichier `.env` du serveur ; un client GitHub/GitLab généraliste (seuls les appels utilisés sont écrits).
+- **Vérifié pour de vrai.** L'**image du serveur** (`server/Dockerfile`, avec le nouveau `COPY lib/repo-auth.js`) et l'**image du runner**
+  (`runner/Dockerfile`) **construites** ; `spectoflow --version`, `claude --version` (2.1.311), `codex --version` (0.168.0), git, ssh et rsync
+  répondent dans l'image du runner, utilisateur `node`. Le serveur lancé en conteneur (`INSECURE_DEV=1`, SQLite, compte de plateforme
+  et jeton de machine créés par `node cli.js`), le runner lancé **dans le même espace réseau** avec ce jeton : il se connecte, le conteneur
+  passe `healthy`, le serveur le liste comme runner en ligne dans `/api/connections`. Avec un jeton refusé, le hub répond « token
+  rejected » et la **commande du contrôle de santé sort en 1** (0 pour le bon runner). Un vrai Chrome sans tête (bureau 1100, téléphone 390,
+  aucun débordement horizontal) a rendu la section « Repositories » vide, puis remplie de lignes semées (dont des noms hostiles
+  `<img onerror>` : affichés comme du texte) ; le vrai `git` (clone, avance rapide, un commit de l'application avec trailer, refus d'écraser
+  le travail d'un autre, retour arrière) ; un vrai hub et un faux serveur pour `provision` et `repo.sync/push/pr`. `docker compose config`
+  valide le fichier avec et sans le profil `runner`. **Non vérifié** : un aller-retour avec un vrai GitHub ou GitLab (aucun identifiant ici :
+  le côté serveur est testé contre un GitHub/GitLab scripté qui refuse ce qu'un vrai refuserait — JWT invalide, jeton de rafraîchissement
+  rejoué, installation inaccessible — mais cela ne prouve pas que les vrais acceptent) ; la liste d'un dépôt dans le sélecteur (elle appelle
+  le fournisseur) ; un `claude login` / `codex login` réel dans le conteneur et un vrai run d'agent dessus ; un déploiement ssh réel ;
+  MySQL et PostgreSQL (la migration `0012` n'a tourné que sur SQLite) ; un `docker compose --profile runner up` complet (le fichier est
+  validé, les deux images ont été lancées à la main). Remarque : sous Docker Desktop, `--network host` désigne la VM, pas l'hôte — le
+  contrôle a donc été fait conteneur contre conteneur.
+- **Tests.** Racine 861/861 (828 avant) : forme et refus des identifiants, en-tête et nettoyage, message de commit et trailer
+  (`repo-auth`) ; git réel (`team-repo` : clone, avance rapide, un commit auteur/co-auteur, refus d'écraser, retour arrière, tâche vide) ;
+  `runner-host` (refus hors runner, noms, clonage, `remoteRuns` hors de git, idempotence) ; `remote-deliver` (opt-in, ssh, compose sur un
+  runner, nom obligatoire, appel local inchangé, `delivery.remote`) ; un vrai hub (`hub-runner` : configuration par l'environnement,
+  `provision`, `sync`, `push`, `pr`) ; `connector-provision` (hello du runner, trame `provision`, `repo` transmis seulement s'il est là) ; `runner-image` (versions épinglées, utilisateur non privilégié, rien de secret dans l'image, `COPY` réels, service compose derrière un profil avec son propre fichier) ; `relay-ops` (deliver.run relayé, `repo.*` pas des routes) ; quatre tests plus anciens mis à jour (`deliver-dashboard`, `ops-brain`, `routes`). Serveur 219/219 (188 avant) :
+  manifeste et conversion, JWT vérifié contre la clé, jeton d'installation (restreint, jamais stocké), connexion avec état/PKCE
+  (`installation_id` falsifié, état réutilisé ou d'un autre), picker, lien, flux PR (jeton, identité, co-auteur, audit, refus, PR
+  existante, rien à pousser), GitLab (PKCE, rafraîchissement unique et rotatif, merge request), repli, déconnexion et suppression en
+  cascade, runner, page (noms hostiles en texte, liens https seulement), fuite de secret (réponses, pages, journaux, audit, toutes les
+  tables, rotation), `deliver.run` par permission, migration `0012`, état à usage unique.
