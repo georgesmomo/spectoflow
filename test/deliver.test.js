@@ -7,12 +7,13 @@ const os = require('node:os');
 const path = require('node:path');
 const deliver = require('../lib/deliver');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 const SSH = { type: 'ssh', host: 'app.example.com', user: 'deploy', path: '/srv/app', url: 'https://app.example.com', health: '/health' };
 const LOCAL = { type: 'compose', url: 'http://localhost:3000', health: '/health' };
 
 function project(environments, files = { 'docker-compose.yml': 'services: {}\n' }) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-deliver-'));
+  const d = tmpDir('stf-deliver-');
   fs.mkdirSync(path.join(d, '.spectoflow'), { recursive: true });
   fs.writeFileSync(path.join(d, '.spectoflow', 'config.json'), JSON.stringify({ mode: 'semi', agent: 'claude', environments }));
   for (const [f, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), text); }

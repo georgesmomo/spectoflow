@@ -7,10 +7,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const flow = require('../lib/flow');
+const { tmpDir } = require('./helpers/tmp');
 const { runs, checks, engine } = flow;
 
 function project(workflow, { memory } = {}) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-runs-'));
+  const d = tmpDir('stf-runs-');
   fs.mkdirSync(path.join(d, '.spectoflow', 'agents'), { recursive: true });
   fs.mkdirSync(path.join(d, '.spectoflow', 'skills'), { recursive: true });
   fs.writeFileSync(path.join(d, '.spectoflow', 'config.json'), JSON.stringify({ mode: 'autopilot', language: 'en', agent: 'claude' }));

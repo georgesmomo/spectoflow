@@ -5,9 +5,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 function project() {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-msg-'));
+  const d = tmpDir('stf-msg-');
   fs.mkdirSync(path.join(d, '.spectoflow'));
   return d;
 }
@@ -41,7 +42,7 @@ test('appendMessage stamps id + at and persists to runtime.messages', () => {
 test('runtime.json stays bounded: only the newest 500 messages and 100 runs are kept', () => {
   const store = require('../lib/store');
   const fsx = require('node:fs'), px = require('node:path'), osx = require('node:os');
-  const root = fsx.mkdtempSync(px.join(osx.tmpdir(), 'stf-rt-cap-'));
+  const root = tmpDir('stf-rt-cap-');
   fsx.mkdirSync(px.join(root, '.spectoflow'));
   const rt = { messages: Array.from({ length: 620 }, (_, i) => ({ id: 'm' + i, text: String(i) })), agents: Array.from({ length: 130 }, (_, i) => ({ id: 'r' + i })) };
   store.writeRuntime(root, rt);

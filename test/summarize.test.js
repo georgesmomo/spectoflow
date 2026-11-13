@@ -8,13 +8,14 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const store = require('../lib/store');
 const { runSummarize, formatLog } = require('../lib/dashboard/summarize');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
 const SUMMARY_FIXTURE = path.join(KIT, 'test', 'fixtures', 'summary-agent.js').split(path.sep).join('/');
 
 function installWithStub() {
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-summarize-'));
+  const proj = tmpDir('stf-summarize-');
   execFileSync('node', [BIN, 'init', proj], { stdio: 'pipe' });
   const cfgPath = path.join(proj, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));

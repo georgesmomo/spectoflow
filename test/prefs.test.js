@@ -1,4 +1,5 @@
 'use strict';
+const { tmpDir } = require('./helpers/tmp');
 // Per-viewer UI preferences live in the dashboard workspace, not in the committed config.json (D82).
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -6,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-prefs-home-'));
+const HOME = tmpDir('stf-prefs-home-');
 process.env.SPECTOFLOW_HOME = HOME; // before any lib reads the home dir
 
 const prefs = require('../lib/prefs');
@@ -18,7 +19,7 @@ const { ops } = require('../lib/dashboard/ops');
 
 const TPL = path.resolve(__dirname, '..', 'templates');
 const DEFAULTS = { mode: 'semi', language: 'en', design: 'console', agent: 'claude' };
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stf-prefs-'));
+const tmp = () => tmpDir('stf-prefs-');
 const cfgPath = (d) => path.join(d, '.spectoflow', 'config.json');
 const cfgOf = (d) => JSON.parse(fs.readFileSync(cfgPath(d), 'utf8'));
 function project() { const d = tmp(); initLib.runInit({ target: d, templatesDir: TPL, version: '9.9.9', agentsArg: 'claude', defaults: DEFAULTS }); return d; }

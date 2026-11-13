@@ -13,6 +13,7 @@ const orch = require('../lib/dashboard/orchestrator');
 const { isRunning, childEnv } = require('../lib/dashboard/runner');
 const { ops, OpError } = require('../lib/dashboard/ops');
 const accounts = require('../lib/agent-accounts');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 const FAKE = path.resolve(__dirname, 'fixtures', 'fake-claude.js');
@@ -24,13 +25,13 @@ const USER = { userId: 'user_1' };
 let BASE = null;
 function base() {
   if (BASE) return BASE;
-  BASE = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-acct-base-'));
+  BASE = tmpDir('stf-acct-base-');
   const r = spawnSync('node', [BIN, 'init', BASE, '--profile=full', '--agent=claude'], { encoding: 'utf8' });
   assert.strictEqual(r.status, 0, r.stderr);
   return BASE;
 }
 function project({ remoteRuns = true, workflow, cfg = {} } = {}) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-acct-'));
+  const d = tmpDir('stf-acct-');
   fs.cpSync(base(), d, { recursive: true });
   if (workflow) fs.writeFileSync(path.join(d, '.spectoflow', 'workflow.md'), workflow);
   const cp = path.join(d, '.spectoflow', 'config.json');
@@ -40,7 +41,7 @@ function project({ remoteRuns = true, workflow, cfg = {} } = {}) {
 }
 // A `claude` on PATH that is the fixture, logging the credentials it was started with.
 async function withFakeClaude(fn) {
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-acct-bin-'));
+  const bin = tmpDir('stf-acct-bin-');
   const argvLog = path.join(bin, 'argv.jsonl'), envLog = path.join(bin, 'env.jsonl');
   fs.writeFileSync(path.join(bin, 'claude'), `#!/usr/bin/env node\nrequire(${JSON.stringify(FAKE)});\n`);
   fs.chmodSync(path.join(bin, 'claude'), 0o755);
@@ -165,7 +166,7 @@ test('the summary run takes the key too', () => withFakeClaude(async ({ envs }) 
 test('work on a task in isolation records who started it and gets the key, in its own worktree', () => withFakeClaude(async ({ envs }) => {
   const { execFileSync } = require('node:child_process');
   const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
-  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stf-acct-wt-')));
+  const top = fs.realpathSync(tmpDir('stf-acct-wt-'));
   fs.mkdirSync(path.join(top, '.spectoflow'), { recursive: true }); fs.mkdirSync(path.join(top, 'plans'));
   fs.writeFileSync(path.join(top, '.spectoflow', 'config.json'), JSON.stringify({ agent: 'claude', remoteRuns: true }) + '\n');
   fs.writeFileSync(path.join(top, '.gitignore'), '.spectoflow/runtime.json\n');

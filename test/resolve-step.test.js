@@ -6,10 +6,11 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { resolveStep } = require('../lib/dashboard/orchestrator');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 function project() {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-res-'));
+  const d = tmpDir('stf-res-');
   execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   return d;
 }

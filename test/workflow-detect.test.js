@@ -5,10 +5,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const wd = require('../lib/workflow-detect');
+const { tmpDir } = require('./helpers/tmp');
 
 const TEMPLATE = fs.readFileSync(path.join(__dirname, '..', 'templates', 'workflow.md'), 'utf8');
 function tree(files) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-wd-'));
+  const root = tmpDir('stf-wd-');
   for (const [rel, content] of Object.entries(files)) {
     const fp = path.join(root, rel);
     fs.mkdirSync(path.dirname(fp), { recursive: true });

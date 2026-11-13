@@ -15,7 +15,7 @@ const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 let BASE = null;
 function base() {
   if (BASE) return BASE;
-  BASE = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-flowcli-base-'));
+  BASE = tmpDir('stf-flowcli-base-');
   fs.mkdirSync(path.join(BASE, 'src')); fs.writeFileSync(path.join(BASE, 'src', 'index.js'), '');
   const r = spawnSync('node', [BIN, 'init', BASE, '--profile=full', '--agent=claude'], { encoding: 'utf8' });
   assert.strictEqual(r.status, 0, r.stderr);
@@ -24,7 +24,7 @@ function base() {
   return BASE;
 }
 function project({ workflow, mode } = {}) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-flowcli-'));
+  const d = tmpDir('stf-flowcli-');
   fs.cpSync(base(), d, { recursive: true });
   if (workflow) fs.writeFileSync(path.join(d, '.spectoflow', 'workflow.md'), workflow);
   if (mode) { const p = path.join(d, '.spectoflow', 'config.json'); const c = JSON.parse(fs.readFileSync(p, 'utf8')); c.mode = mode; fs.writeFileSync(p, JSON.stringify(c)); }
@@ -32,6 +32,7 @@ function project({ workflow, mode } = {}) {
 }
 // In-process: the CLI module is the same code the binary runs, without paying a node start-up per call.
 const cli = require('../lib/flow/cli');
+const { tmpDir } = require('./helpers/tmp');
 async function sf(d, ...args) {
   const lines = [];
   const code = await cli.main(args, { cwd: d, out: (l) => lines.push(l) });

@@ -6,9 +6,10 @@ const os = require('node:os');
 const path = require('node:path');
 const adapters = require('../lib/adapters');
 const detect = require('../lib/detect');
+const { tmpDir } = require('./helpers/tmp');
 
 function bindir(...bins) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-roster-'));
+  const d = tmpDir('stf-roster-');
   for (const b of bins) fs.writeFileSync(path.join(d, b), '');
   return d;
 }
@@ -28,21 +29,21 @@ test('knownAgents() is REGISTRY flattened to the dashboard shape, same order, ev
 test('isAgentInstalled: true when the bin is on PATH, false for an unknown id', () => {
   const bin = bindir('claude');
   const opts = { env: { PATH: bin }, platform: 'linux' };
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-roster-proj-'));
+  const proj = tmpDir('stf-roster-proj-');
   assert.strictEqual(detect.isAgentInstalled('claude', proj, opts), true);
   assert.strictEqual(detect.isAgentInstalled('codex', proj, opts), false);
   assert.strictEqual(detect.isAgentInstalled('not-an-agent', proj, opts), false);
 });
 
 test('isAgentInstalled: true when the project has the agent\'s config dir even with an empty PATH', () => {
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-roster-proj2-'));
+  const proj = tmpDir('stf-roster-proj2-');
   fs.mkdirSync(path.join(proj, '.codex'));
   assert.strictEqual(detect.isAgentInstalled('codex', proj, { env: { PATH: '' }, platform: 'linux' }), true);
 });
 
 test('installedAgents lists installed ids in REGISTRY order', () => {
   const bin = bindir('codex', 'claude');
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-roster-proj3-'));
+  const proj = tmpDir('stf-roster-proj3-');
   const ids = detect.installedAgents(proj, { env: { PATH: bin }, platform: 'linux' });
   assert.deepStrictEqual(ids, ['claude', 'codex']);
 });

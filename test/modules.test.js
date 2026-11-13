@@ -12,10 +12,11 @@ const ownership = require('../lib/ownership');
 const { runUpdate } = require('../lib/update');
 const { resolveStep } = require('../lib/dashboard/orchestrator');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 const TPL = path.resolve(__dirname, '..', 'templates');
-const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-mod-home-'));
+const HOME = tmpDir('stf-mod-home-');
 const ENV = { ...process.env, SPECTOFLOW_HOME: HOME, NO_COLOR: '1' };
 const cli = (args, opts = {}) => execFileSync('node', [BIN, ...args], { stdio: 'pipe', encoding: 'utf8', env: ENV, ...opts });
 // A failing command prints its reason on stdout and sets the exit code.
@@ -23,7 +24,7 @@ function failing(args, re, opts = {}) {
   try { cli(args, opts); } catch (e) { assert.match(String(e.stdout) + String(e.stderr), re); return; }
   assert.fail('expected the command to fail');
 }
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stf-mod-'));
+const tmp = () => tmpDir('stf-mod-');
 function init(...args) { const d = tmp(); cli(['init', d, '--agent=claude', ...args]); return d; }
 const sf = (d, rel) => path.join(d, '.spectoflow', ...rel.split('/'));
 const cfgOf = (d) => JSON.parse(fs.readFileSync(sf(d, 'config.json'), 'utf8'));

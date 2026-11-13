@@ -12,14 +12,15 @@ const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
 const TPL = path.join(KIT, 'templates');
 const VERSION = require('../package.json').version;
+const { tmpDir } = require('./helpers/tmp');
 
 test('M6: manifest entries that escape .spectoflow/ are ignored — never deleted, never rewritten', () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-secupd-'));
+  const d = tmpDir('stf-secupd-');
   execFileSync(process.execPath, [BIN, 'init', d], { stdio: 'pipe' });
   const sf = path.join(d, '.spectoflow');
   // Victims: one in the project, one outside it. Their hashes are in the manifest, so the retired-files rule
   // ("intact → delete") would remove them if the keys were trusted.
-  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-secupd-out-'));
+  const outside = tmpDir('stf-secupd-out-');
   fs.writeFileSync(path.join(outside, 'victim.txt'), 'outside');
   fs.writeFileSync(path.join(d, 'README.md'), 'project readme');
   const keys = {

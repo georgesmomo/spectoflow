@@ -1,4 +1,5 @@
 'use strict';
+const { tmpDir } = require('./helpers/tmp');
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { allowRunners } = require('./helpers/allow-runners');
@@ -7,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 // The second brain is per user, not per project: every op here works on this process's own home.
-process.env.SPECTOFLOW_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ops-brain-'));
+process.env.SPECTOFLOW_HOME = tmpDir('stf-ops-brain-');
 process.env.HOME = process.env.SPECTOFLOW_HOME;
 const { ops, OpError } = require('../lib/dashboard/ops');
 const { findRoute } = require('../lib/dashboard/routes');
@@ -71,11 +72,11 @@ test('brain routes map to their ops', () => {
 
 test('a run or an orchestration started by a remote caller cannot write into the second brain', async () => {
   const prevHome = process.env.SPECTOFLOW_HOME;
-  process.env.SPECTOFLOW_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ops-brain-run-home-'));
+  process.env.SPECTOFLOW_HOME = tmpDir('stf-ops-brain-run-home-');
   try {
   const { execFileSync } = require('node:child_process');
   const BIN = path.join(__dirname, '..', 'bin', 'spectoflow.js');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ops-brain-run-'));
+  const root = tmpDir('stf-ops-brain-run-');
   execFileSync(process.execPath, [BIN, 'init', root, '--agent=claude'], { stdio: 'pipe', env: process.env });
   const cfgPath = path.join(root, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
@@ -117,7 +118,7 @@ test('the hub marks connector ops remote, and its brain watcher only ever writes
 
 test('handleApi only treats a request as local with a loopback socket, a local Host, and a matching Origin', async () => {
   const { createHandlers } = require('../lib/dashboard/handlers');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-handlers-'));
+  const root = tmpDir('stf-handlers-');
   fs.mkdirSync(path.join(root, '.spectoflow'), { recursive: true });
   const h = createHandlers(root);
   const call = (remoteAddress, headers) => new Promise((resolve) => {

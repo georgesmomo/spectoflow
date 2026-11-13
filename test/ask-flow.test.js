@@ -17,6 +17,7 @@ const ledger = require('../lib/ledger');
 const orch = require('../lib/dashboard/orchestrator');
 const { isRunning } = require('../lib/dashboard/runner');
 const { ops } = require('../lib/dashboard/ops');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 const FAKE = path.resolve(__dirname, 'fixtures', 'fake-claude.js');
@@ -24,13 +25,13 @@ const FAKE = path.resolve(__dirname, 'fixtures', 'fake-claude.js');
 let BASE = null;
 function base() {
   if (BASE) return BASE;
-  BASE = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ask-base-'));
+  BASE = tmpDir('stf-ask-base-');
   const r = spawnSync('node', [BIN, 'init', BASE, '--profile=full', '--agent=claude'], { encoding: 'utf8' });
   assert.strictEqual(r.status, 0, r.stderr);
   return BASE;
 }
 function project({ workflow, cfg = {}, mode = 'autopilot' } = {}) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ask-'));
+  const d = tmpDir('stf-ask-');
   fs.cpSync(base(), d, { recursive: true });
   if (workflow) fs.writeFileSync(path.join(d, '.spectoflow', 'workflow.md'), workflow);
   const cp = path.join(d, '.spectoflow', 'config.json');
@@ -41,7 +42,7 @@ function project({ workflow, cfg = {}, mode = 'autopilot' } = {}) {
 }
 // A `claude` on PATH that is the fixture, recording its invocations.
 async function withFakeClaude(fake, fn) {
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-ask-bin-'));
+  const bin = tmpDir('stf-ask-bin-');
   const log = path.join(bin, 'argv.jsonl');
   const shim = path.join(bin, 'claude');
   fs.writeFileSync(shim, `#!/usr/bin/env node\nrequire(${JSON.stringify(FAKE)});\n`);

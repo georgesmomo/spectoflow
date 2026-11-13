@@ -7,10 +7,11 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { runOrchestration } = require('../lib/dashboard/orchestrator');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 function projectWithPolicyStep() {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-gate-'));
+  const d = tmpDir('stf-gate-');
   execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   // append a policy-gated step so a policy gate is exercised
   const wf = path.join(d, '.spectoflow', 'workflow.md');

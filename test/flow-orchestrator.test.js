@@ -12,6 +12,7 @@ const store = require('../lib/store');
 const flow = require('../lib/flow');
 const orch = require('../lib/dashboard/orchestrator');
 const { ops, OpError } = require('../lib/dashboard/ops');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 const FIXTURE = path.resolve(__dirname, 'fixtures', 'flow-agent.js').split(path.sep).join('/');
@@ -19,7 +20,7 @@ const FIXTURE = path.resolve(__dirname, 'fixtures', 'flow-agent.js').split(path.
 let BASE = null;
 function base() {
   if (BASE) return BASE;
-  BASE = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-orchflow-base-'));
+  BASE = tmpDir('stf-orchflow-base-');
   fs.mkdirSync(path.join(BASE, 'src')); fs.writeFileSync(path.join(BASE, 'src', 'index.js'), '');
   const r = spawnSync('node', [BIN, 'init', BASE, '--profile=full', '--agent=claude'], { encoding: 'utf8' });
   assert.strictEqual(r.status, 0, r.stderr);
@@ -29,7 +30,7 @@ function base() {
   return BASE;
 }
 function project({ workflow, mode = 'autopilot', cfg = {} } = {}) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-orchflow-'));
+  const d = tmpDir('stf-orchflow-');
   fs.cpSync(base(), d, { recursive: true });
   if (workflow) fs.writeFileSync(path.join(d, '.spectoflow', 'workflow.md'), workflow);
   const cp = path.join(d, '.spectoflow', 'config.json');

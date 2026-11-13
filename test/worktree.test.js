@@ -11,13 +11,14 @@ const { findRoute } = require('../lib/dashboard/routes');
 const store = require('../lib/store');
 const worktree = require('../lib/worktree');
 const isolation = require('../lib/dashboard/isolation');
+const { tmpDir } = require('./helpers/tmp');
 
 const AGENT = path.join(__dirname, 'fixtures', 'edit-agent.js').split(path.sep).join('/');
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 
 // A git repository holding a spectoflow project (optionally in a sub-folder), with one committed plan.
 function repo({ sub = '' } = {}) {
-  const top = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stf-wt-')));
+  const top = fs.realpathSync(tmpDir('stf-wt-'));
   const root = path.join(top, sub);
   fs.mkdirSync(path.join(root, '.spectoflow'), { recursive: true });
   fs.mkdirSync(path.join(root, 'plans'), { recursive: true });
@@ -136,7 +137,7 @@ test('a project in a sub-folder of the repository: the agent works in the same s
 });
 
 test('refusals: not a git repo, unknown task, already running, remote merge / pull request', async () => {
-  const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-wt-nogit-'));
+  const plain = tmpDir('stf-wt-nogit-');
   fs.mkdirSync(path.join(plain, '.spectoflow')); fs.mkdirSync(path.join(plain, 'plans'));
   fs.writeFileSync(path.join(plain, '.spectoflow', 'config.json'), '{}');
   fs.writeFileSync(path.join(plain, 'plans', 'p.md'), '- [ ] T-001 x\n');

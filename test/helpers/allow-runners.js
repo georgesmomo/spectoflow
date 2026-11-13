@@ -6,9 +6,10 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { tmpDir } = require('./tmp');
 
 if (!process.env.SPECTOFLOW_HOME || !path.resolve(process.env.SPECTOFLOW_HOME).startsWith(path.resolve(os.tmpdir()))) {
-  process.env.SPECTOFLOW_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-test-home-'));
+  process.env.SPECTOFLOW_HOME = tmpDir('stf-test-home-');
 }
 
 // Allow every runner the project's config.json sets, in `home` (a hub started with its own home needs it there).

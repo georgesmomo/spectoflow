@@ -7,12 +7,13 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const orch = require('../lib/dashboard/orchestrator');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
 const FIXTURE = path.join(KIT, 'test', 'fixtures', 'chat-agent.js').split(path.sep).join('/');
 function project() {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-def-'));
+  const d = tmpDir('stf-def-');
   execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   const cfgP = path.join(d, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgP, 'utf8'));

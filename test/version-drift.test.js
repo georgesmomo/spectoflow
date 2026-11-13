@@ -11,11 +11,12 @@ const manifest = require('../lib/manifest');
 
 const BIN = path.join(__dirname, '..', 'bin', 'spectoflow.js');
 const VERSION = require('../package.json').version;
+const { tmpDir } = require('./helpers/tmp');
 const ctx = (remote) => ({ emit: () => {}, remote });
 
 test('an older hub is restarted on the installed version by `spectoflow dashboard` (D77)', () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-drift-home-'));
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-drift-proj-'));
+  const home = tmpDir('stf-drift-home-');
+  const proj = tmpDir('stf-drift-proj-');
   const port = String(46000 + Math.floor(Math.random() * 3000));
   const env = { ...process.env, SPECTOFLOW_HOME: home, SPECTOFLOW_PORT: port, NO_COLOR: '1' };
   execFileSync(process.execPath, [BIN, 'init', proj, '--agent=claude'], { stdio: 'pipe', env });
@@ -38,7 +39,7 @@ test('an older hub is restarted on the installed version by `spectoflow dashboar
 });
 
 test('project.read tells the dashboard both versions; project.update brings an older project up, locally only', async () => {
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-drift-upd-'));
+  const proj = tmpDir('stf-drift-upd-');
   execFileSync(process.execPath, [BIN, 'init', proj, '--agent=claude'], { stdio: 'pipe', env: process.env });
   const sf = path.join(proj, '.spectoflow');
   const m = manifest.readManifest(sf); m.version = '0.20.0'; manifest.writeManifest(sf, m);

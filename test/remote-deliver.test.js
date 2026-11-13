@@ -11,14 +11,15 @@ const { spawnSync } = require('node:child_process');
 const store = require('../lib/store');
 const deliver = require('../lib/deliver');
 const { ops, OpError } = require('../lib/dashboard/ops');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 const USER = { userId: 'user_1' };
 const savedPath = process.env.PATH, savedRunner = process.env.SPECTOFLOW_RUNNER;
-const NOTHING = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-nopath-'));
+const NOTHING = tmpDir('stf-nopath-');
 
 function project({ remoteRuns }) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-rdeliver-'));
+  const root = tmpDir('stf-rdeliver-');
   const r = spawnSync('node', [BIN, 'init', root, '--profile=full', '--agent=claude'], { encoding: 'utf8' });
   assert.strictEqual(r.status, 0, r.stderr);
   const file = path.join(root, '.spectoflow', 'config.json');

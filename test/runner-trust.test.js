@@ -11,11 +11,12 @@ const files = require('../lib/dashboard/files');
 const { ops, OpError } = require('../lib/dashboard/ops');
 const { startRun } = require('../lib/dashboard/runner');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.join(__dirname, '..', 'bin', 'spectoflow.js');
 const ctx = (remote) => { const events = []; return { emit: (e) => events.push(e), events, remote }; };
 function project(runners) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-trust-'));
+  const d = tmpDir('stf-trust-');
   execFileSync(process.execPath, [BIN, 'init', d, '--agent=claude'], { stdio: 'pipe', env: process.env });
   const cfgPath = path.join(d, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
@@ -41,7 +42,7 @@ test('a default command never asks; a custom one is refused until allowed; chang
 });
 
 test('startRun refuses an unallowed custom runner before spawning anything', () => {
-  const marker = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'stf-trust-marker-')), 'ran');
+  const marker = path.join(tmpDir('stf-trust-marker-'), 'ran');
   const cmd = `node -e require('fs').writeFileSync(${JSON.stringify(marker)},'x')`;
   const d = project({ claude: cmd });
   const events = [];

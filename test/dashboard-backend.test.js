@@ -8,6 +8,7 @@ const http = require('node:http');
 const { execFileSync, spawn } = require('node:child_process');
 const store = require('../lib/store');
 const registry = require('../lib/registry');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
@@ -26,7 +27,7 @@ test('recordSnapshot dedupes today and caps history', () => {
 });
 
 test('readAgents/readSkills expose the upgraded front-matter fields', () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-fm-'));
+  const d = tmpDir('stf-fm-');
   fs.mkdirSync(path.join(d, '.spectoflow', 'agents'), { recursive: true });
   fs.mkdirSync(path.join(d, '.spectoflow', 'skills', 'write-spec'), { recursive: true });
   fs.writeFileSync(path.join(d, '.spectoflow', 'agents', 'a.md'),
@@ -55,7 +56,7 @@ test('readProject snapshot recording preserves runtime.messages and appends (not
   // Regression: the snapshot-record path must mutate the SAME runtime object read from disk
   // (only appending/updating `history`) and write that same object back — never construct a
   // fresh/partial runtime that drops messages/agents/tests or truncates existing history.
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-preserve-'));
+  const d = tmpDir('stf-preserve-');
   fs.mkdirSync(path.join(d, '.spectoflow'), { recursive: true });
   fs.mkdirSync(path.join(d, 'plans'), { recursive: true });
   fs.writeFileSync(path.join(d, '.spectoflow', 'runtime.json'), JSON.stringify({
@@ -76,7 +77,7 @@ test('readProject snapshot recording preserves runtime.messages and appends (not
 });
 
 function project() {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-srv-'));
+  const d = tmpDir('stf-srv-');
   execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   return d;
 }
@@ -93,7 +94,7 @@ function get(port, p) {
 let currentId = null;
 const withP = (p) => p + (p.includes('?') ? '&' : '?') + 'p=' + currentId;
 function startServer(root, port) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-home-'));
+  const home = tmpDir('stf-home-');
   currentId = registry.addProject(root, path.join(home, 'dashboard')).id;
   return new Promise((resolve) => {
     const srv = spawn('node', [HUB], { env: { ...process.env, SPECTOFLOW_HOME: home, SPECTOFLOW_PORT: String(port) } });

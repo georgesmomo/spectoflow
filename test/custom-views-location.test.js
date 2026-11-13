@@ -6,10 +6,11 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 const VIEW = (id) => JSON.stringify({ id, title: 'View ' + id, icon: 'info', blocks: [{ type: 'markdown', text: 'hello' }] });
-function project() { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-views-')); execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' }); return d; }
+function project() { const d = tmpDir('stf-views-'); execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' }); return d; }
 
 test('init ships an empty .spectoflow/dashboards/ folder', () => {
   const root = project();

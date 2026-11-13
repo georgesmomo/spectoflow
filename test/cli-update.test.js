@@ -6,11 +6,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const manifest = require('../lib/manifest');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 
 function install() {
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-'));
+  const proj = tmpDir('stf-cli-');
   execFileSync('node', [BIN, 'init', proj], { stdio: 'pipe' });
   return proj;
 }
@@ -55,7 +56,7 @@ test('update reloads this project in the running hub WITHOUT restarting it or di
   // would kick every other project anyone has open in the same hub right now.
   const projA = install();
   const projB = install(); // a second, unrelated project sharing the same hub
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-hub-home-'));
+  const home = tmpDir('stf-cli-hub-home-');
   const sfA = path.join(projA, '.spectoflow');
   const lockPath = path.join(home, 'dashboard', 'hub.lock');
   const port = 4600 + Math.floor(Math.random() * 200);

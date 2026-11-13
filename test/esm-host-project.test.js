@@ -12,11 +12,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 
 function initModuleTypeProject() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-esm-host-'));
+  const dir = tmpDir('stf-esm-host-');
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'host', type: 'module' }, null, 2));
   execFileSync('node', [BIN, 'init', dir], { stdio: 'pipe' });
   return dir;
@@ -32,7 +33,7 @@ test('init writes .spectoflow/package.json pinning "type":"commonjs"', () => {
 
 test('the hub opens a project whose own package.json says "type":"module"', async () => {
   const proj = initModuleTypeProject();
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-esm-home-'));
+  const home = tmpDir('stf-esm-home-');
   const entry = require('../lib/registry').addProject(proj, path.join(home, 'dashboard'));
   const port = 7600 + Math.floor(Math.random() * 100);
   const { spawn } = require('node:child_process');

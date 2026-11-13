@@ -10,6 +10,7 @@ const costs = require('../lib/costs');
 const nav = require('../lib/nav');
 const usage = require('../lib/usage');
 const { ops } = require('../lib/dashboard/ops');
+const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 const U = (o = {}) => ({ inputTokens: 100, outputTokens: 50, cacheReadTokens: 1000, cacheCreationTokens: 200, costUsd: 0.5, durationMs: 1000, model: 'm-big', ...o });
@@ -76,7 +77,7 @@ test('usage keeps its tables bounded: models and steps never grow past the cap, 
 });
 
 test('project.read carries costs and the suggested tabs', async () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-costnav-'));
+  const d = tmpDir('stf-costnav-');
   assert.strictEqual(spawnSync('node', [BIN, 'init', d, '--agent=claude'], { encoding: 'utf8' }).status, 0);
   const p = await ops['project.read'](d);
   assert.strictEqual(p.costs.hasData, false);
@@ -88,7 +89,7 @@ test('project.read carries costs and the suggested tabs', async () => {
 
 const IDS = ['board', 'chat', 'requests', 'attention', 'backlog', 'workflow', 'team', 'files', 'costs', 'notes', 'meeting', 'info', 'docs', 'brain', 'personalize'];
 const on = (r) => r.defaults.filter((d) => d.enabled).map((d) => d.id);
-const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-nav-'));
+const empty = tmpDir('stf-nav-');
 
 test('nav: a core project starts with the six tabs of the loop — Personalize can always switch the rest on', () => {
   const r = nav.defaults(empty, { profile: 'core', modules: [] }, IDS);
@@ -111,7 +112,7 @@ test('nav: tabs follow the modules — governance brings Attention, any module b
 });
 
 test('nav: a delivery environment shows Info; open attention points show Attention — what needs the user is never hidden', () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-nav-env-'));
+  const d = tmpDir('stf-nav-env-');
   fs.writeFileSync(path.join(d, 'docker-compose.yml'), 'services: {}\n');
   const core = { profile: 'core', modules: [] };
   assert.ok(on(nav.defaults(d, core, IDS)).includes('info'));

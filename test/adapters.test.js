@@ -5,8 +5,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const adapters = require('../lib/adapters');
+const { tmpDir } = require('./helpers/tmp');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stf-adapt-'));
+const tmp = () => tmpDir('stf-adapt-');
 
 test('generate writes the gemini entry file (GEMINI.md)', () => {
   const proj = tmp();

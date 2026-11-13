@@ -10,13 +10,14 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const store = require('../lib/store');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
 const FIXTURE = path.join(KIT, 'test', 'fixtures', 'chat-agent.js').split(path.sep).join('/');
 
 function installWithStub(extraRunners) {
-  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-customize-'));
+  const proj = tmpDir('stf-cli-customize-');
   execFileSync('node', [BIN, 'init', proj], { stdio: 'pipe' });
   const cfgPath = path.join(proj, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
@@ -107,7 +108,7 @@ test('a bare "skill" with no subcommand prints usage instead of erroring', () =>
 });
 
 test('running outside a spectoflow project prints a clear message and exits cleanly', () => {
-  const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-cli-noproj-'));
+  const bare = tmpDir('stf-cli-noproj-');
   const r = run(bare, ['skill', 'create', 'x']);
   assert.match(r.stdout, /No spectoflow project here\. Run: spectoflow init/);
 });

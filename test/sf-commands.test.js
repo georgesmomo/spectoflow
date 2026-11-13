@@ -9,9 +9,10 @@ const adapters = require('../lib/adapters');
 const commands = require('../lib/commands');
 const { runUpdate } = require('../lib/update');
 const initLib = require('../lib/init');
+const { tmpDir } = require('./helpers/tmp');
 
 const TPL = path.resolve(__dirname, '..', 'templates');
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stf-sfcmd-'));
+const tmp = () => tmpDir('stf-sfcmd-');
 const read = (d, rel) => fs.readFileSync(path.join(d, rel), 'utf8');
 const NAMES = ['sf', 'sf-spec', 'sf-plan', 'sf-build', 'sf-check'];
 const DEFAULTS = { mode: 'semi', language: 'en', design: 'console', agent: 'claude' };

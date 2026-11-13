@@ -6,9 +6,10 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const manifest = require('../lib/manifest');
+const { tmpDir } = require('./helpers/tmp');
 
 function tmpdir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'stf-manifest-'));
+  return tmpDir('stf-manifest-');
 }
 
 test('sha256 matches the reference digest of a buffer', () => {

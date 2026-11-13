@@ -5,9 +5,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { tmpDir } = require('./helpers/tmp');
 const CLI = path.resolve(__dirname, '..', 'cli.js');
 
-function dbUrl() { return 'sqlite:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'stf-srv-cli-')), 'db.sqlite'); }
+function dbUrl() { return 'sqlite:' + path.join(tmpDir('stf-srv-cli-'), 'db.sqlite'); }
 const run = (url, args) => execFileSync('node', [CLI, ...args], { encoding: 'utf8', env: { ...process.env, DATABASE_URL: url } });
 
 test('migrate, then create a real owner account via signup, then token create prints the token once; list shows it active; revoke closes it', async () => {

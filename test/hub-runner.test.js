@@ -10,10 +10,11 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
 const { startFakeRelay } = require('./helpers/fake-relay');
+const { tmpDir } = require('./helpers/tmp');
 
 const KIT = path.resolve(__dirname, '..');
 const HUB = path.join(KIT, 'lib', 'dashboard', 'hub-server.js');
-const tmp = (n) => fs.mkdtempSync(path.join(os.tmpdir(), `stf-hubrunner-${n}-`));
+const tmp = (n) => tmpDir(`stf-hubrunner-${n}-`);
 const ID = { GIT_AUTHOR_NAME: 's', GIT_AUTHOR_EMAIL: 's@example.com', GIT_COMMITTER_NAME: 's', GIT_COMMITTER_EMAIL: 's@example.com' };
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, ...ID } }).trim();
 const SECRET = 'ghs_FAKEinstallTokenFAKEinstallToken0123456789';

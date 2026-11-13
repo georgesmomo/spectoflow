@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const run = require('../eval/run');
 const { matchesAny } = require('../eval/score');
+const { tmpDir } = require('./helpers/tmp');
 
 const EVAL = path.resolve(__dirname, '..', 'eval');
 
@@ -62,7 +63,7 @@ test('the simulated user prompt carries persona, facts and history; the transcri
 });
 
 function mockOpts() {
-  return { agent: 'mock', keep: false, userSettings: false, permissionMode: 'acceptEdits', out: fs.mkdtempSync(path.join(os.tmpdir(), 'stf-eval-out-')) };
+  return { agent: 'mock', keep: false, userSettings: false, permissionMode: 'acceptEdits', out: tmpDir('stf-eval-out-') };
 }
 
 test('end to end with the mock agent: questions are answered, usage is summed, the spec is read, a result is written', async () => {

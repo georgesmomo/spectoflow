@@ -12,11 +12,12 @@ const KIT = path.resolve(__dirname, '..');
 const BIN = path.join(KIT, 'bin', 'spectoflow.js');
 const TPL = path.join(KIT, 'templates');
 const VERSION = require('../package.json').version;
+const { tmpDir } = require('./helpers/tmp');
 
 // A project as 0.23.x left it: the current kit plus a vendored dashboard + old lib files, all
 // recorded in the manifest as framework-owned, plus a custom view in the old folder.
 function legacyProject({ withManifest = true, modifyOne = false } = {}) {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-retired-'));
+  const d = tmpDir('stf-retired-');
   execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
   const sf = path.join(d, '.spectoflow');
   const vendored = { 'dashboard/server.js': '// old server', 'dashboard/handlers.js': '// old handlers', 'dashboard/public/app.js': '// old app', 'lib/store.js': '// old store', 'lib/agents-registry.js': '// old roster' };

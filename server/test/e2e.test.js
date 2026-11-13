@@ -38,6 +38,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
+const { tmpDir } = require('./helpers/tmp');
 const { createDb } = require('../src/db');
 const { buildApp } = require('../src/app');
 const workspace = require('../../lib/workspace');
@@ -94,8 +95,8 @@ const hubPort = () => 5500 + Math.floor(Math.random() * 200);
 
 async function runOneScenario(transport) {
   const { app, db, url, authedFetch, ownerUserId } = await bootServer();
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), `stf-e2e-${transport}-`));
-  const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), `stf-e2e-proj-${transport}-`));
+  const home = tmpDir(`stf-e2e-${transport}-`);
+  const projectDir = tmpDir(`stf-e2e-proj-${transport}-`);
   execFileSync('node', [BIN, 'init', projectDir], { stdio: 'pipe' });
   // The machine's owner must be the SAME account authedFetch drives (see bootServer's comment) —
   // not a separate, unrelated account — for this test's own reads/writes to be visible under Task

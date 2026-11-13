@@ -1,15 +1,16 @@
 'use strict';
+const { tmpDir } = require('./helpers/tmp');
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-process.env.SPECTOFLOW_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-brain-home-'));
+process.env.SPECTOFLOW_HOME = tmpDir('stf-brain-home-');
 const brain = require('../lib/brain');
 const globalConfig = require('../lib/global-config');
 
-const tmpFile = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'stf-brain-')), 'brain.md');
+const tmpFile = () => path.join(tmpDir('stf-brain-'), 'brain.md');
 const withAutoAdd = (value, fn) => {
   globalConfig.set('brain.autoAdd', value);
   try { return fn(); } finally { globalConfig.set('brain.autoAdd', true); }

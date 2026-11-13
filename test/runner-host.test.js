@@ -7,8 +7,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { tmpDir } = require('./helpers/tmp');
 
-const tmp = (n) => fs.mkdtempSync(path.join(os.tmpdir(), `stf-runner-${n}-`));
+const tmp = (n) => tmpDir(`stf-runner-${n}-`);
 const HOME = tmp('home');
 const GITCONFIG = path.join(tmp('gitcfg'), 'config');
 const SECRET = 'ghs_FAKEinstallTokenFAKEinstallToken0123456789';

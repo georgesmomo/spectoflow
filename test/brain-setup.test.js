@@ -1,4 +1,5 @@
 'use strict';
+const { tmpDir } = require('./helpers/tmp');
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -7,7 +8,7 @@ const path = require('node:path');
 
 // Every file this suite writes lands in a throwaway HOME — never the real one.
 const realHome = os.homedir();
-beforeEach(() => { process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-bsetup-')); process.env.USERPROFILE = process.env.HOME; delete process.env.COPILOT_HOME; delete process.env.CODEX_HOME; delete process.env.CLAUDE_CONFIG_DIR; });
+beforeEach(() => { process.env.HOME = tmpDir('stf-bsetup-'); process.env.USERPROFILE = process.env.HOME; delete process.env.COPILOT_HOME; delete process.env.CODEX_HOME; delete process.env.CLAUDE_CONFIG_DIR; });
 const setupLib = require('../lib/brain-setup');
 const BIN = path.join(__dirname, '..', 'bin', 'spectoflow.js');
 const at = (...p) => path.join(os.homedir(), ...p);
@@ -21,7 +22,7 @@ test('the suite really runs against a temporary HOME', () => {
 test('serverCommand: node + this bin when `spectoflow` on PATH is another install; SPECTOFLOW_HOME passed through', () => {
   const cmd = setupLib.serverCommand({ binPath: BIN, env: { PATH: '', SPECTOFLOW_HOME: '/x/home' } });
   assert.deepStrictEqual(cmd, { command: process.execPath, args: [BIN, 'mcp'], env: { SPECTOFLOW_HOME: '/x/home' } });
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-bin-'));
+  const dir = tmpDir('stf-bin-');
   fs.symlinkSync(BIN, path.join(dir, 'spectoflow'));
   assert.deepStrictEqual(setupLib.serverCommand({ binPath: BIN, env: { PATH: dir }, platform: 'linux' }), { command: 'spectoflow', args: ['mcp'] });
 });
@@ -110,7 +111,7 @@ test('Claude Code goes through `claude mcp add --scope user <name> --env … -- 
 });
 
 test('Claude Code with CLAUDE_CONFIG_DIR: detected from that folder', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-claudecfg-'));
+  const dir = tmpDir('stf-claudecfg-');
   process.env.CLAUDE_CONFIG_DIR = dir;
   try {
     fs.writeFileSync(path.join(dir, '.claude.json'), JSON.stringify({ mcpServers: { spectoflow: {} } }));
@@ -148,7 +149,7 @@ test('Codex: every TOML form of an existing spectoflow server is detected; an un
 });
 
 test('Codex honours CODEX_HOME', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-codexhome-'));
+  const dir = tmpDir('stf-codexhome-');
   process.env.CODEX_HOME = dir;
   try {
     const [r] = setupLib.setup({ binPath: BIN, agents: ['codex'], env: noPath });
@@ -158,7 +159,7 @@ test('Codex honours CODEX_HOME', () => {
 });
 
 test('on Windows the entry always runs node + the bin path (an npm .cmd shim cannot be spawned without a shell)', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-winbin-'));
+  const dir = tmpDir('stf-winbin-');
   fs.writeFileSync(path.join(dir, 'spectoflow.cmd'), '');
   assert.deepStrictEqual(setupLib.serverCommand({ binPath: BIN, env: { PATH: dir, PATHEXT: '.CMD' }, platform: 'win32' }), { command: process.execPath, args: [BIN, 'mcp'] });
 });
@@ -181,7 +182,7 @@ test('--dry-run reports the same outcome and writes nothing', () => {
 });
 
 test('without an explicit list, only agents whose CLI is on PATH are wired; status() reports them', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-path-'));
+  const dir = tmpDir('stf-path-');
   for (const b of ['gemini', 'droid']) fs.writeFileSync(path.join(dir, b), '');
   const env = { PATH: dir };
   assert.deepStrictEqual(setupLib.status({ env }).map((a) => [a.id, a.wired]), [['gemini', false], ['droid', false]]);

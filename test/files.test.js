@@ -5,9 +5,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const files = require('../lib/dashboard/files');
+const { tmpDir } = require('./helpers/tmp');
 
 function proj() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'stf-files-'));
+  return tmpDir('stf-files-');
 }
 
 test('tree() lists files and folders, sorted (dirs first), excluding .git and node_modules', () => {

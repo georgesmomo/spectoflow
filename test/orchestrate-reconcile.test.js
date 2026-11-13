@@ -6,9 +6,10 @@ const os = require('node:os');
 const path = require('node:path');
 const store = require('../lib/store');
 const { reconcileOnBoot } = require('../lib/dashboard/orchestrator');
+const { tmpDir } = require('./helpers/tmp');
 
 function project() {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'stf-reconcile-'));
+  const d = tmpDir('stf-reconcile-');
   fs.mkdirSync(path.join(d, '.spectoflow'), { recursive: true });
   return d;
 }

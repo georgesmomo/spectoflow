@@ -5,8 +5,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { mergeMcpServer, PLAYWRIGHT_MCP } = require('../lib/mcp');
+const { tmpDir } = require('./helpers/tmp');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'spf-mcp-'));
+const tmp = () => tmpDir('spf-mcp-');
 
 test('creates .mcp.json when absent', () => {
   const fp = path.join(tmp(), '.mcp.json');
