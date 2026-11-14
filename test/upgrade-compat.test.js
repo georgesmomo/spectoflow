@@ -270,3 +270,16 @@ test('update never touches what is not the kit\'s: specs, plans, runtime.json, t
     assert.deepStrictEqual(guarded.map((rel) => sha(fs.readFileSync(abs(p.d, rel)))), before, `${gen}: untouched`);
   }
 });
+
+test('the oldest workflow.md of all — step names and nothing else, as this repo\'s own demo/ had — still gets a persona and a skill for every step it knows', async () => {
+  const p = install('0.23.5');
+  const bare = '# Active workflow\n\n- [x] Brainstorm\n- [x] Analysis\n- [x] Spec\n- [x] Plan\n- [x] Develop\n- [x] Unit tests\n- [ ] Integration tests (optional)\n- [ ] End-to-end tests (optional)\n- [x] Review\n';
+  put(p.d, '.spectoflow/workflow.md', bare);
+  assert.strictEqual(spf(p.d, p.home, ['update']).status, 0);
+  assert.strictEqual(read(p.d, '.spectoflow/workflow.md'), bare, 'it is theirs: not rewritten');
+  const cli = require('../lib/flow/cli');
+  const lines = [];
+  assert.strictEqual(await cli.main(['next', '--request', 'add a login', '--json'], { cwd: p.d, out: (l) => lines.push(l) }), 0);
+  const j = JSON.parse(lines.join('\n'));
+  for (const s of j.run.steps.filter((x) => x.state !== 'skipped')) assert.ok(s.agent && s.skill && !s.unresolved, `${s.id} has a persona and a skill: ${JSON.stringify([s.agent, s.skill, s.unresolved])}`);
+});

@@ -281,3 +281,33 @@ test('through the real binary: help, and a next → done round trip with its exi
   assert.strictEqual(bin(d, 'done', 'review').code, 1, 'review waits for the tests: the engine refuses');
   assert.match(bin(d, 'flow', 'status').out, /✓ develop\s+done/);
 });
+
+// ---- a workflow with no annotation at all (written before `{cap:… skill:…}` existed) -------------------------------------
+
+test('a bare step the kit knows ("- [x] Brainstorm") runs as the kit\'s step of that name; a step with its own cap, or a custom one, is left alone', () => {
+  const resolve = require('../lib/flow/resolve');
+  const d = project({ mode: 'autopilot' });
+  const at = (step) => resolve.locate(d, step);
+  assert.deepStrictEqual([at({ name: 'Brainstorm' }).agent, at({ name: 'Brainstorm' }).skill], ['product-manager', 'brainstorm']);
+  assert.deepStrictEqual([at({ name: 'Unit tests' }).skill, at({ name: 'Security review (optional)'.replace(' (optional)', '') }).skill], ['write-tests', 'security-review']);
+  assert.match(at({ name: 'Deploy to staging' }).error, /no capability annotation/, 'a custom step has nothing to be mapped to');
+  assert.match(at({ name: 'Brainstorm', cap: 'nonexistent' }).error, /no agent for capability "nonexistent"/, 'its own cap is never second-guessed');
+});
+
+test('the bare-step table is the shipped workflow\'s own: every step of templates/workflow.md maps to the capability and skill it declares', () => {
+  const { KIT_STEPS } = require('../lib/flow/resolve');
+  const { parseWorkflow } = require('../lib/flow/parse');
+  const shipped = parseWorkflow(fs.readFileSync(path.join(__dirname, '..', 'templates', 'workflow.md'), 'utf8'));
+  assert.deepStrictEqual(shipped.errors, []);
+  for (const n of shipped.nodes) assert.deepStrictEqual(KIT_STEPS[n.id], [n.cap, n.skill], n.name);
+  assert.strictEqual(Object.keys(KIT_STEPS).length, shipped.nodes.length);
+});
+
+test('a bare workflow runs through `spectoflow next`: each step the kit knows has its persona and its skill', async () => {
+  const d = project({ mode: 'autopilot' });
+  fs.writeFileSync(path.join(d, '.spectoflow', 'workflow.md'), '# Active workflow\n\n- [x] Brainstorm\n- [x] Analysis\n- [x] Spec\n- [x] Plan\n- [x] Develop\n- [x] Unit tests\n- [ ] Integration tests (optional)\n- [x] Review\n');
+  const j = (await next(d, '--request', 'add a login')).json();
+  const first = j.run.steps.find((s) => s.id === 'brainstorm');
+  assert.deepStrictEqual([first.agent, first.skill, first.skillFile, first.unresolved], ['product-manager', 'brainstorm', '.spectoflow/skills/brainstorm/SKILL.md', undefined]);
+  assert.ok(!/no capability annotation/.test(JSON.stringify(j)));
+});
