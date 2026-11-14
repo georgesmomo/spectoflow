@@ -128,6 +128,9 @@ test('saving the configuration: validated, checked against the provider, the sec
     // audited, without the secret
     const entries = await audit(ctx, 'oidc.config_set');
     assert.ok(entries.length >= 3 && !JSON.stringify(entries).includes('idp-client-secret-xyz'));
+    // ... and the entry still says whether the secret changed (a detail key named "secret…" would be masked by the audit redaction)
+    const changed = entries.map((e) => (typeof e.detail === 'string' ? JSON.parse(e.detail) : e.detail).clientAuthChanged);
+    assert.ok(changed.includes(true) && changed.includes(false), JSON.stringify(changed));
     // the "check" button
     const t = await ctx.authedFetch('/api/admin/oidc/test', { method: 'POST', ...json({ issuer: ctx.idp.issuer }) });
     assert.strictEqual((await t.json()).discovery.issuer, ctx.idp.issuer);

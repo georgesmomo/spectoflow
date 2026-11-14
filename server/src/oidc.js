@@ -112,22 +112,23 @@ async function discover(fetchImpl, issuer, { allowHttp = false } = {}) {
 // ---- JWKS ---------------------------------------------------------------------------------------------------------------
 
 // The provider's keys, fetched when first needed, kept for as long as it says (bounded 5 min – 24 h, 1 h by default) and fetched again —
-// at most once a minute — when a token names a key we do not have (a rotation).
+// at most once a minute — when a token names a key we do not have (a rotation). Only a refetch counts towards that minute: the routine
+// first read of the set does not, or a key rotated within a minute of someone's sign-in would fail the next sign-in (seen with Keycloak).
 function createJwksCache({ fetch: fetchImpl, now = Date.now, allowHttp = false }) {
-  const byUri = new Map(); // uri → { keys, fetchedAt, expiresAt, lastTry }
-  async function load(uri) {
+  const byUri = new Map(); // uri → { keys, fetchedAt, expiresAt, lastTry } (lastTry: when an unknown kid last made us read it again; 0 = never)
+  async function load(uri, { refetch = false } = {}) {
     const r = await request(fetchImpl, uri, { allowHttp, what: "the provider's key set" });
     if (r.status !== 200 || !r.json || !Array.isArray(r.json.keys)) throw new OidcError('jwks', `the provider's key set could not be read (${uri} answered ${r.status})`);
     const cc = r.headers && r.headers.get && /max-age=(\d+)/i.exec(r.headers.get('cache-control') || '');
     const ttl = Math.min(Math.max(cc ? Number(cc[1]) * 1000 : 3600000, 300000), 86400000);
-    const entry = { keys: r.json.keys.filter((k) => k && typeof k === 'object').slice(0, 50), fetchedAt: now(), expiresAt: now() + ttl, lastTry: now() };
+    const entry = { keys: r.json.keys.filter((k) => k && typeof k === 'object').slice(0, 50), fetchedAt: now(), expiresAt: now() + ttl, lastTry: refetch ? now() : 0 };
     byUri.set(uri, entry);
     return entry;
   }
   async function keysFor(uri, { forceIfMissing } = {}) {
     let e = byUri.get(uri);
     if (!e || e.expiresAt <= now()) e = await load(uri);
-    return { entry: e, refetch: async () => { const cur = byUri.get(uri); if (cur && now() - cur.lastTry < 60000) return cur; return load(uri); } };
+    return { entry: e, refetch: async () => { const cur = byUri.get(uri); if (cur && cur.lastTry && now() - cur.lastTry < 60000) return cur; return load(uri, { refetch: true }); } };
   }
   return { keysFor, clear: () => byUri.clear() };
 }

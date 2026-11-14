@@ -196,6 +196,26 @@ test('JWKS: kept for what the provider says, fetched again once on an unknown ki
   } finally { await idp.close(); }
 });
 
+test('JWKS: a key rotated seconds after the set was first read is still picked up (the first read does not use up the once-a-minute allowance)', async () => {
+  const idp = await createFakeIdp();
+  try {
+    const disc = await oidc.discover(fetch, idp.issuer, { allowHttp: true });
+    let clock = Date.now();
+    const jwks = oidc.createJwksCache({ fetch, allowHttp: true, now: () => clock });
+    const verify = (token) => oidc.verifyIdToken(token, { disc, jwks, clientId: CLIENT, nonce: 'n-1', now: () => clock });
+    await verify(signJwt(headerFor(idp.key), claimsFor(idp), idp.key)); // someone signs in: the set is read
+    clock += 5000;
+    const k2 = idp.rotate('key-2'); // the provider rotates five seconds later (seen with Keycloak)
+    await verify(signJwt(headerFor(k2), claimsFor(idp), k2));
+    assert.strictEqual(idp.jwksCalls, 2, 'one refetch, immediately');
+    // ... but the allowance is then used up: another unknown kid within the minute does not read the set again
+    clock += 5000;
+    const ghost = makeKey('RS256', 'ghost');
+    await rejects(verify(signJwt(headerFor(ghost), claimsFor(idp), ghost)), /does not publish/);
+    assert.strictEqual(idp.jwksCalls, 2);
+  } finally { await idp.close(); }
+});
+
 // ---- PKCE, the request and the exchange --------------------------------------------------------------------------------------
 
 test('PKCE: the verifier is 43 characters of base64url and the challenge is its S256 (RFC 7636 appendix B vector)', () => {
