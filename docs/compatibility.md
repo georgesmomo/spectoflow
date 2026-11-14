@@ -1,0 +1,153 @@
+# Compatibility — what 1.0 guarantees
+
+From 1.0.0 on, spectoflow follows [semver](https://semver.org). This page is the contract: what a project, a script or an agent can
+rely on across releases, what it cannot, and how things are retired. If something below is not true of a release, that is a bug —
+report it.
+
+The short version:
+
+- **Your work is never rewritten.** `specs/`, `plans/`, `.spectoflow/workflow.md`, `.spectoflow/config.json`, `.spectoflow/memory.md`,
+  your own agents and skills, your code: `spectoflow update` does not touch them (it reads the first two and moves a few
+  settings out of `config.json`, nothing more — see below).
+- **A project created by any 0.x release is brought to the current one by `spectoflow update`**, without losing an edit. A kit file you
+  edited stays yours; the new version is written next to it as `<file>.new`.
+- **The formats below are stable across the whole 1.x line.** They only grow (new optional keys, new rule kinds); an existing file keeps
+  its meaning.
+- **A removal happens in a major release, and is announced at least one minor release before** (policy at the end).
+
+## 1. What stays in your repository: the markdown formats
+
+These are the files people write and commit. A 1.x release reads every file a 0.x or 1.x release wrote.
+
+| File | Contract |
+|---|---|
+| `specs/*.md`, `plans/*.md` (folders: `config.json` → `specsDir` / `plansDir`, else `specs/` or `spec/`, `plans/` or `plan/`) | A task is a checkbox line: `- [ ] T-012 Title @owner ~level %status` — `[x]` done · `~level` is `quick`, `standard` or `major` · `%status` is `in_progress`, `to_validate`, `to_analyze` or `blocked` (absent = todo). Comments are indented `- note: …` sub-bullets. `## ` headings are phases. Writes are granular: one line at a time, every other byte kept. |
+| `specs/*.md` → `## Decisions` | The decision ledger: `- D-001 <decision> — source: user|assumption`. Ids are never reused. |
+| `.spectoflow/workflow.md` | One step per line: `- [x] Name (optional) {key:value …}` — `[x]` is on, `[ ]` is off. Keys, all optional: `cap`, `skill`, `policy` (= `gate:policy`), `id`, `needs`, `when`, `required`, `gate` (`user` or `policy`), `check` (`test`, `health`, `artifact`), `on-reject` + `max`, `profile` (`read`, `build`, `deliver`). A file with none of the optional keys (every file written before 0.37) runs as the straight line it always was. An unknown key is a warning, not a failure. |
+| `when:` conditions | `fact op value`, joined by `&&` and `||` (no parentheses). Facts: `size` (`quick` < `standard` < `major`), `type` (`new`, `feature`, `bugfix`, `refactor`, `docs`), `touches` (a list), `target` (`none`, `local`, `vps`, `platform`), `rigor` (`prototype` < `product` < `critical`), `mode`. Operators: `=` `!=` and, on ordered facts, `>=` `<=` `>` `<`. New facts and values may be added; none is removed or changes meaning. |
+| `.spectoflow/policy.md` | Free prose, plus an optional fenced ` ```policy ` block of rules, one per line: `- <kind> key:value …`. Kinds: `gate`, `require`, `signoff`, `forbid`, `limit`; selectors `on:` (`cap`, `profile`, `skill`, `step`) and `when:`. A file with no block (prose only) means no machine-checked rule. A line that cannot be read **fails closed**: the run is refused until it is fixed (`spectoflow policy` shows the line). |
+| `.spectoflow/memory.md` | Sections `## Project` (the card; lines marked `by:code` are rewritten by `spectoflow context --refresh`, yours never are), `## Conventions`, `## Pitfalls`, `## Glossary`, `## Constraints`, `## To confirm`. Entries are `- [category] fact` lines. Untouched lines are written back byte for byte. The user's second brain, `~/.spectoflow/brain.md`, has the same shape. |
+| `.spectoflow/agents/*.md`, `.spectoflow/skills/<slug>/SKILL.md` | Markdown with front matter (`name`, `capability`, `standards`, `uses`, `inputs`, `outputs`; generated ones carry `origin: user-generated`). Your own are yours: an update never edits, replaces or deletes them. The kit's own files are refreshed (see "Updating"); their *text* is not a contract. |
+| `.spectoflow/config.json` | See §3. |
+| `.spectoflow/dashboards/*.json` | The declarative custom-dashboard spec (7 block types, bindings by dotted path). Specs that validate today validate in every 1.x. |
+
+## 2. Updating: what `spectoflow update` does and does not do
+
+`update` refreshes only what the kit owns, and decides per file against `.spectoflow/.manifest.json` (the hash of each file as it was
+installed):
+
+| The file on disk is… | `update` |
+|---|---|
+| missing | creates it |
+| equal to the new kit file | nothing |
+| equal to what was installed (you never touched it) | refreshes it |
+| anything else (you edited it) | keeps yours, writes `<file>.new` — merge by hand, or `--force` to overwrite |
+| no longer part of the kit | removes it if you never touched it; keeps it and says so if you did |
+
+It never reads for writing: `config.json` and `workflow.md` (yours), `specs/`, `plans/`, `.spectoflow/memory.md`, `runtime.json`, your
+own agents and skills, your code. **Four migrations**, all additive, idempotent and reported:
+
+1. **Before 0.24** — the dashboard code vendored in `.spectoflow/dashboard/` and `lib/` is retired (it lives in the npm package now);
+   custom views move from `dashboard/custom/` to `dashboards/`; the per-project lock goes.
+2. **0.28** — the brain `.spectoflow/AGENTS.md` is renamed `.spectoflow/SPECTOFLOW.md` (your edits follow it); entry files
+   (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`…) and your own agents and skills that name the old path are repointed; an existing entry file
+   gets a delimited `<!-- spectoflow:start -->` pointer section appended — the rest of the file is never edited.
+3. **0.36** — per-viewer preferences (`theme`, `design`, `activeTab`, `chatOpen`, `sideHidden`, `boardView`, `expandedPhases`) leave
+   `config.json` for the dashboard workspace (`~/.spectoflow/dashboard/projects/<id>/prefs.json`); the five `/sf` commands are written for
+   each agent that supports project commands, and an old `/spectoflow` command becomes an alias of `/sf`.
+4. **1.0** — `.spectoflow/runs/` (the run state of `spectoflow next`, added in 0.37) is added to `.gitignore`, next to `runtime.json`.
+
+A project with no `profile` in `config.json` (everything before 0.36) is a *full* install: `update` gives it the whole kit. A project
+with `profile: core` (the light install) or modules stays as installed — `update` never adds a module you did not choose.
+
+## 3. The command line
+
+Every command in `spectoflow help` and every flag listed there is stable: `init`, `update`, `modules`, `add`, `remove`, `status`,
+`config`, `dashboard` (+ `init`, `status`, `stop`, `restart`, `login`, `logout`, `publish`, `unpublish`, `create`, `validate`),
+`projects`, `brain` (+ `setup`), `skill|agent create`, `list`, `agents`, `skills`, `workflow` (+ `suggest`, `enable`), `context`,
+`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `log`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
+A flag may be added; none is removed or changes meaning within 1.x.
+
+- **Exit codes.** `0` success; `1` refused or failed on purpose (a policy gate, a spent budget, a failed check, a blocked step —
+  the message says why); `2` what was named does not exist (no such step or run). An agent can branch on them.
+- **`--json` output** (`next`, `done`, `flow status`, `deliver`, `policy`, `context`) is for scripts: keys are only ever **added**.
+  `next --json` carries, among others: `run`, `ready`, `awaiting`, `done`, `status`, `announce`, `announcement`, `briefs`, `refused`
+  (with `approve` and `say` for a policy gate).
+- **The text output** of `next`, `done` and the other commands is written for an agent or a person to read. Its **wording is not a
+  contract** — parse `--json`, not the prose.
+
+## 4. `.spectoflow/config.json`
+
+Keys read by 1.x, each stable: `mode` (`manual`, `semi`, `autopilot`, `yolo`; `guided`, `assisted`, `autonomous` are accepted as
+aliases), `language`, `agent`, `agents`, `projectType`, `profile`, `modules`, `plansDir`, `specsDir`, `dashboard.autostart`, `runners`,
+`runnerOutput`, `remoteRuns`, `workflowAutoEnable`, `workflowReview`, `workflowStrict`, `rigor`, `flowParallel`, `memoryAutoAdd`,
+`budgets`, `sandbox`, `sandboxNetwork`, `sandboxAllowDomains`, `sandboxDocker`, `environments`, `jira.statusMap`, `kanbanColumns`,
+`kanbanPageSize`, `navTabs`, `commands`. An unknown key is left alone. A key that is retired is migrated by `update` (never silently
+dropped) and announced one minor ahead.
+
+The governance keys — `budgets`, `sandbox*`, `remoteRuns`, `runners`, `environments` — are guarded: an agent that changes one during a
+step is refused by `done`, and a remote caller cannot change them at all. That is part of the contract.
+
+## 5. The agent protocol
+
+Lines an agent prints, which spectoflow reads from its output. They are the same for every agent, and stable:
+
+- `::spectoflow role=<id> kind=<status|…> msg=<text>` — a message in the group chat, identified by role.
+- `::spectoflow attention msg=<text>` — a point raised for the user (the Attention tab).
+- `::spectoflow learn category=<profile|preferences|workflow|avoid> msg=<fact>` — a fact about the user; always lands in "To confirm".
+- `::spectoflow ask {json}` — **the ask protocol**: one structured question, then stop. Fields: `question`, `options` (each `label`,
+  `description`, `recommended`), `multi`, `allowOther`, `ledger` (the decision it records), `spec`, `role`. Option ids are assigned by
+  spectoflow (`o1…`) and answers are built from them only. The user's answer comes back through the dashboard (`ask.answer`) and the
+  decision is written into the spec's `## Decisions` ledger. A plain last line ending in `?` stays a free-text fallback.
+- The flow commands an agent calls — `spectoflow next`, `done`, `flow …` — and the MCP tools of `spectoflow mcp`
+  (`brain_read`, `brain_learn`).
+
+New line kinds and new fields may be added; existing ones keep their meaning.
+
+## 6. Online: the relay and the machine
+
+- **Operation names.** The dashboard's operations — `project.read`, `files.*`, `task.*`, `workflow.*`, `run.*`, `chat.*`, `orchestrate.*`,
+  `ask.answer`, `deliver.run`, `settings.save`, `attention.*`, `worktree.*`, `memory.*` — and the permission each needs
+  (`project.read`, `project.write`, `project.run_agents`, `project.deliver`, …) are the vocabulary between a browser, the server and a
+  machine. Operations are added; none is renamed or changes the permission it needs within 1.x. Operations that never leave the machine
+  (`brain.*`, `worktree.merge`, `worktree.pr`, `flow.approve`, `project.update`, `runners.trust`) stay local.
+- **Frames.** A machine and the server exchange `auth`, `hello`, `event`, `snapshot`, `reply`, `op`, `provision`, `pong` over one
+  WebSocket. Fields are added; a machine and a server of different 1.x releases keep talking.
+- **The server (`server/`).** Its database migrations only go forward and are additive; an applied migration is never edited, and
+  `node cli.js migrate` upgrades any 0.x database. Its configuration variables (`DATABASE_URL`, `BASE_URL`, `SPECTOFLOW_VAULT_KEY`,
+  `TRUST_PROXY`, SMTP…) keep their names. Permissions already in a role keep their meaning; new ones are added to the system roles
+  that should have them by a migration.
+
+## 7. What is NOT guaranteed
+
+- The **wording** of anything an agent or a person reads: CLI text, the brain, the skills and agents the kit ships (they are refreshed on
+  update — edit one and you get `.new`), dashboard text, translations.
+- The **dashboard's markup, CSS and client code**, the look of any design.
+- **`lib/*` as a JavaScript API.** The package ships its code, it does not export a library: only the command line and the formats above
+  are public.
+- **Volatile state**: `.spectoflow/runtime.json`, `.spectoflow/runs/`, the dashboard workspace. They are gitignored, machine-local, and may be
+  reshaped between releases (a run in progress across an upgrade may need `spectoflow flow abort` — nothing else is lost).
+- `eval/` (the reference scenarios and their scoring) and the test helpers.
+- **A hard guarantee against a hostile agent.** The governance checks (policy, budgets, sandbox, approval) stop honest mistakes and leave a
+  trace; what only a process that owns the agent can enforce is said in `docs/DECISIONS.md` (D87, D88, D90).
+- Node: spectoflow needs Node ≥ 22. Raising that floor is a major change.
+
+A security fix may break the rule above in a minor or a patch release when there is no other way (as the agent-command trust of 0.31.1
+did). It is then the first line of the changelog.
+
+## 8. Deprecation policy
+
+- **Removing or changing the meaning of anything in §1–§6 happens only in a major release.**
+- **It is announced first, in a minor release at least one release ahead**: the changelog has a *Deprecated* entry, the documentation says
+  what replaces it, and the thing itself keeps working and prints a one-line `deprecated:` notice the first time it is used in a session
+  (a CLI flag or command on stderr, a config key or file format through `spectoflow update` and the dashboard's update banner).
+- `spectoflow update` migrates data for the replacement whenever it can (that is what the four migrations above are), and says what it did.
+- A *new* required thing is not added in a minor release: a new rule, key or step is optional, or off until asked for.
+
+## 9. How this is tested
+
+`test/upgrade-compat.test.js` upgrades five fixture projects with the real `spectoflow update` — what the real `init` of **0.23.5**
+(vendored dashboard), **0.27.2** (before the brain rename), **0.31.1** (workflow fitted), **0.36.0** (light install) and **0.43.0** wrote,
+recorded under `test/fixtures/legacy/` by `scripts/record-legacy-fixtures.js`. Each gets a user's plan, spec, agent, skill, an edited kit
+file, settings and an edited entry file, and must come out working (the dashboard reads it, `spectoflow next` runs its old workflow) with
+every one of those intact. Before a release changes a format, record the release before it and add it to that file.

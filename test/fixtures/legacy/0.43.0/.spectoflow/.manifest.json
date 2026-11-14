@@ -1,0 +1,10 @@
+{
+  "version": "0.43.0",
+  "files": {
+    "SPECTOFLOW.md": "b07804abc4678ebdb9832180769aab4209e06b283b8f493f6096837e65ceb6e3",
+    "agents/tech-lead.md": "26521b9c0b129d19603a4537af2d969e86ad5f33abc5a256a87a6c32a63e4850",
+    "capabilities.md": "2243a2aabdc9c76d6343773b29fb759c7aef74ba127a69eeef4fd699fde75b77",
+    "policy.md": "bbdd2dba3ae32ed9c7b87465dc6d3ddb7fad97f72db0cdead1f0e479b9ce9b88",
+    "skills/write-spec/SKILL.md": "00601337717f18549d57236bcad2cf27b5a4fcde54f8517214489c7e97923118"
+  }
+}

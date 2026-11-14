@@ -1,0 +1,32 @@
+{
+  "mode": "semi",
+  "language": "en",
+  "agent": "claude",
+  "projectType": "app",
+  "workflowAutoEnable": false,
+  "memoryAutoAdd": true,
+  "plansDir": null,
+  "specsDir": null,
+  "dashboard": {
+    "autostart": true
+  },
+  "kanbanColumns": [
+    "todo",
+    "in_progress",
+    "to_validate",
+    "to_analyze",
+    "done",
+    "blocked"
+  ],
+  "kanbanPageSize": 10,
+  "runners": {
+    "claude": "claude -p --output-format stream-json --verbose --permission-mode acceptEdits",
+    "codex": "codex exec --json"
+  },
+  "profile": "core",
+  "modules": [],
+  "agents": [
+    "claude"
+  ],
+  "workflowReview": "pending"
+}
