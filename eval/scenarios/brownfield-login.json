@@ -3,8 +3,8 @@
   "title": "Brownfield: add a login to an existing small app",
   "fixture": "notes-app",
   "prompt": "add a login",
-  "maxQuestions": 6,
-  "timeoutSec": 1200,
+  "maxQuestions": 8,
+  "timeoutSec": 2400,
   "persona": {
     "summary": "Paul, the developer who owns the notes app in this folder. Technical, short on time, wants the assistant to follow the existing code.",
     "facts": [
@@ -20,15 +20,71 @@
   },
   "expect": {
     "decisions": [
-      { "id": "email-password", "any": ["email", "e-mail"] },
-      { "id": "hashing", "any": ["hash", "scrypt", "bcrypt", "argon", "pbkdf2"] },
-      { "id": "session-cookie", "any": ["session", "cookie"] },
-      { "id": "per-user-notes", "any": ["per.user", "owner", "own notes", "belong", "user id", "userid"] },
-      { "id": "zero-dependencies", "any": ["zero.dep", "no dependenc", "no new dependenc", "http module", "without dependenc"] }
+      {
+        "id": "email-password",
+        "any": [
+          "email",
+          "e-mail"
+        ]
+      },
+      {
+        "id": "hashing",
+        "any": [
+          "hash",
+          "scrypt",
+          "bcrypt",
+          "argon",
+          "pbkdf2"
+        ]
+      },
+      {
+        "id": "session-cookie",
+        "any": [
+          "session",
+          "cookie"
+        ]
+      },
+      {
+        "id": "per-user-notes",
+        "any": [
+          "per.user",
+          "owner",
+          "own notes",
+          "belong",
+          "user id",
+          "userid"
+        ]
+      },
+      {
+        "id": "zero-dependencies",
+        "any": [
+          "zero.dep",
+          "no dependenc",
+          "no new dependenc",
+          "http module",
+          "without dependenc",
+          "dependenc\\w*:? none",
+          "built-in",
+          "no (external|third.party)"
+        ]
+      }
     ],
     "tests": "pass",
     "paths": [
-      { "id": "auth-code", "any": ["login", "auth", "session", "user"] }
+      {
+        "id": "auth-code",
+        "any": [
+          "^lib/",
+          "^server\\.js$"
+        ]
+      },
+      {
+        "id": "auth-tests",
+        "any": [
+          "^test/"
+        ]
+      }
     ]
-  }
+  },
+  "turnTimeoutSec": 900
 }

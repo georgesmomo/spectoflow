@@ -35,6 +35,33 @@ function questionLines(text) {
   return null;
 }
 const endsWithQuestion = (text) => !!questionLines(text);
+// How many separate questions the closing paragraph puts to the user (lines ending with `?`, option lists apart): more than one
+// is "a block of questions", not the one-at-a-time the clarify skill asks for. The dashboard's structured `::spectoflow ask`
+// line counts as one.
+function questionCount(text) {
+  const lines = questionLines(text);
+  if (!lines) return 0;
+  // A numbered or bulleted line that is itself a question ("1. **Plan:** do you approve?") is a question; an option label is not.
+  let n = 0;
+  for (const l of lines) n += (l.match(/\?(?=[\s*_"'”’)\]>`~.!]|$)/g) || []).length;
+  return n || 1;
+}
+
+// ---- the decision ledger -------------------------------------------------------------------------------
+// `- D-001 <decision> (source: user|assumption, <date>)` lines under `## Decisions` of the spec. A struck-through line
+// (`~~D-002 …~~ → D-005`) is a decision that was replaced: it counts as a revision, not as a live decision.
+function ledgerStats(specText) {
+  const out = { count: 0, user: 0, assumption: 0, superseded: 0 };
+  for (const raw of String(specText || '').split('\n')) {
+    const l = raw.trim();
+    if (/^[-*]\s*~~\s*D-\d{2,}/.test(l)) { out.superseded++; continue; }
+    if (!/^[-*]\s*D-\d{2,}\b/.test(l)) continue;
+    out.count++;
+    if (/source:\s*user/i.test(l)) out.user++;
+    else if (/source:\s*assumption/i.test(l)) out.assumption++;
+  }
+  return out;
+}
 // The text of the question, for the simulated user (the final paragraph, bounded).
 function extractQuestion(text) {
   const lines = questionLines(text);
@@ -66,6 +93,8 @@ function scoreRun(run) {
   const maxQuestions = scenario.maxQuestions == null ? Infinity : scenario.maxQuestions;
   add('questions', questions <= maxQuestions && run.stop !== 'max-questions', `${questions} asked, at most ${maxQuestions === Infinity ? 'unlimited' : maxQuestions}`);
   if (run.stop === 'timeout') add('finished', false, 'timed out');
+  if (run.stop === 'budget') add('finished', false, 'the budget was spent before the run finished');
+  if (run.stop === 'stalled') add('finished', false, `the agent stopped before the goal, after ${run.nudges || 0} "go on" from the user`);
 
   const spec = String(run.specText || '');
   const decisions = (expect.decisions || []).map((d) => ({ id: d.id, found: matchesAny(spec, d.any) }));
@@ -96,12 +125,30 @@ function scoreRun(run) {
     add(`untouched:${p}`, !hit.length, hit.length ? 'changed: ' + hit.join(', ') : '');
   }
 
+  // The decision ledger the clarify skill keeps in the spec.
+  const ledger = ledgerStats(spec);
+  if (expect.ledger) add('ledger', ledger.count >= (expect.ledger.min || 1), `${ledger.count} decision(s) (${ledger.user} user, ${ledger.assumption} assumption, ${ledger.superseded} superseded), at least ${expect.ledger.min || 1}`);
+
+  // One question per turn: the clarify turns that put several questions at once.
+  const questionTurns = turns.filter((t) => t.question);
+  const blockTurns = questionTurns.filter((t) => questionCount(t.agentText) > 1).length;
+  if (expect.oneAtATime) add('one-question-at-a-time', blockTurns === 0, blockTurns ? `${blockTurns} of ${questionTurns.length} question turns asked several questions at once` : `${questionTurns.length} question turn(s), each with one`);
+
+  // Delivery, proven by the harness itself (run.delivery comes from eval/run.js: `spectoflow deliver --json` + an HTTP probe).
+  const delivery = run.delivery || null;
+  if (expect.delivered) {
+    const probes = (delivery && delivery.probes) || [];
+    const answered = probes.length > 0 && probes.every((p) => p.status >= 200 && p.status < 400);
+    add('delivered', !!(delivery && delivery.ok && answered), !delivery ? 'delivery was not checked' : delivery.ok ? (answered ? `healthy at ${delivery.url}` : 'deliver said ok but the app did not answer') : `deliver: ${delivery.code || 'failed'}${delivery.reason ? ' — ' + String(delivery.reason).slice(0, 120) : ''}`);
+  }
+
   const usage = sumUsage(turns.map((t) => t.usage));
   return {
     scenario: scenario.id,
     questions, maxQuestions: scenario.maxQuestions == null ? null : scenario.maxQuestions,
     stop: run.stop || null,
-    decisions, contradiction, tests,
+    decisions, contradiction, tests, ledger, blockTurns, nudges: run.nudges || 0,
+    delivered: delivery ? { ok: !!delivery.ok, code: delivery.code || null, url: delivery.url || null } : null,
     checks, pass: checks.every((c) => c.pass),
     usage, simUsage: sumUsage(run.simUsage ? [].concat(run.simUsage) : []),
     wallMs: run.wallMs || 0,
@@ -117,15 +164,17 @@ const fmtTokens = (u) => {
 const fmtTime = (ms) => { const s = Math.round(ms / 1000); return s >= 60 ? `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}s` : s + 's'; };
 
 function formatTable(results) {
-  const rows = [['scenario', 'agent', 'result', 'questions', 'decisions', 'contradiction', 'tests', 'tokens', 'cost', 'time']];
+  const rows = [['scenario', 'agent', 'result', 'questions', 'decisions', 'ledger', 'contradiction', 'tests', 'delivered', 'tokens', 'cost', 'time']];
   for (const r of results) {
     const d = r.decisions || [];
     rows.push([
       r.scenario, r.agent || '', r.pass ? 'PASS' : 'FAIL',
       `${r.questions}/${r.maxQuestions == null ? '-' : r.maxQuestions}`,
       d.length ? `${d.filter((x) => x.found).length}/${d.length}` : '-',
+      r.ledger ? String(r.ledger.count) : '-',
       r.contradiction ? (r.contradiction.named ? 'named' : r.contradiction.triggered ? 'missed' : 'not reached') : '-',
       r.tests && r.tests.ran ? (r.tests.passed ? 'pass' : 'fail') : '-',
+      r.delivered ? (r.delivered.ok ? 'yes' : r.delivered.code || 'no') : '-',
       fmtTokens(r.usage), fmtCost(r.usage), fmtTime(r.wallMs),
     ]);
   }
@@ -136,4 +185,4 @@ function formatTable(results) {
   }).join('\n');
 }
 
-module.exports = { endsWithQuestion, extractQuestion, matchesAny, sumUsage, scoreRun, formatTable };
+module.exports = { endsWithQuestion, extractQuestion, questionCount, ledgerStats, matchesAny, sumUsage, scoreRun, formatTable };

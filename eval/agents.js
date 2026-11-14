@@ -15,15 +15,21 @@ const path = require('path');
 
 const MOCK = path.join(__dirname, 'mock-agent.js');
 
-// opts: { sessionId, permissionMode, userSettings }
+// opts: { sessionId, permissionMode, userSettings, extra, budgetUsd }
+//   extra     the registry's permission arguments for the run's profile (lib/permissions.js shape: they end with
+//             `--permission-mode <mode>`, so a variadic `--allowedTools` can never swallow what follows); they replace
+//             the plain `--permission-mode` below
+//   budgetUsd what is left of the scenario's budget — Claude Code stops the turn itself at that amount (`--max-budget-usd`)
 const AGENTS = {
   claude: {
     output: 'claude-stream-json',
     bin: 'claude',
-    turn({ sessionId, permissionMode, userSettings }) {
-      return ['-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', permissionMode || 'acceptEdits',
+    turn({ sessionId, permissionMode, userSettings, extra, budgetUsd }) {
+      return ['-p', '--output-format', 'stream-json', '--verbose',
         // Only the project's own settings: the result must not depend on the evaluator's plugins and MCP servers.
         ...(userSettings ? [] : ['--setting-sources', 'project,local']),
+        ...(budgetUsd > 0 ? ['--max-budget-usd', String(Math.round(budgetUsd * 10000) / 10000)] : []),
+        ...(extra && extra.length ? extra : ['--permission-mode', permissionMode || 'acceptEdits']),
         ...(sessionId ? ['--resume', sessionId] : [])];
     },
     sim: () => ['-p', '--output-format', 'stream-json', '--verbose', '--tools', '', '--setting-sources', 'project', '--strict-mcp-config', '--no-session-persistence'],
@@ -32,9 +38,10 @@ const AGENTS = {
   codex: {
     output: 'codex-jsonl',
     bin: 'codex',
-    turn({ sessionId }) {
-      const common = ['--json', '--skip-git-repo-check', '-c', 'sandbox_mode="workspace-write"'];
-      return sessionId ? ['exec', 'resume', ...common, sessionId, '-'] : ['exec', ...common, '-'];
+    turn({ sessionId, extra }) {
+      // `extra` (--sandbox …, -c approval_policy) goes before the `resume` subcommand: `exec resume` has no --sandbox of its own.
+      const common = ['--json', '--skip-git-repo-check', ...(extra && extra.length ? extra : ['-c', 'sandbox_mode="workspace-write"'])];
+      return sessionId ? ['exec', ...common, 'resume', sessionId, '-'] : ['exec', ...common, '-'];
     },
     sim: ({ cwd }) => ['exec', '--json', '--skip-git-repo-check', '--ephemeral', '-c', 'sandbox_mode="read-only"', '-C', cwd, '-'],
     resumable: true,
