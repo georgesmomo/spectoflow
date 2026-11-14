@@ -806,7 +806,7 @@ ${c.bold('Explore')}
 ${c.bold('Flow')} ${c.dim('— the workflow graph, step by step, for an agent in its own session')}
   ${c.g('next')} ${c.dim('[--task T-012] [--facts size=quick,…] [--json]')}  start or continue a run: the steps to do now
   ${c.g('done')} ${c.dim('<step> [--summary "…"] [--artifact <path>] [--reject "…"]')}  report a step
-  ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | log')}  look at, continue or end the run
+  ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | skip <step> | log')}  look at, continue or end the run
 
 ${c.bold('Deliver')} ${c.dim('— from "the code is written" to "it runs, is healthy and answers"')}
   ${c.g('deliver')} ${c.dim('[--env=<name>] [--json]')}  build, bring up (Docker), health-check, smoke-test — locally or on a VPS over ssh
@@ -909,11 +909,12 @@ const HELP = {
   produced. A step declaring ${c.dim('check:test')} is verified by running the project's tests (the Test line of the project card)
   — if they fail, the step is not done. ${c.g('--reject')} is a negative verdict (a review that found a defect): the work goes
   back to the step named by ${c.dim('on-reject:')}, at most ${c.dim('max:')} times, then the step is blocked.`,
-  flow: `${c.bold('spectoflow flow')} ${c.dim('status | resume | abort | approve <step> [--deny] | log')}\n
+  flow: `${c.bold('spectoflow flow')} ${c.dim('status | resume | abort | approve <step> [--deny] | skip <step> | log')}\n
     ${c.g('status')}          every step of the run: state, why skipped, loop counters
     ${c.g('resume')}          continue a run that is paused, failed, blocked or interrupted — done steps are never repeated
     ${c.g('abort')}           end the run
     ${c.g('approve <step>')}  the user said yes to a gate (${c.g('--deny')} cancels the run)
+    ${c.g('skip <step>')}     the user turned one step down for this run (${c.g('--note')} says why): it is skipped, the run goes on
     ${c.g('log')}             the run's transitions, one per line`,
   deliver: `${c.bold('spectoflow deliver')} ${c.dim('[--env=<name>] [--json]')}\n
   Take the project from "the code is written" to "it runs, is healthy and answers" in one environment (default:

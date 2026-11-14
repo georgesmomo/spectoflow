@@ -29,7 +29,6 @@ sit at the project root and just point back to `SPECTOFLOW.md`, here.
   spectoflow dashboard status   # is it running? (url + pid)
   spectoflow dashboard stop     # stop it        (alias: spectoflow stop)
   spectoflow dashboard restart  # stop then start
-  spectoflow dashboard init --path <dir>   # move the dashboard workspace (default ~/.spectoflow/dashboard)
   spectoflow config             # global defaults + dashboard URL/path
   spectoflow status             # progress + whether the dashboard is running
   ```

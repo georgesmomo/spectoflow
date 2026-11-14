@@ -53,11 +53,11 @@ test('the steps a request does not need are skipped, with the reason, in the mir
   assert.strictEqual(o.status, 'done');
   assert.deepStrictEqual(o.steps.map((s) => s.name), ['Develop', 'Unit tests', 'Review'], 'steps = the ones that run');
   assert.deepStrictEqual(o.skipped.map((s) => s.name), ['Brainstorm', 'Analysis', 'Spec', 'Plan', 'Security review', 'Deliver']);
-  assert.match(o.skipped[2].reason, /condition not met: size>=standard \(size quick\)/);
+  assert.match(o.skipped[2].reason, /condition not met: size>=standard\|\|type=new \(size quick, type bugfix\)/);
   assert.deepStrictEqual(o.skipped.slice(0, 2).map((s) => s.code), ['when', 'when']);
   assert.strictEqual(o.skipped.find((s) => s.name === 'Security review').code, 'when');
   const msgs = store.readRuntime(d).messages.map((m) => m.text);
-  assert.ok(msgs.includes('↷ skipped Spec — condition not met: size>=standard (size quick)'));
+  assert.ok(msgs.includes('↷ skipped Spec — condition not met: size>=standard||type=new (size quick, type bugfix)'));
   assert.ok(msgs.includes('■ workflow complete'));
   assert.deepStrictEqual(runtime(d).facts.size, 'quick');
 });

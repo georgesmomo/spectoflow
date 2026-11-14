@@ -86,7 +86,7 @@ co-edit). Reflect work as you go (status + comment); nothing silently.
    just ask. By `mode`: **yolo** — no questions, assumptions in the ledger, proceed · **autopilot** — one stated
    assumption, proceed · **semi** / **manual** — clarify.
 3. **Classify** — Quick / Standard / Major; highest signal wins: **scope · risk/reversibility · ambiguity ·
-   novelty**.
+   novelty**. A new app or feature is never Quick.
 4. **Gate** — by `mode` (`.spectoflow/config.json`): **yolo** proceeds · **autopilot** proceeds, stopping only for
    the brief's validation and policy gates · **semi** (default) confirms if ambiguous/borderline/risky **and
    always for a Major** · **manual** confirms each step. Present the clarified brief once, except in yolo.
@@ -103,7 +103,7 @@ co-edit). Reflect work as you go (status + comment); nothing silently.
    finds a defect: `--reject "why"` — the work loops back, at most 3 times); call `next` again until complete.
    A **gate**: ask the user — unless they just gave that very approval (a signed-off spec answers the Plan
    gate) — then `spectoflow flow approve <step>` (a policy gate: wait for them). Blocked or interrupted: tell the
-   user, then `flow resume|abort`.
+   user, then `flow resume|abort`. A step the user turns down: `flow skip <step>`.
 6. **Policy** binds every mode: `done` refuses forbidden paths / too many files, `next` a spent budget.
 
 ## New / empty project → Intake
@@ -149,7 +149,7 @@ with `spectoflow workflow enable "<step>"` (it installs the module the step need
 ### The five commands
 
 `/sf` (anything: it clarifies, then runs the right path), `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check` —
-installed for every agent that supports project commands; otherwise the user writes "sf-spec …" in plain words.
+for every agent that supports project commands.
 
 ## Policy
 

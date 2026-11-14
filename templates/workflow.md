@@ -13,8 +13,8 @@ the agent's word · `on-reject:<step> max:<n>` a negative verdict goes back to t
 
 - [x] Brainstorm {cap:intake skill:brainstorm when:type=new|feature&&size>=standard}
 - [x] Analysis {cap:analysis skill:analyze-requirements when:size>=standard&&type!=bugfix}
-- [x] Spec {cap:intake skill:write-spec when:size>=standard}
-- [x] Plan {cap:planning skill:write-plan when:size>=standard gate:user}
+- [x] Spec {cap:intake skill:write-spec when:size>=standard||type=new}
+- [x] Plan {cap:planning skill:write-plan when:size>=standard||type=new gate:user}
 - [x] Develop {cap:implementation skill:implement}
 - [x] Unit tests {cap:testing skill:write-tests needs:Develop check:test required}
 - [ ] Integration tests (optional) {cap:testing skill:write-e2e-tests needs:Develop}
