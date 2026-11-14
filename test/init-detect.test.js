@@ -50,12 +50,23 @@ test('init fits a fresh workflow to the project, sets projectType and asks the a
   const read = (p) => require('node:fs').readFileSync(p, 'utf8');
   const fsx = require('node:fs'), px = require('node:path'), osx = require('node:os');
 
+  // Design material but no code: the build steps start off (the user may only be specifying)...
   const empty = tmpDir('stf-init-wf-');
+  fsx.mkdirSync(px.join(empty, 'docs'));
+  fsx.writeFileSync(px.join(empty, 'docs', 'brief.md'), '# brief');
   const out = execFileSync('node', [BIN, 'init', empty, '--agent=claude', '--profile=full'], { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
   assert.match(out, /Workflow fitted to the project \(design phase\) — off: Develop, Unit tests, Review \(no code yet\)/);
   assert.match(read(px.join(empty, '.spectoflow', 'workflow.md')), /- \[ \] Develop[\s\S]*- \[ \] Unit tests[\s\S]*- \[ \] Review/);
   const cfg = JSON.parse(read(px.join(empty, '.spectoflow', 'config.json')));
   assert.deepStrictEqual([cfg.projectType, cfg.workflowReview, cfg.workflowAutoEnable], ['app', 'pending', false]);
+
+  // ...an EMPTY folder is a new project: someone starting from nothing wants it built, nothing is switched off (D89).
+  const fresh = tmpDir('stf-init-wf-');
+  const outFresh = execFileSync('node', [BIN, 'init', fresh, '--agent=claude', '--profile=full'], { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  assert.match(outFresh, /Workflow fitted to the project \(new project\)/);
+  assert.ok(!/off: Develop/.test(outFresh), "nothing the build needs is switched off");
+  assert.match(read(px.join(fresh, '.spectoflow', 'workflow.md')), /- \[x\] Develop[\s\S]*- \[x\] Unit tests[\s\S]*- \[x\] Review/);
+  assert.strictEqual(JSON.parse(read(px.join(fresh, '.spectoflow', 'config.json'))).workflowReview, 'pending');
 
   const tf = tmpDir('stf-init-wf-');
   fsx.writeFileSync(px.join(tf, 'main.tf'), 'x');

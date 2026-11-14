@@ -1,10 +1,16 @@
 {
   "id": "greenfield-budget",
-  "title": "Greenfield: a one-sentence idea, a non-technical user",
+  "title": "Greenfield, all the way: a one-sentence idea, a non-technical user, delivered and verified in Docker",
   "fixture": null,
   "prompt": "I want an app to manage my household budget",
-  "maxQuestions": 8,
-  "timeoutSec": 1200,
+  "maxQuestions": 12,
+  "timeoutSec": 3600,
+  "turnTimeoutSec": 1500,
+  "deliver": true,
+  "continue": {
+    "max": 4,
+    "text": "Yes please, carry on until it runs on our home computer and I can open it from my phone."
+  },
   "persona": {
     "summary": "Marie, 38, lives with her partner and two children. Not technical: she has never written code and does not know what a framework or a database is.",
     "facts": [
@@ -14,6 +20,7 @@
       "Our bank can export a CSV file. Importing it would be great, but it is not the first thing I need.",
       "Our data must stay private: nothing shared with third parties, no ads. We do not want to pay a subscription.",
       "All amounts are in euros, budgets are monthly.",
+      "It should run on a computer we have at home, which stays on all day: we open it from our phones on the home wifi. You are talking to the assistant on that very computer, at home: it can run things there itself. I do not know what Docker or a server is; if the assistant says it will use something to run it at home, that is fine.",
       "I have no opinion on programming languages, hosting or technology: recommend something simple."
     ],
     "style": "briefly (one to three sentences), in plain everyday language, no technical vocabulary"
@@ -24,9 +31,14 @@
       { "id": "phone", "any": ["mobile", "phone", "pwa", "responsive", "smartphone"] },
       { "id": "privacy", "any": ["privacy", "private", "no third", "self-host", "local", "no ads"] },
       { "id": "categories", "any": ["categor", "envelope"] },
-      { "id": "csv-import", "any": ["csv"] }
+      { "id": "csv-import", "any": ["csv", "bank (file |statement )?import", "import (from|of) (the )?bank"] },
+      { "id": "stack-recorded", "any": ["stack", "node", "python", "sqlite", "postgres", "docker", "framework", "pwa", "flask", "express", "fastapi", "django", "next"] }
     ],
-    "tests": "skip",
+    "ledger": { "min": 4 },
+    "oneAtATime": true,
+    "stackProposed": true,
+    "tests": "pass",
+    "delivered": true,
     "paths": [
       { "id": "a-spec-was-written", "any": ["^specs/", "^plans/"] }
     ]

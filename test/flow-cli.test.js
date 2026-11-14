@@ -64,8 +64,8 @@ test('a quick bugfix: the structural steps are skipped with their reasons, the a
   assert.deepStrictEqual(j.awaiting, []);
   assert.strictEqual(j.status, 'running');
   assert.deepStrictEqual(j.run.facts, { size: 'quick', type: 'bugfix', touches: [], target: 'none', rigor: 'product', mode: 'autopilot' });
-  assert.deepStrictEqual(j.announce.map((l) => l.split(' — ')[0]), ['Brainstorm', 'Analysis', 'Spec', 'Plan', 'Security review']);
-  assert.match(j.announce[2], /Spec — condition not met: size>=standard \(size quick\)/);
+  assert.deepStrictEqual(j.announce.map((l) => l.split(' — ')[0]), ['Brainstorm', 'Analysis', 'Spec', 'Plan', 'Security review', 'Deliver']);
+  assert.match(j.announce[2], /Spec — condition not met: size>=standard\|\|type=new \(size quick, type bugfix\)/);
   const dev = j.run.steps.find((s) => s.id === 'develop');
   assert.deepStrictEqual([dev.agent, dev.agentFile, dev.skill, dev.skillFile, dev.state], ['developer', '.spectoflow/agents/developer.md', 'implement', '.spectoflow/skills/implement/SKILL.md', 'running']);
   // the text form tells the agent the same, and how to report

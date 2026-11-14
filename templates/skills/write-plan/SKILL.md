@@ -35,6 +35,10 @@ defined boundaries/ADRs), or whenever the workflow reaches the Plan step.
      task is marked by checking the box (`- [x]`), never by a `%done` tag.
 4. **Check INVEST before closing the plan.** Re-scan the list: any task not independent, not small, or
    not testable gets split or re-scoped before the plan is handed off.
+5. **Cover the whole job; do not ask again.** When the brief says where it runs, the last phase holds one task —
+   *Deliver: container, compose file, health endpoint, delivery check* (the Deliver step does it, skill `deploy`).
+   The user's sign-off of the spec (the gate before this step) was the go-ahead: summarise the plan in a few lines
+   and carry on, with no question about workflow steps.
 
 ## Output contract
 Write `plans/<feature>.md` with phase headings (`##`) grouping dependency-ordered checkbox tasks in the

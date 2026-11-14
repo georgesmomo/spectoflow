@@ -232,7 +232,8 @@ test('every op named in the spec table exists', () => {
 
 test('workflow.suggest lists what fits the project now; workflow.apply writes only the picked steps and emits a change', async () => {
   const root = project();
-  // a fresh init of an empty folder is fitted to the design phase; code arrives afterwards
+  // an empty folder is a NEW project (the build steps are on); here the project starts in the design phase — build steps off — and code arrives afterwards
+  require('../lib/workflow-detect').applySteps(root, { Develop: false, 'Unit tests': false, 'Security review': false, Review: false });
   fs.mkdirSync(path.join(root, 'src'), { recursive: true });
   fs.writeFileSync(path.join(root, 'src', 'index.js'), 'x');
   const s = await ops['workflow.suggest'](root, {}, ctx());

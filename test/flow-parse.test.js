@@ -184,5 +184,5 @@ test('the kit template parses clean and shows the intended graph', () => {
   assert.deepStrictEqual(n('review').needs, ['unit-tests', 'integration-tests', 'end-to-end-tests', 'security-review']);
   assert.strictEqual(n('security-review').when, 'touches=auth|payment|secrets');
   assert.deepStrictEqual([n('deliver').enabled, n('deliver').cap, n('deliver').skill, n('deliver').when, n('deliver').gate, n('deliver').check, n('deliver').profile],
-    [false, 'operations', 'deploy', 'target!=none', 'policy', 'health', 'deliver']);
+    [false, 'operations', 'deploy', 'target!=none', null, 'health', 'deliver']);
 });

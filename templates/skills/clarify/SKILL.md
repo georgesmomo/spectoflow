@@ -60,7 +60,8 @@ top items are Clear, stop asking.
 - **Stack is never imposed.** Do not open with technology. Ask the **usage context first** — who uses it,
   on what devices, where it runs (their laptop, a server they have, a platform), how many people, how
   sensitive the data. Then **propose the best stack for that context, with the reason**, and let the user
-  override. A stack the user names is a decision to record, not to second-guess unless it clashes with a
+  override. **Where it runs decides the delivery:** their own machine → you will package it in Docker so one
+  command starts it (record it) — `target=local`; a server of theirs → `vps`; a platform → `platform`. Plain words. The stack goes to the user in the spec's sign-off at the latest. A stack the user names is a decision to record, not to second-guess unless it clashes with a
   stated constraint.
 
 ### 4. Record each answer in the decision ledger
@@ -94,6 +95,8 @@ constraint is flagged even if the user's new answer seems clear.
   continue on my own assumptions (I'll list them) or you can answer the last ones — which do you prefer?"*
   Do not interrogate indefinitely. A genuinely complex or new-build request, once the core intent is clear,
   flows into the normal path (brainstorm → analysis → spec → plan) — you know that road.
+- **An approval is a turn of its own**: the brief and the spec each come with ONE question ("OK?"); open
+  points were asked before, one at a time, or are recorded assumptions; never ask about workflow steps or modules.
 - **Present the brief once, complete**: "So: <need>, for <users>, running <where>, done when <acceptance>;
   assumptions: <D-00x…>. Correct?" — and get a yes before executing (except in `yolo`/`autopilot`, below).
 

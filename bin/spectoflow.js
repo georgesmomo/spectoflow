@@ -422,8 +422,22 @@ function configCmd() {
   } catch (e) { console.log(`${c.y('!')} ${e.message}`); process.exitCode = 1; }
 }
 
+// ---- workflow enable: switch steps on by name — a step whose module is missing brings it (D89) ----
+function workflowEnable() {
+  const root = projectOrFail(); if (!root) return;
+  const names = argv.slice(2).filter((a) => !a.startsWith('-'));
+  if (!names.length) return fail('Usage: spectoflow workflow enable <step> [<step>…]   (the steps: spectoflow workflow)');
+  const r = require('../lib/modules').enableSteps(root, TPL, names);
+  r.installed.forEach((m) => console.log(`${c.g('✓')} installed the ${c.bold(m)} module ${c.dim('(markdown files only: an agent persona and a skill)')}`));
+  r.enabled.forEach((n) => console.log(`${c.g('✓')} switched on ${c.bold(n)} ${c.dim('in .spectoflow/workflow.md')}`));
+  r.already.forEach((n) => console.log(`${c.dim('·')} ${n} was already on`));
+  r.unknown.forEach((n) => console.log(`${c.y('!')} no step called "${n}" — the steps: ${require('../lib/store').readWorkflow(root).map((s) => s.name).join(', ')}`));
+  if (r.unknown.length) process.exitCode = 1;
+}
+
 // ---- workflow: show it, or suggest the steps that fit the project now (D75) ----
 function workflowCmd() {
+  if (argv[1] === 'enable') return workflowEnable();
   if (argv[1] !== 'suggest') { console.log(wordmark()); printWorkflow(false); return; }
   const root = process.cwd();
   if (!fs.existsSync(path.join(root, '.spectoflow', 'workflow.md'))) { console.log('No spectoflow project here. Run: spectoflow init'); process.exitCode = 1; return; }
@@ -433,7 +447,7 @@ function workflowCmd() {
   const apply = argv.includes('--apply');
   console.log(wordmark());
   console.log(`  ${c.bold('spectoflow workflow suggest')}${apply ? c.dim('   (apply)') : ''}`);
-  console.log(`  ${c.dim('detected:')} ${s.projectType} project · ${s.phase === 'design' ? 'design phase (no code yet)' : 'has code'}${s.truncated ? c.dim('  (large project: scan stopped early)') : ''}\n`);
+  console.log(`  ${c.dim('detected:')} ${s.projectType} project · ${s.phase === 'design' ? 'design phase (no code yet)' : s.phase === 'new' ? 'new project (nothing yet)' : 'has code'}${s.truncated ? c.dim('  (large project: scan stopped early)') : ''}\n`);
   if (!s.changes.length) { console.log(`  ${c.g('✓')} The workflow already matches the project.\n`); return; }
   const w = Math.max(...s.changes.map((ch) => ch.name.length));
   for (const ch of s.changes) console.log(`  ${ch.to ? c.g('●') : c.dim('○')} ${ch.name.padEnd(w)}  ${ch.from ? 'on' : 'off'} ${c.amber('→')} ${ch.to ? c.g('on ') : c.y('off')}  ${c.dim(wd.REASONS[ch.reason])}`);
@@ -792,7 +806,7 @@ ${c.bold('Explore')}
 ${c.bold('Flow')} ${c.dim('— the workflow graph, step by step, for an agent in its own session')}
   ${c.g('next')} ${c.dim('[--task T-012] [--facts size=quick,…] [--json]')}  start or continue a run: the steps to do now
   ${c.g('done')} ${c.dim('<step> [--summary "…"] [--artifact <path>] [--reject "…"]')}  report a step
-  ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | log')}  look at, continue or end the run
+  ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | skip <step> | log')}  look at, continue or end the run
 
 ${c.bold('Deliver')} ${c.dim('— from "the code is written" to "it runs, is healthy and answers"')}
   ${c.g('deliver')} ${c.dim('[--env=<name>] [--json]')}  build, bring up (Docker), health-check, smoke-test — locally or on a VPS over ssh
@@ -895,11 +909,12 @@ const HELP = {
   produced. A step declaring ${c.dim('check:test')} is verified by running the project's tests (the Test line of the project card)
   — if they fail, the step is not done. ${c.g('--reject')} is a negative verdict (a review that found a defect): the work goes
   back to the step named by ${c.dim('on-reject:')}, at most ${c.dim('max:')} times, then the step is blocked.`,
-  flow: `${c.bold('spectoflow flow')} ${c.dim('status | resume | abort | approve <step> [--deny] | log')}\n
+  flow: `${c.bold('spectoflow flow')} ${c.dim('status | resume | abort | approve <step> [--deny] | skip <step> | log')}\n
     ${c.g('status')}          every step of the run: state, why skipped, loop counters
     ${c.g('resume')}          continue a run that is paused, failed, blocked or interrupted — done steps are never repeated
     ${c.g('abort')}           end the run
     ${c.g('approve <step>')}  the user said yes to a gate (${c.g('--deny')} cancels the run)
+    ${c.g('skip <step>')}     the user turned one step down for this run (${c.g('--note')} says why): it is skipped, the run goes on
     ${c.g('log')}             the run's transitions, one per line`,
   deliver: `${c.bold('spectoflow deliver')} ${c.dim('[--env=<name>] [--json]')}\n
   Take the project from "the code is written" to "it runs, is healthy and answers" in one environment (default:
