@@ -27,6 +27,7 @@ const SECRET_COLUMNS = [
   { table: 'integrations', idColumn: 'provider', column: 'private_key_ciphertext', purpose: 'integration-private-key' },
   { table: 'integrations', idColumn: 'provider', column: 'webhook_secret_ciphertext', purpose: 'integration-webhook-secret' },
   { table: 'repo_connections', idColumn: 'id', column: 'secret_ciphertext', purpose: 'repo-connection' },
+  { table: 'oidc_config', idColumn: 'id', column: 'client_secret_ciphertext', purpose: 'oidc-client-secret' },
 ];
 
 function parseKey(b64) {

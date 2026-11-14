@@ -89,6 +89,23 @@ async function main() {
       console.log(`✓ ${user.email} is a Platform Admin`);
       return;
     }
+    // The administrator who can still sign in with a password when "single sign-on only" is on (D88): the way back in when the provider is down.
+    if (cmd === 'admin' && sub === 'break-glass') {
+      const email = flag('email');
+      const off = argv.includes('--off');
+      if (!email || !EMAIL_RE.test(email)) { console.error('Usage: node cli.js admin break-glass --email=<a Platform Admin> [--off]\n  Lets that administrator sign in with a password even when single sign-on only is on (--off takes it away).'); process.exitCode = 1; return; }
+      const user = await db.findUserByEmail(email);
+      if (!user) { console.error(`! no account with email "${email}"`); process.exitCode = 1; return; }
+      if (!off && !(await db.isPlatformAdmin(user.id))) { console.error(`! ${user.email} is not a Platform Admin — a break-glass account must be one (node cli.js admin create --email=…)`); process.exitCode = 1; return; }
+      if (off) {
+        const cfg = await db.getOidcConfig();
+        if (cfg && cfg.enabled && cfg.oidcOnly && (await db.isBreakGlass(user.id)) && (await db.countBreakGlassAdmins()) <= 1) { console.error('! single sign-on only is on and this is the last break-glass administrator: turn that off first (or name another one)'); process.exitCode = 1; return; }
+      }
+      await db.setBreakGlass(user.id, !off);
+      await createAudit({ db }).record(null, { action: 'auth.break_glass_set', actorUserId: null, target: user.id, detail: { on: !off } });
+      console.log(off ? `✓ ${user.email} is no longer a break-glass administrator` : `✓ ${user.email} can sign in with a password even when single sign-on only is on`);
+      return;
+    }
     if (cmd === 'token' && sub === 'create') {
       const name = flag('name');
       const ownerEmail = flag('owner-email');
@@ -113,7 +130,7 @@ async function main() {
       return;
     }
     if (cmd === 'vault') return await vaultCommand(db, sub);
-    console.log('Usage: node cli.js migrate | admin create --email=<e> [--password-stdin] | token create --name=<n> | token list | token revoke <id> | vault key | vault status | vault rotate [--generate]');
+    console.log('Usage: node cli.js migrate | admin create --email=<e> [--password-stdin] | admin break-glass --email=<e> [--off] | token create --name=<n> | token list | token revoke <id> | vault key | vault status | vault rotate [--generate]');
     process.exitCode = 1;
   } finally { await db.destroy(); }
 }

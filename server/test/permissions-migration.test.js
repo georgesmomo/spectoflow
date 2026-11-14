@@ -69,6 +69,7 @@ test('the migration sets an audit salt and keeps existing rows; rolling it back 
     await db.migrate();
     assert.match(await db.getAuditSalt(), /^[0-9a-f]{48}$/);
     assert.strictEqual((await db.knex('users')).length, 1);
+    await db.knex.migrate.down(); // 0014 (single sign-on)
     await db.knex.migrate.down(); // 0013 (budgets)
     await db.knex.migrate.down(); // 0012 (repositories)
     await db.knex.migrate.down(); // 0011 (this one)
