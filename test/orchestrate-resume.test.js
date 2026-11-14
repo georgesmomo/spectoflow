@@ -10,7 +10,12 @@ const { runOrchestration } = require('../lib/dashboard/orchestrator');
 const { tmpDir } = require('./helpers/tmp');
 
 const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
-function project() { const d = tmpDir('stf-rez-'); execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' }); return d; }
+function project() {
+  const d = tmpDir('stf-rez-'); execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
+  // the run is what is tested here, not code and its checks: the build steps stay off, as in a design-phase project
+  require('../lib/workflow-detect').applySteps(d, { Develop: false, 'Unit tests': false, 'Security review': false, Review: false, Deliver: false });
+  return d;
+}
 const approve = () => Promise.resolve({ decision: 'approve' });
 
 test('a failing step stops the run and leaves later steps pending', async () => {

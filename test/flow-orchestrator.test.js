@@ -52,7 +52,7 @@ test('the steps a request does not need are skipped, with the reason, in the mir
   assert.deepStrictEqual(ran, ['Develop', 'Unit tests', 'Review']);
   assert.strictEqual(o.status, 'done');
   assert.deepStrictEqual(o.steps.map((s) => s.name), ['Develop', 'Unit tests', 'Review'], 'steps = the ones that run');
-  assert.deepStrictEqual(o.skipped.map((s) => s.name), ['Brainstorm', 'Analysis', 'Spec', 'Plan', 'Security review']);
+  assert.deepStrictEqual(o.skipped.map((s) => s.name), ['Brainstorm', 'Analysis', 'Spec', 'Plan', 'Security review', 'Deliver']);
   assert.match(o.skipped[2].reason, /condition not met: size>=standard \(size quick\)/);
   assert.deepStrictEqual(o.skipped.slice(0, 2).map((s) => s.code), ['when', 'when']);
   assert.strictEqual(o.skipped.find((s) => s.name === 'Security review').code, 'when');

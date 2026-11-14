@@ -422,8 +422,22 @@ function configCmd() {
   } catch (e) { console.log(`${c.y('!')} ${e.message}`); process.exitCode = 1; }
 }
 
+// ---- workflow enable: switch steps on by name — a step whose module is missing brings it (D89) ----
+function workflowEnable() {
+  const root = projectOrFail(); if (!root) return;
+  const names = argv.slice(2).filter((a) => !a.startsWith('-'));
+  if (!names.length) return fail('Usage: spectoflow workflow enable <step> [<step>…]   (the steps: spectoflow workflow)');
+  const r = require('../lib/modules').enableSteps(root, TPL, names);
+  r.installed.forEach((m) => console.log(`${c.g('✓')} installed the ${c.bold(m)} module ${c.dim('(markdown files only: an agent persona and a skill)')}`));
+  r.enabled.forEach((n) => console.log(`${c.g('✓')} switched on ${c.bold(n)} ${c.dim('in .spectoflow/workflow.md')}`));
+  r.already.forEach((n) => console.log(`${c.dim('·')} ${n} was already on`));
+  r.unknown.forEach((n) => console.log(`${c.y('!')} no step called "${n}" — the steps: ${require('../lib/store').readWorkflow(root).map((s) => s.name).join(', ')}`));
+  if (r.unknown.length) process.exitCode = 1;
+}
+
 // ---- workflow: show it, or suggest the steps that fit the project now (D75) ----
 function workflowCmd() {
+  if (argv[1] === 'enable') return workflowEnable();
   if (argv[1] !== 'suggest') { console.log(wordmark()); printWorkflow(false); return; }
   const root = process.cwd();
   if (!fs.existsSync(path.join(root, '.spectoflow', 'workflow.md'))) { console.log('No spectoflow project here. Run: spectoflow init'); process.exitCode = 1; return; }
@@ -433,7 +447,7 @@ function workflowCmd() {
   const apply = argv.includes('--apply');
   console.log(wordmark());
   console.log(`  ${c.bold('spectoflow workflow suggest')}${apply ? c.dim('   (apply)') : ''}`);
-  console.log(`  ${c.dim('detected:')} ${s.projectType} project · ${s.phase === 'design' ? 'design phase (no code yet)' : 'has code'}${s.truncated ? c.dim('  (large project: scan stopped early)') : ''}\n`);
+  console.log(`  ${c.dim('detected:')} ${s.projectType} project · ${s.phase === 'design' ? 'design phase (no code yet)' : s.phase === 'new' ? 'new project (nothing yet)' : 'has code'}${s.truncated ? c.dim('  (large project: scan stopped early)') : ''}\n`);
   if (!s.changes.length) { console.log(`  ${c.g('✓')} The workflow already matches the project.\n`); return; }
   const w = Math.max(...s.changes.map((ch) => ch.name.length));
   for (const ch of s.changes) console.log(`  ${ch.to ? c.g('●') : c.dim('○')} ${ch.name.padEnd(w)}  ${ch.from ? 'on' : 'off'} ${c.amber('→')} ${ch.to ? c.g('on ') : c.y('off')}  ${c.dim(wd.REASONS[ch.reason])}`);

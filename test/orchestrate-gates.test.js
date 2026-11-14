@@ -13,6 +13,8 @@ const BIN = path.resolve(__dirname, '..', 'bin', 'spectoflow.js');
 function projectWithPolicyStep() {
   const d = tmpDir('stf-gate-');
   execFileSync('node', [BIN, 'init', d, '--profile=full'], { stdio: 'pipe' });
+  // these tests are about the gates, not about code: the build steps (and their checks) stay off, as in a design-phase project
+  require('../lib/workflow-detect').applySteps(d, { Develop: false, 'Unit tests': false, 'Security review': false, Review: false, Deliver: false });
   // append a policy-gated step so a policy gate is exercised
   const wf = path.join(d, '.spectoflow', 'workflow.md');
   fs.appendFileSync(wf, '\n- [x] Deploy {cap:implementation skill:write-tests policy}\n');

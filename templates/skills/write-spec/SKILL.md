@@ -24,7 +24,8 @@ format — behavior contract, not implementation plan:
    requirement = one testable statement, not a paragraph of intent.
 3. **Scenarios.** Under each requirement, one or more concrete scenarios in Given/When/Then, sourced
    directly from `analyze-requirements`' criteria and edge cases (happy path + boundaries + error
-   paths). Mark any unresolved detail inline as `[NEEDS CLARIFICATION: …]` rather than guessing.
+   paths). Mark any unresolved detail inline as `[NEEDS CLARIFICATION: …]` rather than guessing — but ask it
+   first (`clarify`) or record it as an assumption: never hand the user a list of open points with the approval.
 4. **Out-of-scope.** What this spec deliberately does not cover — prevents silent scope creep during
    implementation.
 5. **Open questions.** Anything still unresolved, each tagged as a `need` per `policy.md` if it blocks

@@ -17,6 +17,9 @@ without crossing a real network/DB/UI boundary) needs to be implemented or chang
 workflow reaches a testing step for unit/integration coverage.
 
 ## Method
+First make sure code can find how to run the tests: the card (`.spectoflow/memory.md`, Project) needs a line
+`- Test: <command>` — plain, no pipes — which `spectoflow done` runs. Add it when you set up the runner.
+
 Apply Kent Beck's red-green-refactor loop per behaviour, structuring each test per Meszaros's
 xUnit Test Patterns:
 

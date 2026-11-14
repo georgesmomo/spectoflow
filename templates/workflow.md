@@ -21,4 +21,4 @@ the agent's word · `on-reject:<step> max:<n>` a negative verdict goes back to t
 - [ ] End-to-end tests (optional) {cap:testing skill:write-e2e-tests needs:Develop}
 - [ ] Security review (optional) {cap:security skill:security-review needs:Develop when:touches=auth|payment|secrets}
 - [x] Review {cap:quality skill:code-review needs:"Unit tests,Integration tests,End-to-end tests,Security review" on-reject:Develop max:3}
-- [ ] Deliver (optional) {cap:operations skill:deploy when:target!=none gate:policy check:health profile:deliver}
+- [ ] Deliver (optional) {cap:operations skill:deploy when:target!=none check:health profile:deliver}

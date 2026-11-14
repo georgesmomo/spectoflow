@@ -42,6 +42,7 @@ cloud): say it is not supported yet and stop.
    `up --wait` reports the container unhealthy (found in a real delivery). `interval: 5s`, `timeout: 3s`, `retries: 10`,
    `start_period: 10s`. A database or cache is a second service with its own healthcheck and a named volume;
    `app` gets `depends_on: { db: { condition: service_healthy } }`.
+   Data the app keeps in a file (SQLite, uploads) lives in a named volume or a mounted folder, never in the container's own layer.
 5. **Register the environment.** Local: `spectoflow env add local --url=http://localhost:<published port> --health=/health`.
    VPS: only with the host, login and folder **the user gave you** (`spectoflow env add vps --host=… --user=…
    --path=/srv/app --url=https://…`) — never guess them, never put a password or key anywhere (ssh uses the
