@@ -43,6 +43,11 @@ cloud): say it is not supported yet and stop.
    `start_period: 10s`. A database or cache is a second service with its own healthcheck and a named volume;
    `app` gets `depends_on: { db: { condition: service_healthy } }`.
    Data the app keeps in a file (SQLite, uploads) lives in a named volume or a mounted folder, never in the container's own layer.
+   **It must start from what is in the project.** Every variable has a working default, or the app creates what it needs at
+   first start (a generated secret, kept in the data volume). An `env_file` is written `- path: .env` with `required: false`:
+   the default policy forbids you to write `.env`, so a stack that only starts with a file nobody created is not delivered
+   (found in a real run: the agent deleted its `.env` to obey the policy and the stack could no longer restart). A secret the
+   user must choose goes in `.env.example`, and you say how to copy it — the app still starts without it.
 5. **Register the environment.** Local: `spectoflow env add local --url=http://localhost:<published port> --health=/health`.
    VPS: only with the host, login and folder **the user gave you** (`spectoflow env add vps --host=… --user=…
    --path=/srv/app --url=https://…`) — never guess them, never put a password or key anywhere (ssh uses the
@@ -81,6 +86,7 @@ A delivery that did not end healthy is never reported as done: end with `REJECTE
 ## Quality bar
 - [ ] `spectoflow deliver` exited 0 in this session (not an earlier one).
 - [ ] The compose file has a healthcheck, and the environment has a url and a health path.
+- [ ] The stack starts from a fresh clone: no file it needs is missing, no variable has no default (`docker compose up` works after `rm .env`).
 - [ ] No secret in the Dockerfile, the compose file, the image or `config.json`; `.env*` is in `.dockerignore`
       and `.gitignore`.
 - [ ] Base image pinned to a version, non-root user, exec-form `CMD`, the app listens on `0.0.0.0:$PORT`.
