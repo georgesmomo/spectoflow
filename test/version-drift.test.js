@@ -52,3 +52,19 @@ test('project.read tells the dashboard both versions; project.update brings an o
   assert.strictEqual((await ops['project.read'](proj, {}, ctx())).version, VERSION);
   assert.ok(typeof allowRunners === 'function');
 });
+
+test('the dashboard\'s "this project is older than the kit" check understands a release candidate (1.0.0-rc.1 < 1.0.0, > 0.44.0)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'dashboard', 'public', 'app.js'), 'utf8');
+  const start = src.indexOf('const semverLess=');
+  const code = src.slice(start, src.indexOf('\n};', start) + 3);
+  const semverLess = new Function(`${code}; return semverLess;`)();
+  const less = (a, b) => semverLess(a, b);
+  assert.ok(less('0.44.0', '1.0.0-rc.1'));
+  assert.ok(less('1.0.0-rc.1', '1.0.0'));
+  assert.ok(less('1.0.0-rc.1', '1.0.0-rc.2'));
+  assert.ok(less('1.0.0-rc.2', '1.0.0-rc.10'), 'numeric, not alphabetical');
+  assert.ok(!less('1.0.0', '1.0.0-rc.1'));
+  assert.ok(!less('1.0.0-rc.1', '1.0.0-rc.1'));
+  assert.ok(!less('1.2.0', '1.1.9'));
+  assert.ok(!less(undefined, undefined));
+});

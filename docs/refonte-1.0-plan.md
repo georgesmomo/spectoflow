@@ -59,7 +59,7 @@ Each phase ends with: tests green, `docs/DECISIONS.md` updated, a version bump, 
    `next` / `done` itself; OpenID Connect sign-in with a break-glass administrator; `spectoflow import jira`; Coolify, Dokploy and Vercel as opt-in modules;
    D88, 0.43.0 / server 0.8.0).
 8. **1.0** — stabilisation, docs, compatibility guarantees. → **8a shipped** (the promise run for real with Claude Code on the four reference scenarios, what broke fixed:
-   a new project builds, the agent enters through `spectoflow next`, a local delivery is not a policy gate, `target` prepares the run; `docs/eval-1.0.md`, D89, 0.44.0).
+   a new project builds, the agent enters through `spectoflow next`, a local delivery is not a policy gate, `target` prepares the run; `docs/eval-1.0.md`, D89, 0.44.0). → **8b shipped** (a person can approve a policy gate for a run their agent started — dashboard button or their own terminal; `next` announces what it skips; upgrade-compatibility tests against five generations of real installs and `docs/compatibility.md`; README, ARCHITECTURE, ROADMAP, `docs/migration-1.0.md`, CHANGELOG; `demo/` refreshed; **1.0.0-rc.1** / server 1.0.0-rc.1, nothing published; D90).
 
 ## Phase 0 — detail
 
