@@ -39,7 +39,8 @@ test('migration 0013: Owner and Admin get project.manage_budgets, an admin-like 
     const perm = await db.knex('permissions').where({ key: 'project.manage_budgets' }).first();
     assert.strictEqual(perm.scope, 'project');
     assert.ok(await db.knex.schema.hasTable('usage_ledger') && await db.knex.schema.hasTable('project_budgets'));
-    await db.knex.migrate.down();
+    await db.knex.migrate.down(); // 0014 (single sign-on)
+    await db.knex.migrate.down(); // 0013 (this one)
     assert.strictEqual((await db.knex('permissions').where({ key: 'project.manage_budgets' })).length, 0);
     assert.ok(!(await db.knex.schema.hasTable('usage_ledger')));
   } finally { await db.destroy(); }

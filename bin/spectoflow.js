@@ -476,6 +476,11 @@ function policyCli() {
   process.exitCode = require('../lib/policy-cli').main(argv.slice(1), { c });
 }
 
+// ---- import: bring issues from another tracker into the plan (Jira Cloud, D88) ----
+function importCmd() {
+  require('../lib/jira-cli').main(argv, { c }).then((code) => { process.exitCode = code; });
+}
+
 // ---- deliver / env: local delivery — Docker on this machine or a VPS over ssh (D83) ----
 function deliverCli() {
   require('../lib/deliver-cli').main(argv, { c }).then((code) => { process.exitCode = code; });
@@ -791,7 +796,10 @@ ${c.bold('Flow')} ${c.dim('— the workflow graph, step by step, for an agent in
 
 ${c.bold('Deliver')} ${c.dim('— from "the code is written" to "it runs, is healthy and answers"')}
   ${c.g('deliver')} ${c.dim('[--env=<name>] [--json]')}  build, bring up (Docker), health-check, smoke-test — locally or on a VPS over ssh
-  ${c.g('env')} ${c.dim('[list | add <name> … | remove <name>]')}  the environments a project is delivered to
+  ${c.g('env')} ${c.dim('[list | add <name> … | trust <name> | remove <name>]')}  the environments a project is delivered to (compose, ssh, Coolify, Dokploy, Vercel)
+
+${c.bold('Import')} ${c.dim('— tasks from Jira Cloud, written here as markdown')}
+  ${c.g('import jira')} ${c.dim('[login | projects | filters | --project=KEY | --epic=KEY | --filter=ID | --jql="…"] [--dry-run] [--update]')}  issues → tasks, epics → phases
 
 ${c.bold('Govern')} ${c.dim('— what agents may do, spend and touch')}
   ${c.g('policy')} ${c.dim('[--json]')}  the rules the engine enforces from policy.md (gates, required steps, sign-offs, forbidden paths) — and the line of any it cannot read
@@ -909,15 +917,25 @@ const HELP = {
   a step off), ${c.g('forbid path:<glob>')} (agents may not write these) and ${c.g('limit files:<n>')}. A rule that cannot be read refuses every agent run
   until fixed — this command shows the line. Exit code 1 when one cannot be read. The policy file itself is always forbidden for agent writes.
   ${c.dim('Budgets and the sandbox are in .spectoflow/config.json (budgets, sandbox) and the Costs / Info tabs.')}`,
-  env: `${c.bold('spectoflow env')} ${c.dim('[list] | add <name> [options] | remove <name>')}\n
+  env: `${c.bold('spectoflow env')} ${c.dim('[list] | add <name> [options] | trust <name> | remove <name>')}\n
   The places a project is delivered to, kept in ${c.dim('.spectoflow/config.json → environments')} (no secret goes there).
     ${c.g('env')}                       list them, and the last delivery
     ${c.g('env add local')} ${c.dim('--url=http://localhost:3000 --health=/health [--file=docker-compose.yml] [--smoke=auto|http|playwright|none] [--timeout=<sec>]')}
     ${c.g('env add vps')}   ${c.dim('--host=app.example.com --user=deploy --path=/srv/app --url=https://app.example.com [--health=/health] [--port=22]')}
+    ${c.g('env add prod')}  ${c.dim('--api=https://coolify.example.com --uuid=<resource uuid>')}                 ${c.dim('Coolify — token in $COOLIFY_TOKEN')}
+    ${c.g('env add prod')}  ${c.dim('--api=https://dokploy.example.com --application=<id> | --compose=<id>')}      ${c.dim('Dokploy — key in $DOKPLOY_API_KEY')}
+    ${c.g('env add web')}   ${c.dim('--type=vercel [--prod] [--org=team_… --project=prj_…]')}                      ${c.dim('Vercel — token in $VERCEL_TOKEN')}
+    ${c.g('env trust <name>')}        allow a platform environment to use its token on this machine (${c.g('env add')} does it; a clone's does not)
     ${c.g('env remove <name>')}
   A name is lowercase letters, digits, - and _. Every value is checked before it is written (a host cannot be an ssh option,
   a path cannot climb out, a compose file is a relative path). ${c.dim('--host')} makes the type ssh; otherwise it is compose.`,
-  modules: `${c.bold('spectoflow modules')}\n  List the optional modules (analysis, architecture, security, e2e, governance, customization, devops, ux): installed ● or not ○.`,
+  import: `${c.bold('spectoflow import jira')} ${c.dim('[login | logout | projects | filters] | (--project=KEY | --epic=KEY | --filter=ID | --jql="…" | --pick) [--all] [--as=task|request] [--update] [--dry-run] [--limit=N] [--json]')}\n
+  Bring Jira Cloud issues into this project, on this machine (the markdown is written here, nothing goes through a server):
+    ${c.g('import jira login')} ${c.dim('--site=https://your-team.atlassian.net --email=you@example.com')}  the API token comes from ${c.dim('$JIRA_API_TOKEN')}, ${c.dim('--token-stdin')} or a hidden prompt — never an argument; kept in ${c.dim('~/.spectoflow/jira.json')} (mode 0600)
+    ${c.g('import jira projects')} / ${c.g('filters')}   what this account can see (the JQL picker); ${c.dim('--pick')} chooses from a numbered list
+    ${c.g('import jira --project=PROJ')}    open issues of a project → tasks in ${c.dim('plans/jira.md')}; an Epic parent → the plan phase; the description → ${c.dim('specs/jira/<KEY>.md')}; a note ${c.dim('source: PROJ-12 <url>')} links back
+  Run it again any time: an issue already imported is never duplicated (${c.dim('--update')} refreshes its title and status, forward only). ${c.dim('--as=request')} files not-started issues in the Requests tab.`,
+  modules: `${c.bold('spectoflow modules')}\n  List the optional modules (analysis, architecture, security, e2e, governance, customization, devops, coolify, dokploy, vercel, ux): installed ● or not ○.`,
   add: `${c.bold('spectoflow add')} ${c.dim('<module> [<module>…]')}\n  Install an optional module: its agents and skills, the Playwright MCP wiring for ${c.bold('e2e')}; workflow steps it\n  unlocks are switched on when the project fits them. Idempotent; a file of yours that differs is kept.`,
   remove: `${c.bold('spectoflow remove')} ${c.dim('<module> [<module>…]')}\n  Uninstall a module. A file you modified is never deleted (reported as kept); workflow steps that needed the\n  module are switched off.`,
   stop: `${c.bold('spectoflow stop')}\n  Stop the running dashboard (alias for ${c.g('spectoflow dashboard stop')}).`,
@@ -939,6 +957,7 @@ const fns = {
   brain: brainCmd,
   runners: runnersCmd,
   deliver: deliverCli, env: deliverCli,
+  import: importCmd,
   policy: policyCli,
   agents: () => { console.log(wordmark()); printAgents(false); },
   skills: () => { console.log(wordmark()); printSkills(false); },

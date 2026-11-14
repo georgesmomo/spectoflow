@@ -100,10 +100,10 @@ the dashboard and you can co-edit. Reflect work as you go (status + comment); no
    steps to do now, each with persona, skill and a brief of what earlier steps reported. **Tell the user which
    steps it skipped and why.** Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact
    path]` (a review that finds a defect: `--reject "why"` — the work loops back, at most 3 times); call `next`
-   again until the run is complete. A **gate**: ask the user, then `spectoflow flow approve <step>`. Blocked or
+   again until complete. A **gate**: ask the user, then `spectoflow flow approve <step>` (a policy gate: wait for them). Blocked or
    interrupted: tell the user, then `flow resume|abort`. **A step the request needs is disabled?** See *Keep
    the workflow in step* — never skip silently.
-6. **Policy** — a gate in `.spectoflow/policy.md` can interrupt at any point, in any mode.
+6. **Policy** binds every mode: `done` refuses forbidden paths / too many files, `next` a spent budget.
 
 ## New / empty project → Intake
 

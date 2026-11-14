@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const argon2 = require('argon2');
 
 function randomId(bytes) { return crypto.randomBytes(bytes).toString('base64url'); }
-const PUBLIC_COLUMNS = ['id', 'email', 'email_verified_at', 'created_at', 'last_login_at'];
+const PUBLIC_COLUMNS = ['id', 'email', 'email_verified_at', 'created_at', 'last_login_at', 'break_glass'];
 
 // Verified against when the account doesn't exist, so "unknown email" costs the same argon2 work as
 // "wrong password". Hashed lazily, once, with the same parameters as real passwords.

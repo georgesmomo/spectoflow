@@ -42,7 +42,7 @@ function loggerOptions(opt) {
     ...base,
     redact: { paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]', 'headers.authorization', 'headers.cookie'], censor: '[redacted]' },
     serializers: {
-      req: (req) => ({ method: req.method, url: scrubString(String(req.url || '')), hostname: req.hostname, remoteAddress: req.ip }),
+      req: (req) => ({ method: req.method, url: scrubString(String(req.url || '')).replace(/([?&](?:code|state|id_token|access_token)=)[^&]*/g, '$1[redacted]'), hostname: req.hostname, remoteAddress: req.ip }),
       ...(base.serializers || {}),
     },
     hooks: { logMethod(args, method) { return method.apply(this, args.map((a) => scrubForLog(a))); } },
@@ -87,6 +87,11 @@ async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, regis
   await registerRepos(app, { db, repos, relay, registry: reg, audit, baseUrl, insecureDev });
   const { registerConnections } = require('./routes/connections');
   await registerConnections(app, { db, vault: theVault, audit, repos, registry: reg, baseUrl, insecureDev });
+  // Single sign-on (D88): OpenID Connect against the one provider the administrator configured. Its public routes (/auth/oidc/*) are the
+  // only way in besides a password; `fetch` is the same injectable one the repositories use.
+  const { registerOidc } = require('./routes/oidc');
+  const { resolveBaseUrl } = require('./auth');
+  await registerOidc(app, { db, vault: theVault, audit, baseUrl, insecureDev, resolveBase: (req) => resolveBaseUrl(req, insecureDev, baseUrl), fetch: fetchImpl });
   const { registerAudit } = require('./routes/audit');
   await registerAudit(app, { db });
   const { registerBudgets } = require('./routes/budgets');

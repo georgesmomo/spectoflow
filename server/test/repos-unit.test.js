@@ -74,6 +74,7 @@ test('migration 0012 adds the repository tables and one platform permission, for
     for (const t of ['integrations', 'repo_connections', 'project_repos', 'oauth_states']) assert.ok(await db.knex.schema.hasTable(t), t);
     assert.deepStrictEqual((await db.knex('permissions').where({ key: 'platform.manage_integrations' })).map((r) => r.scope), ['platform']);
     assert.deepStrictEqual((await db.knex('role_permissions').where({ permission_key: 'platform.manage_integrations' })).map((r) => r.role_id), ['sys-platform-admin']);
+    await db.knex.migrate.down(); // 0014 (single sign-on)
     await db.knex.migrate.down(); // 0013 (budgets)
     await db.knex.migrate.down(); // 0012 (this one)
     assert.strictEqual(await db.knex.migrate.currentVersion(), '0011');
