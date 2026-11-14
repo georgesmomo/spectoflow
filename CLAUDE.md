@@ -3,7 +3,33 @@
 This repository is the **source of spectoflow**, an agent-agnostic spec-driven development (SDD)
 framework with a real-time local control plane. This file orients you to **build spectoflow itself**
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
-`docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D88), `docs/ROADMAP.md` (what's next).
+`docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D89), `docs/ROADMAP.md` (what's next).
+
+## What exists (v0.44.0 — see DECISIONS D89)
+
+**Phase 8a, the promise run for real.** The four reference scenarios (`eval/`) were run with Claude Code (Sonnet agent, Haiku simulated user),
+the greenfield one all the way through `spectoflow deliver`: 19 scored runs, **$11.57** of the $12 cap, results in `eval/results/` (gitignored) and
+the table + fixes in `docs/eval-1.0.md`. Last runs: greenfield **PASS** (3 questions, stack proposed at the spec's sign-off, 6/6 steps through
+`next`/`done`, 18 tests, Docker delivered and re-delivered by the harness, $1.06, 5m22s), brownfield-login PASS ($0.56, stops at the Security review's
+policy gate), bugfix PASS ($0.23), contradiction PASS ($0.35). Codex could not be run (no model its account accepts).
+
+**Harness** (`eval/run.js`, `score.js`, `agents.js`): `--budget` (Claude's own cap per turn + `budgets.perDay` + usage recorded per turn),
+`--model` / `--sim-model`, `--shell=none|build|deliver` (the product's permission profile widened for the spectoflow loop; Docker = compose / build /
+inspection only), this checkout's `spectoflow` first on the agent's PATH and a throwaway `SPECTOFLOW_HOME`; a resumed session's cumulative cost counted once
+(`agent-output.parseAll` returns `sessionCost`); the simulated user reads a message that does not end on a "?" and says whether the agent waits (an answer =
+a counted question) or not (`CONTINUE:` = a counted nudge, then `stalled`); a `deliver: true` scenario is verified by the harness itself (`spectoflow deliver
+--json` replayed + HTTP probe + `compose down`); scores: ledger by source, bundled questions, stack proposed, tool calls, refused commands, flow steps and
+skip reasons, CLI usage. **Fixes the real runs forced:** an empty folder is a NEW project (`workflow-detect` phase `new`: build steps on from `init`;
+documents without code stay the design phase; the devops module leaves Deliver on); the brain enters through `spectoflow next` (it was never called), says what
+`target` is, forbids bundled questions, makes the spec's sign-off the Plan gate's answer, never Quick for a new app, installs modules without asking
+(`SPECTOFLOW.md` 11,987 bytes, core install 79,923 of 80,000); the kit's Deliver step lost its blanket `gate:policy` (D88 had made a local delivery impossible for an
+agent), Spec and Plan `when:size>=standard||type=new`; `next --facts target=local` prepares the run (`flow/index.js` `prepareSteps`: Deliver and Security
+review, their module installed, while the first workflow review is pending or `workflowAutoEnable`; else the plan flags `wanted` and `next` says to ask);
+`spectoflow workflow enable "<step>"` (`modules.enableSteps`); `spectoflow flow skip <step>` (`engine.skip`: one step turned down, the run goes on); the
+deploy skill: the stack starts from what is in the project (`env_file` `required: false`, generated secrets in the volume — a run deleted its `.env` to obey the
+policy and the stack could not restart); the card's `Test:` part is found in a hand-written line. **Still failing:** a policy gate needs the user's terminal (the
+brownfield flow stops there); bundled questions still happen; skipped steps are not always passed on; no long-running server under this permission profile.
+Root 1023/1023 (985 before), leak guard green.
 
 ## What exists (v0.43.0 / server 0.8.0 — see DECISIONS D88)
 

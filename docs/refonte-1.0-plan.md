@@ -58,7 +58,8 @@ Each phase ends with: tests green, `docs/DECISIONS.md` updated, a version bump, 
    D87, 0.42.0 / server 0.7.0); 7b = OIDC, Jira import, platform deploy modules. → **7b shipped** (governance for an agent that drives
    `next` / `done` itself; OpenID Connect sign-in with a break-glass administrator; `spectoflow import jira`; Coolify, Dokploy and Vercel as opt-in modules;
    D88, 0.43.0 / server 0.8.0).
-8. **1.0** — stabilisation, docs, compatibility guarantees.
+8. **1.0** — stabilisation, docs, compatibility guarantees. → **8a shipped** (the promise run for real with Claude Code on the four reference scenarios, what broke fixed:
+   a new project builds, the agent enters through `spectoflow next`, a local delivery is not a policy gate, `target` prepares the run; `docs/eval-1.0.md`, D89, 0.44.0).
 
 ## Phase 0 — detail
 

@@ -3045,3 +3045,69 @@
   (client confidentiel, URI de redirection, `email_verified` par utilisateur, issuer), un essai en local sous `--insecure-dev`, la précision qu'un
   mauvais secret ne se voit qu'à la première connexion, et la liste de ce qui a été exécuté. Côté racine : le test budget « USD » n'affirme plus un
   temps mur (`< 700` ms, faux sous charge) mais ce qui s'est passé (agent tué, code de sortie absent, usage partiel, coût borné).
+
+### D89 — phase 8a « la promesse, pour de vrai » : les scénarios de référence exécutés avec Claude Code, ce qui a cassé, ce qui a été corrigé (0.44.0)
+
+- **Ce qui a été fait.** La promesse du propriétaire — un développeur, en local, dit « je veux une appli de gestion de budget » ; spectoflow pose des
+  questions adaptatives une à une, propose une pile adaptée au contexte, puis développe, teste, construit une image Docker, la déploie en local et
+  vérifie — a été jouée **pour de vrai** : Claude Code 2.1.322 (Sonnet pour l'agent testé, Haiku pour l'utilisateur simulé), les quatre scénarios de
+  `eval/` (greenfield, brownfield « ajoute un login », bugfix, contradiction), le greenfield allant jusqu'à `spectoflow deliver` et une sonde HTTP.
+  19 exécutions notées, **11,57 $** au total sur le plafond de 12 $ (chaque exécution avait son plafond, 0,9 à 4,5 $ ; le greenfield seul a coûté
+  7,03 $ en six itérations, aucune ne s'approchant de son plafond). Codex n'a pas pu être exécuté : le compte disponible n'a aucun modèle qu'il accepte.
+  Détail, tableau par scénario et transcriptions résumées : `docs/eval-1.0.md`.
+- **Le harnais d'abord** (il aurait caché ou inventé des résultats). L'agent n'avait pas de shell sous `acceptEdits` : il ne pouvait ni lancer `spectoflow
+  next` ni les tests → `--shell=build|deliver` donne le profil de droits du produit (`lib/permissions.js`), élargi à ce que la boucle demande
+  (`spectoflow`, `curl`, les chaînes d'outils) ; Docker réduit à `compose` / `build` / inspection (cette machine héberge d'autres conteneurs). Une session
+  Claude reprise rapporte son coût **cumulé** : il était recompté à chaque réponse (`parseAll` rend `sessionCost`, le coût d'un tour est la différence). Une
+  question suivie de notes (« Reply yes… Two notes: … ») n'était pas vue comme une question → l'utilisateur simulé lit le dernier message et dit s'il est
+  attendu (une réponse, comptée comme question) ou non (`CONTINUE:`, une relance comptée, puis `stalled`). Un plafond par exécution (`--budget` : le
+  plafond de Claude Code à chaque tour, `budgets.perDay` + l'usage de chaque tour enregistré pour que `spectoflow next` refuse lui-même), `--model` /
+  `--sim-model`, le `spectoflow` de ce dépôt en tête du `PATH` de l'agent, un `SPECTOFLOW_HOME` jetable. Un scénario `deliver: true` est vérifié **par le
+  harnais** (`spectoflow deliver --json` rejoué — idempotent — puis une sonde HTTP, puis `compose down`), pas sur la parole de l'agent. Scores ajoutés : journal
+  de décisions par source, tours à plusieurs questions, relances, commandes lancées et refusées, étapes du run avec leurs raisons de saut, usage du CLI,
+  « la pile est proposée à l'utilisateur ».
+- **Ce que le premier greenfield a montré** (8 questions dont 3 sur le workflow de spectoflow lui-même, 12 min, 1,76 $, jamais livré) : (a) le moteur de flux
+  n'était **jamais appelé** — ni dans le greenfield, ni dans le brownfield, ni dans le bugfix : l'agent faisait « spec → plan → code » à la main d'après la
+  section « Nouveau projet » du cerveau, qui contredisait l'étape 5 du routeur ; (b) un dossier vide était une « phase de conception » : `init` éteignait
+  Develop / Unit tests / Review et l'agent demandait à une utilisatrice non technique d'« allumer l'étape Develop » (puis Review), jargon et question de trop ;
+  (c) la pile était décidée sans qu'on la propose ; (d) l'étape Deliver ne pouvait pas partir : le module `devops` n'est pas dans le noyau, l'étape est éteinte,
+  `target` n'était jamais dit, et — trouvé par un test, pas par un run — **le gabarit portait `gate:policy` sur Deliver pour toute cible**, ce que D88 a
+  transformé en « l'agent ne peut jamais la démarrer » (une livraison Docker locale exigeait l'utilisateur à un terminal).
+- **Corrections** (chacune avec un test de non-régression).
+  1. `lib/workflow-detect.js` : un dossier **vide** (ou seulement du passe-partout et les `specs/`/`plans/` de spectoflow) est un projet **neuf** (`phase: 'new'`) :
+     les étapes de construction sont allumées dès `init` ; des documents sans code (`docs/`, une maquette) restent la phase de conception. Le module `devops` installé
+     laisse Deliver allumée (`devops-module`) — sa condition `when:target!=none` la tait tant qu'un run ne dit pas où va le résultat.
+  2. Le cerveau (`templates/SPECTOFLOW.md`, ≤ 12 000 octets : 11 987) entre par `spectoflow next` « même pour un bugfix », dit ce qu'est `target` (où l'utilisateur
+     a dit que ça tourne : sa machine → `local`, Docker construit, démarré, vérifié ; un serveur → `vps` ; une plateforme → `platform`), interdit de grouper
+     (un accord, une suite, un détail manquant = trois tours), fait de la signature de la spec la réponse à la porte Plan, installe les modules sans demander,
+     dit que du nouveau n'est jamais « Quick ». Les trois shims racine et les skills (`clarify`, `write-spec`, `write-plan`, `write-tests`, `deploy`) disent la même chose.
+  3. `templates/workflow.md` : `gate:policy` ôté de Deliver (la règle de `policy.md` porte déjà `gate on:profile=deliver when:target=vps|platform`) ; Spec et Plan
+     `when:size>=standard||type=new` (le dernier run réel a classé un traceur d'heures « quick » : pas de spec du tout).
+  4. `next` **prépare le run** (`lib/flow/index.js` `prepareSteps`) : tant que la première revue du workflow est en attente (ou `workflowAutoEnable`), une étape éteinte dont la
+     condition `when` est remplie par les faits et qui est dans `FACT_DRIVEN` (Deliver, Security review) est allumée, son module installé d'abord, et le run le dit
+     (« en une ligne en mots simples, pas de nom de module ») ; sinon le plan marque l'étape `wanted` et `next` dit à l'agent de demander. Brainstorm et Analysis ne sont jamais
+     allumées ainsi (le noyau léger est voulu). `spectoflow workflow enable "<étape>"` (`modules.enableSteps`) fait la même chose à la main, sans toucher aux cases à la main.
+  5. `spectoflow flow skip <étape> [--note]` (`engine.skip`) : l'utilisateur écarte UNE étape de ce run ; elle est sautée (`declined`), ce qui en dépendait la regarde à travers, le
+     run continue ; une étape requise (par le workflow ou la politique) ou finie est refusée. Avant, l'agent n'avait que `abort` (le dernier run réel a dû annuler tout un run).
+  6. La pile est mise sous les yeux de l'utilisateur **au moment de la signature de la spec**, en une ligne simple avec la raison, et enregistrée dans le journal.
+  7. `deploy` : la pile doit démarrer **depuis ce qui est dans le projet**. Un run écrivait `env_file: .env`, la politique par défaut (`forbid .env`) lui faisait
+     supprimer le fichier, la pile ne pouvait plus redémarrer — seul le `spectoflow deliver` rejoué par le harnais l'a vu (`up-failed`). Défauts, secret généré au premier
+     démarrage gardé dans le volume, `env_file` avec `required: false`, `.env.example`.
+  8. `lib/flow/checks.js` : la commande de test de la fiche est trouvée dans une ligne écrite à la main (`Run: …; test: …`), comme `done` la lance.
+  9. Poids : le noyau installé repasse sous son budget de 80 000 octets (79 923) — `capabilities.md` et le README disaient deux fois la même chose.
+- **Décisions de conception.** (i) Un dossier vide est un projet neuf, pas une conception : celui qui part de rien veut que ça se construise (D75 gardait la
+  conception pour ce cas). (ii) La préparation du run n'allume que ce que les **faits** réclament (où ça tourne, ce que ça touche), jamais ce que le noyau léger omet
+  exprès. (iii) Le module `devops` est le souhait de livrer : il laisse Deliver allumée. (iv) `gate:policy` ne se met plus sur une étape pour toute cible : la
+  politique de `policy.md` décide, par cible. (v) Les approbations restent un tour à part ; la signature de la spec est le go de la porte Plan (un seul « oui »).
+- **Ce qui échoue encore, dit sans détour.** Une porte de politique exige le terminal de l'utilisateur (D88) : le brownfield s'arrête à la revue de sécurité
+  (« lancez `spectoflow flow approve security-review` dans votre terminal ») — voulu, mais une conversation ne peut pas continuer sur un « oui » du chat. Des questions
+  groupées restent possibles (le brownfield en a groupé une : choix + signature). Les étapes sautées ne sont pas toujours répétées à l'utilisateur, et celles du noyau léger
+  (Brainstorm, Analysis) ne sont jamais annoncées. L'agent ne peut pas lancer un serveur de longue durée sous ce profil de droits : « la page marche dans un navigateur »
+  n'est jamais vérifié avant la livraison (le health et un 200 HTTP le sont), et chaque rapport final le dit. Une exécution réelle par configuration : une tendance, pas une
+  statistique. Ni Codex, ni OpenCode, ni les autres agents ; ni le serveur (`server/`), ni le tableau de bord.
+- **Tests.** Racine 1 023 / 1 023 (985 avant) : `flow-prepare` (la préparation du run : installe devops, allume Deliver, dit ce qu'elle a fait, `--json`, rien sans cible, demande
+  quand la revue est faite, `workflowAutoEnable`, la sécurité par `touches=auth`, jamais Brainstorm / Analysis, pas pour le tableau de bord, `workflow enable`, `enableSteps`,
+  `add devops`, la commande de test de la fiche), `flow-skip` (le moteur, le CLI, le gabarit : une appli neuve n'est jamais « quick »), `deploy-skill`, `workflow-detect`
+  (projet neuf, conception, passe-partout, `devops-module`), et, pour le harnais, `eval-harness` / `eval-score` (options, profil de droits, plafond, coût compté une fois,
+  goal et relances, question implicite, commande de test de l'agent, appels au CLI, score du journal / de la pile / de la livraison). Des tests qui initialisaient un dossier vide
+  en comptant sur la phase de conception éteignent maintenant explicitement les étapes de construction.
