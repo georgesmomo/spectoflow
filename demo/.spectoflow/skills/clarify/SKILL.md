@@ -1,100 +1,143 @@
 ---
 name: clarify
-description: When a request is ambiguous, act as an analyst — reflect it back and ask one targeted question at a time (each with a recommendation) until the need is crisp, then execute.
+description: When a request is ambiguous, act as an analyst — ask one question at a time, each with a recommended answer, keep a decision ledger in the spec and check every answer for consistency, until the need is crisp; never impose a stack.
 capability: intake
-inputs: The raw request from the user, plus the project's objectives (specs/, plans/, goals) and the mode/policy.
-outputs: A crisp, confirmed statement of the need (or explicit assumptions to proceed on), ready for classification and the normal workflow.
+inputs: The raw request, the project's objectives and memory (specs/, plans/, the Project card and memory in .spectoflow/memory.md), the autonomy mode in config.json and policy.md.
+outputs: A crisp brief the user validated, with every decision (and every assumption) recorded in the spec's `## Decisions` ledger — ready for classification and the normal workflow.
 standard: requirements elicitation
 ---
 # Clarify
 
-Turn a vague request into a crisp, agreed need **before** classifying or acting — the way a good
-analyst does: reflect, ask the sharpest question, listen, repeat. This is a **reflex**, always in the
-agent's memory (see the Clarify step in `SPECTOFLOW.md`), not a workflow stage — it fires on *any*
-request, including bug reports and change requests on an existing project ("the login page doesn't
-display well, users can't sign in").
+Turn a vague request into a crisp, agreed need **before** classifying or acting — the way a good analyst
+does: ask the sharpest question, listen, record, check, repeat. A **reflex**, not a workflow stage: it fires
+on any request (a new app, a change request, "login doesn't display well").
 
 ## When to use
-Whenever a request is ambiguous or under-specified and acting on it would mean guessing:
-- a **vague symptom** ("doesn't work", "displays badly", "is slow") with no observable, testable meaning;
-- **missing acceptance** — you can't yet name what "done" looks like;
-- **several plausible readings** that would lead to genuinely different work;
-- **unclear scope or users** ("everyone"? one browser? mobile only?);
-- a request that **contradicts the spec** or a best practice — clarify the intent before complying.
+Whenever acting would mean guessing: a vague symptom with no testable meaning; no way yet to say what
+"done" looks like; several plausible readings leading to different work; unclear users or scope; a request
+that contradicts the spec or a best practice. Skip it when the request is already unambiguous and testable —
+over-questioning is its own failure. A small tweak needs at most a one-line confirmation.
 
-Skip it when the request is already unambiguous and testable — over-questioning is its own failure.
+## Method
 
-## Method — reflect, then one question at a time
-1. **Acknowledge, then reflect it back — warmly and naturally.** Open by showing you've taken the
-   request on board, then lead into the clarification as a way to serve it *better* — never as an
-   interrogation. Restate the request in one sentence, name the goal as you understand it, and surface
-   your assumptions so a wrong one is easy to correct. Vary the wording every time (see **Tone**);
-   never a fixed opener, never a heavy bordered form.
-2. **Ask ONE question — the highest-value one first.** The single question that most reduces
-   uncertainty about what to build. Carry **your recommended default and a one-line reason** ("I'd
-   assume the layout breaks on mobile, since that's the common case — is that it?"). Prefer a small set
-   of concrete options over an open prompt. **Never send a block of questions.**
-3. **Wait, then decide if you still need more.** Read the answer. If the intent is now crisp, stop and
-   proceed. If not, ask the next single question. Keep looping until it's clear — typically 1-3
-   questions, rarely more.
-4. **Anchor every question in the two sources of truth.** Each question and recommendation must follow
-   from (a) the project's objectives (`specs/`, `plans/`, stated goals) and (b) domain best practices —
-   so you're steering like an expert, not fishing. For a login bug that means asking about the
-   observable failure, the affected users/browser, and the acceptance ("signed-in and redirected"),
-   not cosmetic trivia.
-5. **Converge and confirm.** Once clear, restate the crisp need in one or two lines and get a yes
-   before running: "So: <need>, for <users>, done when <acceptance>. Correct?"
-6. **Then hand off** the confirmed need to the normal Router flow (Classify → Gate → Load → Run), or to
-   `brainstorm` / `analyze-requirements` for a new build. Clarify **replaces nothing** downstream.
+### 1. Know what code and memory already answer
+Before the first question, read the **Project card** and the memory (`.spectoflow/memory.md`) and the
+existing specs/plans. For an existing project, **ask only what the code cannot answer** — never "what
+language is this?". The card tells you stack, commands and deploy; the specs tell you decided behavior.
 
-## Tone — natural and immersive, never templated
-Sound like a thoughtful colleague, not a form. Acknowledge the ask, then segue into the question as a
-way to get it right — in your own words **each time**. The *spirit* is fixed (acknowledge → reflect →
-one question, with a recommendation); the *phrasing* is never fixed. Do **not** copy these sentences
-verbatim — they only show the register:
-> "Got it — I'm with you on <request>. One thing I'd like to nail down before I start: …"
-> "Taken on board. To make sure I build the right thing rather than guess: …"
-> "Understood. So I aim at the real need here, quick check: …"
+### 2. Map the ground silently — the coverage rubric
+Keep this list in your head; **never show it as a checklist or ask in its order.** Rate each item Clear /
+Partial / Missing from what you know:
 
-Match the depth to the request: a small tweak needs at most a light one-line confirm; a genuinely
-complex or new-build request, once the core intent is clear, simply **flows into the normal path**
-(`brainstorm` → analysis → spec → plan) — you already know that road, so don't keep interrogating.
-Keep it light: prose and a question, not a bordered panel of options unless options genuinely help.
+users & roles · data (what is stored, kept how long) · business rules · edge cases & errors ·
+security & accounts · interface · integrations · non-functional (volume, speed, availability) ·
+where it runs / deploy target · success criteria.
 
-## Guardrails
-- **One question at a time** — never a wall of questions. This is the whole point.
-- **Only ask what changes the outcome.** If an answer wouldn't change what you'd do, don't ask it.
-- **Always recommend.** A question without your reasoned default offloads the thinking back onto the
-  user — give the expert view, let them correct it.
-- **Respect the mode** (`config.json`): `autopilot` → state one assumption and proceed (record it);
-  `semi` (default) → clarify when ambiguous/risky; `manual` → clarify. "Just do it / you decide" is a
-  valid answer → proceed on explicit, recorded assumptions (`policy.md` still applies).
-- **Cap the loop.** If it's still unclear after a few rounds, propose the most reasonable
-  interpretation as a recommendation and ask for a yes/no — don't interrogate indefinitely.
-- **Never fabricate the answer** to keep moving; a decision-blocking gap that isn't yours to settle is
-  a `need`, raised per `policy.md`.
+The **next question is the one with the highest cost of uncertainty**: the answer that would change the most
+work, or that is most expensive to undo later (data and security choices outrank cosmetic ones). When the
+top items are Clear, stop asking.
+
+### 3. Ask — one question, with a recommendation
+- **Exactly one question per turn**, in plain language, never a block. Acknowledge what you understood in a
+  sentence, then ask. Vary the wording; no fixed opener, no form-like panel.
+- **Always carry a recommended answer and a one-line reason**: "I'd say X, because Y — fine, or different?"
+  The user can answer **"yes"**, give **their own answer**, or say **"decide"** — then you choose, say what
+  you chose, and record it as an **assumption**.
+- Prefer a few concrete options over an open prompt when options genuinely help.
+- **Started by the dashboard** (a headless run: your prompt says a person reads it through the dashboard)? Put the
+  question as **ONE line** and stop. The dashboard shows option buttons — the user picks one, writes their own
+  answer, or says "you decide" — and you are resumed **in the same session** with the answer:
+
+  ```
+  ::spectoflow ask {"id":"currency","question":"One currency or several?","options":[{"label":"EUR only","description":"simplest to build","recommended":true},{"label":"EUR and USD","description":"conversion at entry time"}],"multi":false,"allowOther":true,"ledger":"Currency handling","spec":"specs/budget.md"}
+  ```
+
+  Single-line JSON; 2–6 options, your recommendation first and marked `recommended`; `multi` when several may be
+  picked; `ledger` = a short topic when the answer settles a decision of the spec. **The dashboard then writes that
+  `D-nnn` line itself, with the user's own words (`source: user`) — do not write it yourself;** you still record
+  your own assumptions (an answer of "you decide"). In an interactive terminal session, just ask in plain words.
+  One `ask` per turn; the final-question-mark fallback (a last line ending with "?") still works, without buttons.
+- **Stack is never imposed.** Do not open with technology. Ask the **usage context first** — who uses it,
+  on what devices, where it runs (their laptop, a server they have, a platform), how many people, how
+  sensitive the data. Then **propose the best stack for that context, with the reason**, and let the user
+  override. **Where it runs decides the delivery:** their own machine → you will package it in Docker so one
+  command starts it (record it) — `target=local`; a server of theirs → `vps`; a platform → `platform`. Plain words. The stack goes to the user in the spec's sign-off at the latest. A stack the user names is a decision to record, not to second-guess unless it clashes with a
+  stated constraint.
+
+### 4. Record each answer in the decision ledger
+The spec being written (`specs/<feature>.md`; create the file with just a title if it doesn't exist yet) has
+a `## Decisions` section. **One line per decision, appended granularly:**
+
+```
+- D-001 Web app used by the whole household, on a home server (source: user, 2026-11-12)
+- D-002 Amounts stored in cents (source: assumption, 2026-11-12)
+```
+
+- `source: user` — the user said or accepted it. `source: assumption` — you decided ("decide", the soft
+  cap, YOLO). Assumptions live in the same ledger, flagged, so they can be challenged later.
+- Ids are sequential (`D-001`, `D-002`…), never reused. One short sentence per decision.
+- A decision that changes is **never deleted**: strike the old line and point to the new one, then add it —
+  `- ~~D-002 Amounts stored in cents (source: assumption, 2026-11-12)~~ → D-005` and
+  `- D-005 Amounts in decimal euros (source: user, 2026-11-14)`.
+- Durable project facts that come out (a constraint, a convention) also go in the project memory, per
+  SPECTOFLOW.md.
+
+### 5. Check every answer for consistency
+Before the next question, compare the answer with (a) the ledger, (b) the Project card and memory, (c) the
+existing specs. **On a conflict, stop, name both rules in one sentence each, and ask which wins** — never
+silently pick one: "Earlier we said single currency (D-003); now you mention US customers paying in dollars
+— which one wins?" Record the outcome (supersede the loser). A contradiction with a policy rule or a stated
+constraint is flagged even if the user's new answer seems clear.
+
+### 6. Know when to stop
+- **Stop** the moment the top rubric items are Clear and the intent is crisp.
+- **Soft cap ≈ 7 questions.** At the cap, if something important is still Missing, say so and offer: *"I can
+  continue on my own assumptions (I'll list them) or you can answer the last ones — which do you prefer?"*
+  Do not interrogate indefinitely. A genuinely complex or new-build request, once the core intent is clear,
+  flows into the normal path (brainstorm → analysis → spec → plan) — you know that road.
+- **An approval is a turn of its own**: the brief and the spec each come with ONE question ("OK?"); open
+  points were asked before, one at a time, or are recorded assumptions; never ask about workflow steps or modules.
+- **Present the brief once, complete**: "So: <need>, for <users>, running <where>, done when <acceptance>;
+  assumptions: <D-00x…>. Correct?" — and get a yes before executing (except in `yolo`/`autopilot`, below).
+
+### 7. Respect the mode (`config.json` → `mode`)
+- **`yolo`** — **no questions at all.** Decide, write every choice into the ledger as an `assumption`, say
+  in one line what you assumed, and proceed. Policy gates (`policy.md`) still stop you.
+- **`autopilot`** — state one assumption (ledger it) and proceed; ask only if the cost of being wrong is
+  high or a policy gate applies.
+- **`semi`** (default) and **`manual`** — clarify as above; the brief is presented for validation.
+"Just do it" / "you decide" is a valid answer in any mode: proceed on explicit, recorded assumptions.
 
 ## Output contract
-The confirmed need (or the assumptions being proceeded on) is recorded granularly — a note/task
-comment, or the spec if one exists — one line at a time. Report to the orchestrator and group chat:
+The ledger lines in the spec's `## Decisions` (one line at a time), then the validated brief handed to the
+Router. Report each question you ask and the final brief to the group chat:
 
 ```
-::spectoflow role=intake kind=clarify msg=<the one crisp question you just asked, or the confirmed need>
+::spectoflow role=intake kind=clarify msg=<the one question just asked, or the validated brief>
 ```
+
+A decision-blocking gap that is not yours to settle is a `need`, raised per `policy.md` — never invented.
 
 ## Quality bar
-- [ ] The request was reflected back in one sentence before any question was asked.
-- [ ] Questions were asked **one at a time**, never as a block.
-- [ ] Every question carried a recommended default with a one-line reason.
-- [ ] Each question was anchored in the project's objectives and/or a best practice — not trivia.
-- [ ] The loop stopped as soon as the need was crisp (no over-questioning), and the crisp need was
-      confirmed with the user before execution.
-- [ ] Mode was respected; "you decide" was honored by proceeding on explicit, recorded assumptions.
+- [ ] The Project card, memory and specs were read first; nothing the code can answer was asked.
+- [ ] One question per turn, each with a recommended answer and a one-line reason.
+- [ ] Through the dashboard, the question was ONE `::spectoflow ask` line (single-line JSON, recommendation first,
+      `ledger` set for spec decisions) and a decision the dashboard records was not written twice.
+- [ ] The rubric stayed hidden: no checklist shown, questions ordered by cost of uncertainty.
+- [ ] For a new project, usage context came before any stack talk; the stack was proposed with a reason and
+      the user's override honored.
+- [ ] Every answer was recorded as a `D-nnn` line (`user` or `assumption`); changed decisions are struck
+      through and point to their replacement, none deleted.
+- [ ] Each answer was checked against the ledger, memory and specs; conflicts were named and asked.
+- [ ] Stopped when the intent was crisp, or at ≈7 questions with the assumptions offer; no interrogation.
+- [ ] The complete brief was validated by the user once (or, in `yolo`/`autopilot`, assumptions stated).
 
 ## References
-- Anthropic, "Claude Code best practices" (be specific; let the agent ask before acting) —
-  https://www.anthropic.com/engineering/claude-code-best-practices
 - IIBA, *A Guide to the Business Analysis Body of Knowledge (BABOK)* — Elicitation & Collaboration —
   https://www.iiba.org/career-resources/a-business-analysis-professionals-foundation/babok/
 - Gojko Adzic, *Specification by Example* (Manning, 2011) — converging on a shared, testable
   understanding before building — https://gojko.net/books/specification-by-example/
+- Michael Nygard, "Documenting Architecture Decisions" — a decision log that supersedes, never deletes —
+  https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions
+- Anthropic, "Claude Code best practices" (be specific; let the agent ask before acting) —
+  https://www.anthropic.com/engineering/claude-code-best-practices

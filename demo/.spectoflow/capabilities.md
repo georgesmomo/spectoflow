@@ -14,14 +14,10 @@ agent reflects it back and asks **one targeted question at a time** (each with a
 the need is crisp, then proceeds — it feeds the workflow, never replaces it. See `skills/clarify` and
 the Clarify step in `SPECTOFLOW.md`.
 
-`customization` is also **not a workflow step** — it is triggered explicitly, either from the
-dashboard's Settings → Customize page or by a direct request ("add a dashboard for…", "create a skill
-for…", "create an agent for…"). The `framework-curator` agent owns it, running one of four skills:
-`generate-dashboard` (a declarative block-spec page — validated by `spectoflow dashboard validate`),
-`generate-skill`, `generate-agent` (both follow `docs/agents-skills-standard.md`'s gold-standard
-shape, grounded in real, cited domain standards), and `propose-customizations` (the "Auto" mode:
-analyzes the project and proposes candidates instead of taking a description). Still gated by mode
-and policy like any other change — no special-casing.
+`customization` is also **not a workflow step**: it is triggered explicitly, from the dashboard's Settings → Customize page
+or by a direct request ("add a dashboard for…", "create a skill for…"). The `framework-curator` agent owns it, running
+`generate-dashboard`, `generate-skill`, `generate-agent` (cited domain standards, `docs/agents-skills-standard.md`) or
+`propose-customizations` ("Auto"). Mode and policy apply like any other change.
 
 | Project type | Active capabilities |
 |---|---|
