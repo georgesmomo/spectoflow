@@ -3,7 +3,63 @@
 This repository is the **source of spectoflow**, an agent-agnostic spec-driven development (SDD)
 framework with a real-time local control plane. This file orients you to **build spectoflow itself**
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
-`docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D87), `docs/ROADMAP.md` (what's next).
+`docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D88), `docs/ROADMAP.md` (what's next).
+
+## What exists (v0.43.0 / server 0.8.0 — see DECISIONS D88)
+
+**Phase 7b, enterprise: governance for an agent that drives the flow itself, OIDC single sign-on, Jira import, platform deploy modules.**
+
+**`next` / `done` enforce what they can** (`lib/flow/agent-guard.js`; the simple local mode has no supervising process, so this happens at the two moments
+spectoflow is called). `next` refuses when the day / task budget recorded so far is spent (`budget-exceeded`, exit 1, a log line, nothing starts), does not
+hand out a step behind a **policy gate** (it stays `awaiting_approval`; the text and `--json` carry the question for the user; exit 1 when nothing else can
+proceed — NOT `awaiting_answer`, which is the free-text state), and when a step starts it keeps a **snapshot of the folder** in `runs/<run>/guard-<step>.json`
+(`lib/run-guard.js` now has `snapshot()` / `begin({base})`: base commit, fingerprints of the files `forbid` matches — gitignored `.env` included —, files
+already modified, the governance keys of `config.json`). `done` compares: a forbidden path, `policy.md`, a governance key, or more files than `limit files:`
+→ refused, the step stays `running`, `policy-refused` in the log. `flow approve` of a policy gate / sign-off needs a person at a terminal (`main(argv,
+{approve})` is injectable; `--deny` needs none). `done --tokens N --usd X` records agent-reported usage as the `agent-session` agent. Not possible without
+a process that owns the agent: stopping mid-step, metering a session, resisting an agent that aborts and restarts the run (it moves the base) or fakes a
+terminal — said in the code, `SPECTOFLOW.md` and D88.
+
+**Platform deploy modules** (`lib/platforms.js`, `lib/environments.js`, `lib/deliver.js`): environment types `coolify`, `dokploy`, `vercel`; modules
+`coolify` / `dokploy` / `vercel` (`requires: ['devops']`, a short `deploy-<platform>` skill each, `modules.add` brings `devops` along). Coolify: `POST
+/api/v1/deploy?uuid=…`, then `GET /api/v1/deployments/<uuid>` until finished / failed / cancelled-by-user (bearer, abilities deploy + read). Dokploy:
+`POST /api/application.deploy | compose.deploy` (`x-api-key`; the answer has no deployment id, so the list is read before and the NEW deployment followed until
+done / error / cancelled). Vercel: `vercel pull --yes --environment=…`, `vercel build [--prod]`, `vercel deploy --prebuilt [--prod]` (a preview unless
+`production: true`; the token reaches the CLI through `VERCEL_TOKEN`; without a configured `url` the printed deployment URL is health-checked). The
+**credential is never in config.json**: `tokenEnv` names the variable; and because config.json is committed and the address decides where a token goes, a
+platform environment must be **allowed once per machine** (`~/.spectoflow/trusted-platforms.json`, bound to type + address + variable + resource ids;
+`spectoflow env add` allows, `env trust <name>` for a cloned one; `lib/platforms.js` `credentials()`). `target=platform` (the shipped gate asks), never offered
+from the online dashboard. `deliver.run` takes injectable `api` / `exec`; `defaultExec` now returns `stdout` apart. Codes: `untrusted-platform`,
+`platform-auth|-not-found|-unreachable|-failed`, `deploy-failed|-timeout`, `vercel-missing`, `pull-failed`.
+
+**Jira import** (`lib/jira.js`, `lib/jira-cli.js`, `spectoflow import jira`): a LOCAL CLI (markdown written on the machine; no server page, no relayed op,
+no dashboard UI — a team version would hand a member the owner's Jira account and needs its own decision). Jira Cloud REST v3 `GET /rest/api/3/search/jql`
+(token-paged, JQL must be bounded), Basic email:token kept in `~/.spectoflow/jira.json` (0600) or `JIRA_*`; `login`, `projects`, `filters`, `--project`,
+`--epic`, `--filter`, `--jql`, `--pick`, `--all`, `--as=request`, `--update`, `--dry-run`, `--limit`. Tasks go to `plans/jira.md`, an Epic parent is the phase,
+the ADF description becomes `specs/jira/<KEY>.md` (`adfToMarkdown`), status CATEGORY → todo/in_progress/done (+ review/blocked names, `config.json →
+jira.statusMap`), and the note `source: KEY <url>` is the link AND the idempotency key (key + host); `--update` only moves forward. Jira text is data: titles
+cannot carry `@owner ~level %status`, links are http(s)/mailto only, keys are validated.
+
+**Server 0.8.0 — OIDC** (`server/src/oidc.js` protocol, `oidc-login.js` account resolution, `routes/oidc.js`, migration `0014`: `oidc_config`,
+`user_identities`, `oidc_flows`, `users.break_glass`, permission `platform.manage_sso`; docs `server/docs/oidc.md`). Authorization code + PKCE S256 + state +
+nonce; discovery (issuer must match exactly), JWKS cache with one rotation refetch per minute; the ID token is validated with `crypto` — RS256 / ES256 only,
+`none` / HS* / `crit` refused, `iss` / `aud` / `azp` / `exp` / `iat` / `nbf` / `nonce` / `sub` / `at_hash`. A sign-in is tied to the browser that began it
+(`spf_oidc` cookie, hashed state in `oidc_flows`, consumed on first use). Account: `(iss, sub)` identity → else allowed domain (required to create or link) →
+link an existing account only if the admin allowed it AND `email_verified` (an account whose e-mail was never verified loses its password and sessions) →
+auto-provision (needs domains; default platform role, never Platform Admin) → refuse; `trustUnverifiedEmail` creates (never links). Admin page `/admin/sso`
++ `/api/admin/oidc` (discovery read before saving; client secret sealed in the vault — `SECRET_COLUMNS` — never returned). "SSO only" turns password
+sign-in / sign-up / reset off except for the **break-glass** administrator (`node cli.js admin break-glass`; the server will not save SSO-only without one;
+everyone else gets the same 401 as a wrong password). The login page has the provider button, a `viewport` meta and a phone-safe layout; failures end on
+`/login?sso=<code>` with fixed messages. Audit: `auth.oidc_login|_provisioned|_linked|_failed`, `oidc.config_set|_removed` — the audit redactor masks any key
+containing `passw`, so the field is `preLinkReset`. Request logs scrub `code` / `state`. Existing tests that pinned the migration chain and the permission
+catalog (16 rows) were updated.
+
+**Verified:** root 985/985, server 268/268, leak guard green; the real binary in a real git repo (`next` / `done` refusals, the gate, approval without a
+terminal); the REAL server process + a fake OIDC provider with real keys + **headless Chrome** doing a full sign-in (user, identity and audit rows checked;
+screenshots of the login page desktop / phone, a forged-token failure, SSO-only); Coolify's HTTP transport against a local server; the Jira CLI against a fake
+Jira over real HTTP. **NOT verified:** a real Google / Entra / Okta / Keycloak / GitLab, a real Jira, Coolify, Dokploy or Vercel account, MySQL / PostgreSQL
+for `0014`. Known limits: removing someone at the provider does not end their open sessions (no expiry, no back-channel logout, no admin revoke button);
+one provider per instance; no group → role mapping.
 
 ## What exists (v0.42.0 / server 0.7.0 — see DECISIONS D87)
 

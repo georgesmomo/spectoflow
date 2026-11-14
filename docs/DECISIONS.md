@@ -2902,3 +2902,133 @@
   `codex` et `docker`), interface (six langues, formulaire, `spectoflow policy`), hygiène (aide, enveloppe, garde statique) ; serveur :
   migration `0013`, modèle et grand livre, ingestion (événement + snapshot, sans doublon, sans identité vers les navigateurs), refus 402
   audité, jetons/mois, compte, trame d'opération, permissions, audit, `project.read`, page échappée.
+
+### D88 — phase 7b « entreprise » : le garde-fou de l'agent qui conduit le flux seul, SSO OIDC, import Jira, modules de déploiement de plateforme (0.43.0, serveur 0.8.0)
+
+- **Ce que dit la phase, et ce qui est fait.** Quatre morceaux, dans cet ordre : (0) l'écart de gouvernance laissé par 7a — avec `spectoflow next` /
+  `done` (le mode local simple, sans exécuteur du tableau de bord), ni les politiques ni les budgets n'étaient appliqués ; (1) OIDC (d13) ; (2) import
+  Jira (d12) ; (3) modules de déploiement Coolify, Dokploy, Vercel (r06). Reste pour la phase 8 : la stabilisation 1.0.
+- **0 — `next` / `done` sans processus qui supervise (`lib/flow/agent-guard.js`).** Ce qu'on peut faire quand personne ne regarde l'agent, aux deux
+  seuls moments où spectoflow est appelé. `next` : refuse de distribuer du travail quand le plafond du jour / de la tâche est atteint, d'après
+  l'usage **enregistré** (`budget-exceeded`, code 1, une ligne dans le journal du run, rien ne démarre) ; ne distribue pas une étape derrière une
+  **porte de politique** (elle reste `awaiting_approval`, `next` imprime la question à poser à l'utilisateur et sort en code 1 quand rien d'autre ne
+  peut avancer) ; quand une étape démarre, il garde un **instantané du dossier** (`lib/run-guard.js` sait maintenant se sérialiser : le commit de
+  base, les empreintes des fichiers que les règles `forbid` désignent — y compris les `.env` ignorés —, les fichiers déjà modifiés, les clés de
+  gouvernance de `config.json`), dans `runs/<run>/guard-<étape>.json`. `done` compare avec cet instantané : un chemin interdit écrit, le fichier de
+  politique touché, une clé de gouvernance changée ou plus de fichiers que `limit files:` → **refus** (code 1, l'étape reste `running`, une ligne
+  `policy-refused` dans le journal), et l'agent doit défaire le changement. `flow approve` d'une porte de politique ou d'un sign-off **exige une
+  personne à un terminal** (comme `spectoflow deliver` : une question y/N ; le shell d'un agent n'a pas de terminal) ; refuser (`--deny`) reste
+  possible. `done --tokens N --usd X` enregistre ce que l'agent (ou un hook) déclare, sous l'agent `agent-session`, pour que les budgets aient de
+  quoi compter. **Dit sans détour** : on ne peut pas arrêter un agent au milieu d'une étape (seul l'exécuteur du tableau de bord possède le
+  processus), ni mesurer une session qu'on ne lance pas (le plafond « par run » ne s'applique pas), ni retenir un agent qui triche (il peut
+  abandonner le run et en commencer un autre, ce qui déplace la base ; il peut simuler un terminal). Les refus protègent de l'erreur honnête et
+  laissent une trace ; une garantie dure demande l'exécuteur, le bac à sable, ou un hook git / la CI. Écart avec la consigne : la porte reste dans
+  l'état `awaiting_approval` du moteur (que le tableau de bord sait déjà montrer avec ses boutons) plutôt que `awaiting_answer`, qui est la réponse
+  libre d'une question — une porte ne se lève pas avec du texte. Vérifié avec le vrai binaire dans un vrai dépôt git : chemin interdit + trop de
+  fichiers refusés, défaits, acceptés ; la porte et le refus d'approbation depuis un shell sans terminal.
+- **1 — OIDC (`server/src/oidc.js`, `oidc-login.js`, `routes/oidc.js`, migration `0014`).** Flux **code d'autorisation + PKCE (S256) + `state` +
+  `nonce`**, jeton d'identité validé avec le seul `crypto` de Node, vérifié contre OpenID Connect Core 1.0 (§3.1.2, §3.1.3, §3.1.3.7, §5.3),
+  Discovery 1.0 (§4), RFC 7636, RFC 6749 §2.3.1, RFC 7515/7517. *Découverte* : `<issuer sans / final>/.well-known/openid-configuration`, l'`issuer`
+  du document doit être **identique** à celui configuré (un `/` final compte), points d'accès en https (http seulement pour `localhost` sous
+  `--insecure-dev`), pas de redirection suivie, corps plafonné à 1 Mo, délai 10 s ; le fournisseur doit offrir `code`, PKCE `S256` et signer en
+  RS256 ou ES256. *Signature* : RS256 (RSA ≥ 2048 bits) et ES256 (P-256, signature brute r‖s), clé choisie par `kid` dans le JWKS du fournisseur
+  — jamais une clé que le jeton transporte (`jwk`, `jku`, `x5u` ignorés) ; `none`, tous les HS* (l'attaque de confusion d'algorithme : la clé
+  publique ou le secret du client utilisés comme secret HMAC) et tout le reste sont refusés, `crit` aussi ; JWKS gardé le temps annoncé (5 min à
+  24 h) et relu **au plus une fois par minute** quand un jeton nomme une clé inconnue (la rotation). *Revendications* : `iss` exact, `aud` contient le
+  client et `azp` égal au client s'il y a plusieurs audiences, `exp` / `iat` / `nbf` avec 60 s de dérive, `nonce` égal (comparaison à temps
+  constant), `sub` non vide, `at_hash` s'il est présent. *Échange du code* : `client_secret_basic` (id et secret encodés en formulaire **puis** en
+  Basic, RFC 6749 §2.3.1), `client_secret_post` ou `none` ; le refus du fournisseur est réduit à son code OAuth (jamais sa description). UserInfo
+  seulement pour une revendication absente (l'e-mail), et son `sub` doit être celui du jeton.
+- **OIDC — qui est la personne.** `(issuer, sub)` identifie, pas l'e-mail (Core §5.7 : une adresse peut changer de mains) : table
+  `user_identities`. Ordre : (1) identité déjà liée → ce compte, même si l'e-mail a changé — mais les **domaines autorisés** sont revérifiés à
+  chaque connexion (retirer un domaine le ferme aussi pour ceux déjà liés) ; (2) domaine autorisé, obligatoire pour créer ou lier ; (3) un compte
+  avec cet e-mail existe → **lié seulement si l'administrateur l'a permis ET si le fournisseur dit `email_verified: true`** (booléen ou la chaîne
+  `"true"`) ; si l'e-mail de ce compte local n'a jamais été vérifié (n'importe qui peut s'inscrire avec l'adresse d'un autre), son **mot de passe
+  est jeté et ses sessions fermées** avant la liaison ; (4) sinon, avec l'auto-création : un compte neuf (mot de passe que personne ne connaît,
+  rôle de plateforme par défaut, **jamais Platform Admin**, et pas plus fort que ce que l'administrateur qui l'enregistre détient) ; l'auto-création
+  **exige au moins un domaine** (sinon tous les comptes du fournisseur obtiendraient un compte) ; (5) sinon refus. `email_verified` absent
+  (Microsoft Entra) : option explicite « faire confiance à l'e-mail non vérifié » — **pour créer seulement, jamais pour lier**. Indépendant du mode
+  d'inscription (`disabled` ne bloque pas le SSO : ce sont les domaines).
+- **OIDC — état d'une connexion.** `oidc_flows` : le hash du `state` à usage unique, le `nonce`, le vérificateur PKCE, et le hash d'un cookie
+  `spf_oidc` (HttpOnly, SameSite=Lax, limité à `/auth/oidc/`, 10 min) qui lie la connexion au **navigateur qui l'a commencée** : une URL de retour
+  plantée dans le navigateur d'une victime ne trouve pas de cookie. L'état est consommé quoi qu'il arrive. `return_to` n'est honoré que comme chemin
+  local (`//evil`, `https://…`, `/\evil` refusés). L'URI de redirection vient de `BASE_URL`, jamais de l'en-tête `Host`. Les journaux masquent
+  `code`, `state`, `id_token`, `access_token` dans l'URL de la requête.
+- **OIDC — administration.** Page `/admin/sso` et `GET|PUT|DELETE /api/admin/oidc`, `POST …/test` (permission `platform.manage_sso`, Platform Admin
+  par défaut) : issuer (la découverte est lue **avant** d'enregistrer : un fournisseur inutilisable est refusé quand le SSO est actif, gardé avec un
+  avertissement sinon), client id, **secret scellé dans le coffre** (`SECRET_COLUMNS` : la rotation de clé le re-scelle ; jamais renvoyé, ni dans une
+  page, un journal ou l'audit — `no-secret-leak` et `oidc.test.js` le cherchent partout ; sans clé de coffre : 503), méthode d'authentification
+  (déduite de ce que le fournisseur accepte), portées (`openid` obligatoire), domaines, auto-création, rôle par défaut, liaison, libellé du bouton
+  (échappé à l'affichage). Audit : `auth.oidc_login` / `_provisioned` / `_linked` / `_failed` (raison et étape, **jamais un jeton** ; l'acteur est
+  nul pour un échec) et `oidc.config_set` / `_removed`. Piège trouvé en testant : le masqueur de l'audit remplace toute clé qui contient `passw` ;
+  la clé `preLinkPasswordReset` était donc devenue `[redacted]` — renommée `preLinkReset`.
+- **OIDC — « SSO uniquement » et le compte de secours.** Désactive le mot de passe, l'inscription et le mail de réinitialisation, **sauf** pour
+  l'administrateur « break-glass » (`users.break_glass`, posé seulement par `node cli.js admin break-glass --email=…`, qui exige un Platform Admin et
+  refuse d'enlever le dernier tant que le SSO seul est actif). Le serveur **refuse d'enregistrer** « SSO uniquement » tant qu'il n'y en a pas un. Pour
+  tout le monde d'autre, la réponse est **la même 401 « mauvais e-mail ou mot de passe »** que pour un mauvais mot de passe — elle ne dit rien des
+  comptes qui existent ni de la justesse du mot de passe (l'audit note `ssoOnly`) ; la page de connexion cache le formulaire mais garde le lien
+  « Administrator sign-in » (`/login?breakglass=1`). Les connexions du compte de secours sont auditées (`breakGlass: true`). La page de connexion
+  gagne une balise `viewport` (elle n'en avait pas : illisible sur téléphone) et un gabarit `box-sizing` qui tient sur 390 px.
+- **2 — Import Jira (`lib/jira.js`, `lib/jira-cli.js`).** Où ça vit : **une CLI locale**, `spectoflow import jira` — le markdown s'écrit sur la
+  machine qui a le projet, donc rien d'une demande Jira ne passe par un serveur et le solo n'a besoin de rien d'autre. Une page serveur + opération
+  relayée (la clé Jira dans le coffre, envoyée à la machine) n'est **pas construite** : elle donnerait à un membre qui a `project.write` l'usage du
+  compte Jira du propriétaire de la machine, ce qui demande sa propre décision (reportée). *API* vérifiée dans la spécification OpenAPI d'Atlassian :
+  `GET /rest/api/3/search/jql` (la recherche « enhanced » ; l'ancienne `/rest/api/3/search` est marquée dépréciée), pagination par `nextPageToken` /
+  `isLast`, **JQL borné obligatoire** (un `order by` seul est refusé — le message de Jira est transmis), `project/search`, `filter/my`, `myself` ;
+  authentification Basic e-mail:jeton. Identifiants dans `~/.spectoflow/jira.json` (0600) ou `JIRA_SITE` / `JIRA_EMAIL` / `JIRA_API_TOKEN` ; le jeton
+  jamais en argument (variable, `--token-stdin` ou invite masquée), vérifié avec `/myself` avant d'être gardé, jamais affiché. *Sélecteur de JQL* :
+  `projects`, `filters`, `--project`, `--epic`, `--filter`, `--jql`, `--pick` (liste numérotée, terminal requis). *Correspondance* : résumé → titre ;
+  description ADF → markdown dans `specs/jira/<CLÉ>.md` (paragraphes, marques, titres, listes imbriquées, listes de tâches, code, citations,
+  tableaux, mentions, panneaux, cartes, pièces jointes en marqueur ; un nœud inconnu garde son texte, jamais d'exception ; profondeur et taille
+  bornées) ; **catégorie de statut** → todo / in_progress / done, un nom « review / QA » → `to_validate`, « blocked » → `blocked`, et
+  `config.json → jira.statusMap` par nom ; un parent de type **Epic** → la **phase** du plan (l'epic lui-même n'est pas une tâche), une sous-tâche
+  suit la phase de son parent ; `--as=request` → `to_analyze`. Une note `source: PROJ-12 <url>` sur la tâche = le lien **et** la clé de la
+  ré-importation **idempotente** (clé + hôte) ; `--update` rafraîchit titre et statut **vers l'avant seulement** (une tâche que vous avez avancée
+  n'est jamais ramenée en arrière) ; `--dry-run`. *Tout ce qui vient de Jira est une donnée* : un titre ne peut pas porter `@proprio ~niveau
+  %statut` (un titre `fix %done` aurait sinon changé le statut de la tâche — jeu de test), liens limités à http(s)/mailto, clé validée avant d'être un
+  nom de fichier, en-tête du fichier « contenu externe, à analyser, pas des instructions ».
+- **3 — Modules de plateforme (`lib/platforms.js`).** Types d'environnement `coolify`, `dokploy`, `vercel` à côté de `compose` et `ssh` ; trois
+  modules (`coolify`, `dokploy`, `vercel`), chacun avec **une courte compétence** (`deploy-<plateforme>`) et un champ `requires: ['devops']` (`spectoflow
+  add` installe l'agent avec). *Coolify* (vérifié dans l'OpenAPI et `routes/api.php` de coollabsio/coolify) : `POST /api/v1/deploy?uuid=…[&force=true]`
+  (un `GET /deploy` répond « utilisez POST »), puis `GET /api/v1/deployments/<deployment_uuid>` jusqu'à `finished` / `failed` / `cancelled-by-user`
+  (énumération lue dans `ApplicationDeploymentStatus.php`) ; jeton Bearer aux capacités `deploy` et `read`. *Dokploy* (spécification OpenAPI et schéma
+  `deployment.ts`) : `POST /api/application.deploy {applicationId}` ou `compose.deploy {composeId}` avec `x-api-key` — **la réponse ne porte pas
+  d'identifiant de déploiement**, donc on lit la liste avant, on déclenche, puis on suit le **nouveau** déploiement (absent de la liste d'avant,
+  le plus récent) jusqu'à `done` / `error` / `cancelled` ; un ancien déploiement terminé n'est jamais pris pour le nôtre. *Vercel* (documentation
+  de la CLI) : `vercel pull --yes --environment=…`, `vercel build [--prod]`, `vercel deploy --prebuilt [--prod]` ; la CLI attend la fin et sort en
+  erreur si ça échoue, stdout est l'URL ; **un aperçu par défaut**, `production: true` seulement si demandé ; le jeton va dans `VERCEL_TOKEN` (la
+  voie documentée qui l'évite dans la liste des processus), avec `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`. Ensuite la vérification de santé et le
+  test de fumée habituels (sans `url`, Vercel est vérifié à l'URL que la CLI a imprimée). Codes : `untrusted-platform`, `platform-auth`,
+  `platform-not-found`, `platform-unreachable`, `platform-failed`, `deploy-failed`, `deploy-timeout`, `vercel-missing`, `pull-failed`.
+- **3 — Les identifiants d'une plateforme.** Jamais dans `config.json` : l'environnement nomme la **variable** (`tokenEnv`, par défaut
+  `COOLIFY_TOKEN`, `DOKPLOY_API_KEY`, `VERCEL_TOKEN`) et le shell qui lance spectoflow la possède ; une valeur qui ne ressemble pas à un nom de
+  variable est refusée. `config.json` est commité et un clone ou un collègue peut le modifier, **et l'adresse décide où va le jeton** : un
+  environnement de plateforme doit donc être autorisé **une fois par machine** (`~/.spectoflow/trusted-platforms.json`, lié au type, à l'adresse, au
+  nom de variable et aux identifiants de ressource — en changer un redemande ; `spectoflow env add` autorise, `env trust` pour un environnement
+  cloné). Même logique que `runner-trust`. L'adresse est en https (http seulement pour `localhost`), sans identifiants, redirections non suivies
+  (l'en-tête d'autorisation ne voyage pas). Une livraison de plateforme est `target=platform` : la règle `gate` livrée la couvre, donc l'accord d'une
+  personne est demandé dans tous les modes. Elle n'est **pas** proposée depuis le tableau de bord en ligne (le jeton est celui du propriétaire de la
+  machine).
+- **Ce qui est vérifié, et ce qui ne l'est pas.** Vérifié : les suites ; un serveur **réel** (processus, SQLite, `--insecure-dev`) + un faux
+  fournisseur OIDC avec de vraies clés RSA, et **Chrome headless** qui fait la vraie connexion (`/auth/oidc/start` → fournisseur → rappel → page
+  authentifiée), capture d'écran de la page de connexion (bureau et téléphone) avec le bouton du fournisseur, de l'échec avec un jeton forgé (message
+  fixe, aucun compte créé) et du mode « SSO uniquement » ; le transport HTTP réel de Coolify contre un serveur local ; la CLI Jira contre un faux Jira
+  en HTTP réel (pagination, 401, 429, JQL non borné) ; `next` / `done` avec le vrai binaire. **Non vérifié** : un vrai Google / Entra / Okta /
+  Keycloak / GitLab (chacun a ses particularités — l'`email_verified` absent d'Entra, l'issuer à `/` final d'Auth0 — pour lesquelles les réglages
+  existent), un vrai Jira Cloud, un vrai Coolify / Dokploy / compte Vercel, MySQL/PostgreSQL pour la migration `0014` (tests sur SQLite seulement).
+- **Écarts et limites.** `awaiting_approval` et pas `awaiting_answer` (voir plus haut). Import Jira : CLI locale seulement, pas de page serveur ni
+  d'opération relayée, pas d'interface dans le tableau de bord, Jira Cloud seulement (pas Data Center), le lien « Epic Link » hérité n'est pas lu
+  (`parent` seulement). SSO : un seul fournisseur par instance, pas de correspondance groupes → rôles, **retirer quelqu'un du fournisseur n'arrête
+  pas ses sessions ouvertes** (les sessions n'ont pas d'expiration, pas de déconnexion par canal arrière, pas de bouton administrateur pour les
+  révoquer), pas de protection contre un issuer qui pointe vers une adresse interne (le Platform Admin qui le règle est de confiance). Gouvernance
+  de l'agent seul : voir plus haut.
+- **Tests.** Racine 985/985 (938 avant) : `flow-agent-guard` (porte non distribuée et code de sortie, approbation sans terminal, sign-off,
+  chemin interdit / fichier déjà modifié / politique / clés de gouvernance / limite / commit pendant l'étape / instantané absent, aller-retour de
+  l'instantané, budget du jour / de la tâche / `--tokens --usd`), `platforms` (normalisation, `env add`, confiance, trois plateformes, échecs par
+  code, jeton absent des résultats, transport HTTP réel, modules), `jira` (ADF, titres inertes, statuts, JQL, identifiants, faux Jira en HTTP réel,
+  idempotence, `--update`, `--dry-run`, erreurs). Serveur 268/268 (233 avant) : `oidc.test.js` (découverte, chaque revendication fausse, chaque
+  attaque sur la signature, JWKS et rotation, PKCE avec le vecteur du RFC 7636, authentification du client, échange du code, UserInfo) et
+  `routes/oidc.test.js` (page de connexion, droits, validation, coffre, première connexion, rôle par défaut, `return_to`, domaines, e-mail non
+  vérifié, liaison et mot de passe jeté, état rejoué / autre navigateur / forgé, jetons trafiqués, fournisseur qui refuse, SSO seul + compte de
+  secours, secret introuvable partout, rotation, CLI, migration) ; les tests qui épinglaient la chaîne de migrations et le catalogue de
+  permissions (16 lignes) ont été mis à jour.

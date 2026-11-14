@@ -55,7 +55,9 @@ Each phase ends with: tests green, `docs/DECISIONS.md` updated, a version bump, 
    with the member as co-author, the runner image, `deliver.run` online behind `project.deliver`; D86, 0.41.0 / server 0.6.0).
 7. **Governance & enterprise** — policies, enforced budgets, per-run sandbox, OIDC, Jira import, platform deploy
    modules. → **7a shipped** (machine-checked policy in `policy.md`, enforced budgets locally and on the team server, a per-run sandbox;
-   D87, 0.42.0 / server 0.7.0); 7b = OIDC, Jira import, platform deploy modules.
+   D87, 0.42.0 / server 0.7.0); 7b = OIDC, Jira import, platform deploy modules. → **7b shipped** (governance for an agent that drives
+   `next` / `done` itself; OpenID Connect sign-in with a break-glass administrator; `spectoflow import jira`; Coolify, Dokploy and Vercel as opt-in modules;
+   D88, 0.43.0 / server 0.8.0).
 8. **1.0** — stabilisation, docs, compatibility guarantees.
 
 ## Phase 0 — detail

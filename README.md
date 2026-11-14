@@ -120,15 +120,17 @@ spectoflow next [--task T-012] [--facts size=quick,…]   start or continue a ru
 spectoflow done <step> [--summary "…"] [--reject "…"]   report a step (checks run by code; a rejection loops back, bounded)
 spectoflow flow status | resume | abort | approve <step> | log   look at, continue or end the run
 
-spectoflow deliver [--env=local] [--json]      build, bring up (Docker), health-check and smoke-test the app — locally or on a VPS over ssh
-spectoflow env [add <name> … | remove <name>]  the environments a project is delivered to (config.json → environments)
+spectoflow deliver [--env=local] [--json]      build, bring up (Docker), health-check and smoke-test the app — locally, on a VPS over ssh, or on Coolify / Dokploy / Vercel
+spectoflow env [add <name> … | trust <name> | remove <name>]  the environments a project is delivered to (config.json → environments)
+
+spectoflow import jira [login | projects | filters | --project=KEY | --jql="…"] [--dry-run] [--update]   Jira Cloud issues → tasks, epics → phases
 
 spectoflow --version   (-v)                    print the version
 spectoflow --help      (-h)                    show help   (append -h to any command for its help)
 ```
 
 `init` scaffolds:
-- `.spectoflow/` — the framework (brain, `workflow.md`, `agents/`, `skills/`, `policy.md`, `config.json`). **Light by default**: the core is 18 files (~73 KB — spec → plan → build → check, 5 agents, 6 skills); `--profile=standard` / `--profile=full` or `spectoflow add <module>` bring the rest (analysis, architecture, security, e2e + Playwright MCP, governance, customization, devops, ux). The dashboard itself ships in the spectoflow package, not in your project.
+- `.spectoflow/` — the framework (brain, `workflow.md`, `agents/`, `skills/`, `policy.md`, `config.json`). **Light by default**: the core is 18 files (~73 KB — spec → plan → build → check, 5 agents, 6 skills); `--profile=standard` / `--profile=full` or `spectoflow add <module>` bring the rest (analysis, architecture, security, e2e + Playwright MCP, governance, customization, devops, ux; and deploy to a platform: coolify, dokploy, vercel). The dashboard itself ships in the spectoflow package, not in your project.
 - `specs/` and `plans/` — **markdown artifacts**, your versioned source of truth.
 - per-agent shims: `CLAUDE.md` (Claude Code), `AGENTS.md` (Codex/Cursor), `GEMINI.md` (Gemini).
 - **five commands** for every agent that supports project commands — `/sf` (say what you want), `/sf-spec`,
@@ -246,8 +248,43 @@ it builds the compose project, brings it up with `--wait`, checks `/health` and 
 `*smoke*.spec.*` if you have one). A server over ssh works the same (`env add vps --host=… --user=… --path=…`):
 `rsync`, then `docker compose up --build --wait` there, with your own ssh keys — nothing secret goes in
 `config.json`. The `deploy` skill (module `devops`: `spectoflow add devops`) writes a Dockerfile and compose
-file for you when they are missing. Delivery is local only: the online dashboard shows the last result but
-cannot start one.
+file for you when they are missing. From the online dashboard a delivery can only be started to an ssh server (or compose on a team
+runner — see the team server's notes); the other kinds are started from the machine.
+
+**Hosting platforms (opt-in modules).** `spectoflow add coolify`, `add dokploy` or `add vercel` (each brings `devops` along)
+installs a short skill for that platform, and `spectoflow env add` knows its environment type; `spectoflow deliver` then asks
+the platform to deploy, follows it until the platform says it finished, and runs the usual health check and smoke test:
+
+```
+spectoflow env add prod --api=https://coolify.example.com --uuid=<resource uuid> --url=https://app.example.com --health=/health   # token: $COOLIFY_TOKEN
+spectoflow env add prod --api=https://dokploy.example.com --application=<id> --url=https://app.example.com                         # key:   $DOKPLOY_API_KEY
+spectoflow env add web  --type=vercel --prod [--org=team_… --project=prj_…]                                                          # token: $VERCEL_TOKEN
+```
+
+Coolify (`POST /api/v1/deploy`, then `GET /api/v1/deployments/<uuid>`) and Dokploy (`POST /api/application.deploy` or
+`compose.deploy`, then the deployment list) are driven through their documented HTTP APIs; Vercel through its CLI
+(`vercel pull`, `vercel build`, `vercel deploy --prebuilt`, a preview unless `--prod`). **The credential is never in
+`config.json`**: the environment names the variable and the shell that runs spectoflow has it. Because `config.json` is
+committed and a clone or a teammate can edit it — and the platform address decides where a token goes — a platform
+environment must be allowed once per machine: `env add` does it, a cloned one needs `spectoflow env trust <name>`. A platform
+delivery is `target=platform`, so the shipped policy gate asks for your approval first, in every mode. What is verified:
+the platform's own verdict (finished / done / the CLI's exit code), then the health URL — not a real Coolify, Dokploy or
+Vercel account in the test suite (a fake platform over real HTTP and a fake CLI), so try yours on a throwaway project first.
+
+### Importing from Jira
+
+`spectoflow import jira login --site=https://your-team.atlassian.net --email=you@example.com` (the API token from
+`$JIRA_API_TOKEN`, `--token-stdin` or a hidden prompt — never an argument; kept in `~/.spectoflow/jira.json`, mode 0600, never in
+the project), then `spectoflow import jira --project=PROJ` (or `--epic=PROJ-12`, `--filter=<id>`, `--jql="…"`; `spectoflow import jira
+projects` and `filters` list what your account sees, `--pick` chooses from a numbered list). Each issue becomes a task in
+`plans/jira.md` — its **status category** decides todo / in progress / done (a review or blocked status refines it;
+`config.json → jira.statusMap` overrides by name), an **Epic** parent becomes the plan **phase**, the description (Atlassian
+document format) is converted to markdown in `specs/jira/<KEY>.md`, and a note `source: PROJ-12 <url>` links back. It is
+**idempotent**: run it again and nothing is duplicated; `--update` refreshes title and status (forward only: a task you moved on is
+never dragged back); `--dry-run` writes nothing; `--as=request` files not-started issues in the Requests tab. Everything from
+Jira is data: titles are made single-line and cannot set a task's owner or status, links are limited to http(s)/mailto. It
+runs on the machine that has the project, so the markdown is written there and nothing about an issue goes through a server.
+Jira Cloud only (the enhanced JQL search of REST v3); not run against a real Jira from the test suite.
 
 ### One hub, every project
 

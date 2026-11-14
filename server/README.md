@@ -159,6 +159,12 @@ finished task becomes a **pull request / merge request**: the work is squashed i
 a call needs them, handed to one machine for one git operation, and never stored or shown. Step by step, with what was checked and what
 was not: **[`docs/repositories.md`](docs/repositories.md)**.
 
+**Single sign-on (0.8.0).** Sign people in with any OpenID Connect provider (Google Workspace, Microsoft Entra, Okta, Keycloak, GitLab…) from
+the **Single sign-on** page (`/admin/sso`, permission `platform.manage_sso`): authorization code + PKCE + state + nonce, the ID token validated
+with Node's own crypto (RS256 / ES256 from the provider's JWKS), allowed e-mail domains, auto-provisioning, linking an existing account only by a
+verified e-mail, "SSO only" with a break-glass administrator (`node cli.js admin break-glass --email=…`), every sign-in audited. Setup, what is
+checked, and the limits: **[`docs/oidc.md`](docs/oidc.md)**.
+
 The **runner** is an optional container (`runner/Dockerfile`, the `runner` profile of `docker-compose.yml`) with git, the spectoflow CLI,
 Claude Code and Codex, that connects to this server with a machine token and hosts projects: the server asks it to clone a linked
 repository, members work on it from the online dashboard, and it can deploy over ssh. Setup, the agents' sign-in (done by the operator
