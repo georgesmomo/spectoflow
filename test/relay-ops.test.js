@@ -12,6 +12,7 @@ const { ROUTES } = require('../lib/dashboard/routes');
 const LOCAL_ONLY = [
   'worktree.merge', 'worktree.pr',          // change the owner's branches / push from their machine
   'meeting.generate',                       // not offered online
+  'flow.approve',                           // the gate of a run the owner's own agent started (D90): approved at this machine, by a click in its dashboard
   'project.update', 'runners.trust',        // write framework files / trust a command on this machine
   'brain.read', 'brain.add', 'brain.settings', 'brain.confirm', 'brain.update', 'brain.remove', 'memory.move', // the owner's personal second brain
 ];

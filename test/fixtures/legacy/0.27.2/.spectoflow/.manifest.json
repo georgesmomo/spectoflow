@@ -1,0 +1,10 @@
+{
+  "version": "0.27.2",
+  "files": {
+    "AGENTS.md": "02f6447a31783a576a8400ad80377ed2e5947719f85c603bed892cf50a55aa37",
+    "agents/tech-lead.md": "26521b9c0b129d19603a4537af2d969e86ad5f33abc5a256a87a6c32a63e4850",
+    "capabilities.md": "fba1c02251b469dcd7487ba15f54d16471bedf28ff0ed73a2db3d83432215d05",
+    "policy.md": "863091874780577cba0c51892aa42996d47e7b4e48b900f3ee65bcce16d7f0e5",
+    "skills/write-spec/SKILL.md": "3164c0ff04674ea2c2e0e62c46a051a7f640821ea3a9dbbe25cc191b55a939f5"
+  }
+}

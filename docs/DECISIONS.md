@@ -3111,3 +3111,83 @@
   (projet neuf, conception, passe-partout, `devops-module`), et, pour le harnais, `eval-harness` / `eval-score` (options, profil de droits, plafond, coût compté une fois,
   goal et relances, question implicite, commande de test de l'agent, appels au CLI, score du journal / de la pile / de la livraison). Des tests qui initialisaient un dossier vide
   en comptant sur la phase de conception éteignent maintenant explicitement les étapes de construction.
+
+### D90 — phase 8b « stabilisation » : le chemin d'approbation d'un humain, l'annonce des étapes sautées, les garanties de compatibilité, les docs 1.0, la version candidate (1.0.0-rc.1, serveur 1.0.0-rc.1)
+
+- **Pourquoi.** D89 a laissé trois défauts écrits noir sur blanc : une porte de politique exige « une personne à un terminal » et une conversation ne peut pas continuer
+  sur un « oui » du chat ; les étapes sautées ne sont pas toujours dites à l'utilisateur ; celles du noyau léger (Brainstorm, Analysis) ne le sont jamais. À cela
+  s'ajoute ce que 1.0 doit promettre : qu'un projet de n'importe quelle 0.x arrive en 1.0 sans rien perdre, et que ce qui est stable soit écrit.
+- **L'approbation, mesurée avant d'être décidée.** Première question : `! spectoflow flow approve <étape>` tapé dans l'invite de Claude Code passe-t-il le test du terminal
+  (`process.stdin.isTTY && process.stdout.isTTY`) ? Réponse, avec de vrais TUI pilotés par un pty (un script Python, `pty.fork`, une commande `node -e` qui imprime l'`isTTY` des trois
+  flux) : **non**. Sous `!` dans Claude Code 2.1.322 : `stdin=undefined stdout=undefined stderr=undefined` ; sous `!` dans Codex 0.166.0 : idem ; dans le shell de l'outil Bash d'un
+  agent : stdin = `/dev/null`, stdout = un tube. (Le binaire de Claude Code le confirme : le mode bash et l'outil Bash passent par la même exécution de shell, sans pty.) La commande
+  tapée « comme l'utilisateur » dans l'agent est donc refusée comme celle de l'agent. Deuxième question : le bouton du tableau de bord marche-t-il pour un run lancé par l'agent avec
+  `next` ? **Non** : `orchestrate.approve` résout une promesse **en mémoire** du processus du hub (`orchestrator.submitDecision`) — qui n'existe que pour un run que le tableau de bord
+  pilote — et répondait 409 « No pending approval » ; et la carte d'approbation ne se dessinait qu'à partir de `runtime.orchestration`, que le run d'un agent ne remplit pas. Ce qui
+  marchait : une fenêtre de terminal à soi (un vrai terminal). Ce qui marche en plus depuis cette version : le tableau de bord.
+- **Ce qui a été fait.** (1) `next` (la porte), `done` (le sign-off) et le refus de `flow approve` donnent à l'agent **les mots à dire** à l'utilisateur : le bouton Approve du tableau de
+  bord, ou `cd <dossier du projet> && spectoflow flow approve <étape>` dans une fenêtre de terminal à lui (le dossier est cité entre guillemets s'il le faut) ; ils interdisent à
+  l'agent de le faire lui-même et disent quoi lancer ensuite (`spectoflow next`) ; `--json` porte `say` et `approve.command`. La personne qui approuve à son terminal lit « retournez
+  voir votre agent et dites-lui de continuer » (pas la commande de l'agent). (2) Opération `flow.approve` (route `POST /api/flow/approve`, **locale seulement** — hors de
+  `OP_PERMISSIONS`, nommée dans `LOCAL_ONLY` de `relay-ops.test.js` avec la raison) : lit le run stocké, n'agit que sur un run `driver: 'agent'`, approuve ou annule l'étape qui attend,
+  prend l'instantané du dossier pour `done` comme le fait la CLI, journalise « approved in the dashboard ». Refuse un appelant distant (403), un appelant qui n'est pas une page du
+  navigateur (403), une entrée invalide (400), une étape qui n'attend pas (409), un run piloté par le tableau de bord (409 : il a son propre bouton). **« Une page du navigateur »** =
+  l'en-tête `Sec-Fetch-Site: same-origin`, posé par le navigateur sur un `fetch` de la page (`ctx.browser`, `handlers.js`) : `curl` et le shell d'un agent ne l'ont pas. Même limite que le
+  terminal, dite de même : une barrière contre l'erreur d'un agent, pas contre un agent hostile qui forgerait l'en-tête. (3) Tableau de bord : une carte Approve / Cancel dans le chat
+  (widget et onglet) et dans la barre de run de l'onglet Workflow, une notification quand l'onglet est en arrière-plan, rien en ligne (`REMOTE`). Vérifié avec **Chrome headless** :
+  boutons présents, un clic met l'étape en `running`, les cartes disparaissent.
+- **Ce qui a été écarté, et pourquoi.** Un **code à usage unique** affiché dans la sortie de `next` : l'agent le lit. Une **variable d'environnement propre à `!`** : non documentée,
+  dépendante de la version de l'hôte, falsifiable. Une **clé de config « approuver depuis le chat »** : affaiblit D88 (le propriétaire a demandé que l'agent ne puisse jamais
+  s'auto-approuver). Un **hook Claude Code qui force sa propre invite de permission** : dépend de l'hôte, inopérant en `bypassPermissions`, propre à un agent — mis à la feuille de route avec
+  la confirmation côté hôte de Codex. Un agent qui possède le compte de l'utilisateur peut lire n'importe quel secret stocké : aucun mécanisme de fichier ne distingue l'utilisateur de
+  l'agent ; seuls le noyau (un vrai terminal) ou un autre processus (le navigateur) le font.
+- **L'annonce des étapes sautées** (`lib/flow/announce.js`). `next`, au début d'un run, termine par UNE phrase à répéter : « Skipping Brainstorm and Analysis: small change. » Une étape est
+  annoncée si le run ne la fera pas alors que l'utilisateur pourrait l'attendre : sa condition `when:` n'est pas remplie (expliquée par les **faits** qui ont échoué — « small change »,
+  « a bug fix », « nothing to deliver », « nothing sensitive is touched » —, jamais par la condition brute ; avec `||`, la branche la plus proche de tenir), ou elle est éteinte, les faits la
+  réclament (`skip.wanted`) et rien n'a pu l'allumer (« optional, not installed in this project » si son module manque — le noyau léger —, sinon « switched off in your workflow »).
+  Deliver et Security review éteintes mais voulues gardent leur message « demandez » (`FACT_DRIVEN`) et n'y figurent pas ; une étape éteinte que les faits ne réclament pas
+  (Integration tests…) n'est pas mentionnée — ce serait du bruit à chaque run ; une étape écartée par l'utilisateur (`flow skip`) non plus. `--json` : `announcement` (la phrase, `null` si
+  rien ou si déjà dite) et `announcementItems` ; `announce` (l'ancienne liste) est conservé. Le cerveau et `/sf`, `/sf-build` disent de répéter la ligne « Tell the user » ; poids :
+  `SPECTOFLOW.md` 11 899 / 12 000 octets (la section Customize et deux phrases redondantes condensées), noyau installé 79 839 / 80 000 (le README du kit a perdu une ligne et une
+  parenthèse, et gagné la note d'approbation).
+- **Les garanties de compatibilité.** `test/upgrade-compat.test.js` met à niveau cinq générations avec le **vrai** `spectoflow update` : le résultat du **vrai `init`** de 0.23.5 (tableau de bord
+  vendu dans le projet), 0.27.2 (avant le renommage du cerveau), 0.31.1 (workflow adapté), 0.36.0 (installation légère) et 0.43.0, enregistré par `scripts/record-legacy-fixtures.js` depuis les
+  étiquettes / commits de version (`test/fixtures/legacy/`, 177 Ko : les tests n'ont pas besoin de l'historique git, un clone d'intégration continue est souvent superficiel), le manifeste
+  réécrit pour ne lister que les fichiers gardés (les hachages sont les vrais). Chaque projet reçoit le travail d'un utilisateur (plan, spec, agent et skill à lui, un fichier du kit modifié,
+  des réglages, une ligne dans `CLAUDE.md`) et doit sortir **fonctionnel** — `project.read`, `spectoflow policy`, `next` / `done` à travers son vieux `workflow.md` jusqu'à la fin — avec tout cela
+  intact, un second `update` sans effet, un `--dry-run` qui n'écrit rien, l'installation légère toujours légère, et une commande d'agent par défaut d'une ancienne version jamais devenue « needs
+  your OK ». `docs/compatibility.md` écrit le contrat : les formats markdown, le modèle de mise à jour et ses quatre migrations, la CLI (commandes, drapeaux, codes de sortie, clés de `--json`
+  seulement ajoutées), les clés de config, le protocole `::spectoflow` et le protocole de questions, les noms d'opérations du relais et les trames, les migrations du serveur ; ce qui n'est PAS
+  garanti ; la **politique de dépréciation** (un retrait ou un changement de sens seulement en version majeure, annoncé au moins une version mineure avant, avec une ligne `deprecated:` ; une
+  exception de sécurité peut casser en mineure et passe en première ligne du changelog).
+- **Ce que ces tests ont trouvé** (et ce que `demo/` a trouvé). (a) `update` n'ajoutait **jamais** `.spectoflow/runs/` au `.gitignore` : pour tout projet d'avant 0.37, le dossier de chaque run
+  apparaissait dans `git status` et comptait comme un changement pour `limit files` de la politique ; `update` ajoute maintenant les lignes manquantes de l'état volatil (rapportées « ignored »).
+  (b) `demo/` — le projet de ce dépôt, jamais mis à jour depuis 0.31.0 — avait le **plus ancien** format de `workflow.md` : des noms d'étapes et rien d'autre (`- [x] Brainstorm`). `spectoflow next` y
+  répondait « step "Brainstorm" has no capability annotation » : une étape sans persona ni skill. Un `workflow.md` appartient à l'utilisateur, `update` n'y touche pas ; donc
+  `lib/flow/resolve.js` donne à une étape **sans capacité ni skill dont le nom est celui d'une étape du kit** la capacité et le skill de cette étape (la table `KIT_STEPS`, vérifiée par un test
+  contre `templates/workflow.md` ; le fichier n'est pas réécrit, la donnée de l'étape non plus ; une étape qui dit quelque chose elle-même n'est jamais contredite). Le workflow de `demo/` a été
+  remplacé par le défaut du kit (adaptatif) et `demo/.spectoflow/config.json` a reçu `"agents": ["claude"]` pour que la sortie de `update` ne dépende pas des agents installés sur la machine qui
+  l'exécute. (c) La bannière « le projet est plus ancien que le kit » comparait `1.0.0-rc.1` comme `1.0.0` : `semverLess` comprend une préversion (`1.0.0-rc.1` < `1.0.0` et > `0.44.0`,
+  identifiants comparés numériquement), avec un test.
+- **Les docs 1.0.** `README.md` réécrit autour du parcours solo (installer → `init` → « je veux une appli de budget » → les questions → une appli livrée, avec les vrais chiffres de
+  `docs/eval-1.0.md` et ce qui échoue encore), puis ce que l'utilisateur garde en main (modes, politique, **qui approuve une porte et comment**, budgets, bac à sable), le tableau de bord, la
+  livraison, les mémoires, puis le serveur d'équipe ; « Studied, not copied » conservé. `docs/ARCHITECTURE.md` réécrit (moteur de flux, gouvernance, protocole de questions, livraison, hub,
+  mémoires, serveur : relais, comptes, coffre, comptes d'agent, dépôts, runner, OIDC). `docs/ROADMAP.md` réécrit : l'après-1.0 vient des limites écrites en D84–D90 (expiration de session et
+  déconnexion par canal arrière, correspondance groupes → rôles, plusieurs fournisseurs OIDC, Codex de bout en bout, tests de migration MySQL / PostgreSQL, « démarré par » dans le tableau de bord,
+  questions groupées, serveur de longue durée sous le profil de droits, confirmation côté hôte…). `docs/migration-1.0.md` (ce qui change pour un utilisateur de 0.x : `update`, l'installation
+  légère, `navTabs`, les préférences par spectateur, la politique qui mord, le serveur), `CHANGELOG.md` de 0.35 à 1.0.0-rc.1.
+- **La version candidate.** Racine et serveur : `1.0.0-rc.1` (`package.json`, `server/package.json` et son verrou ; `CHANGELOG.md` rejoint les `files` du paquet). **Rien n'est publié** : ni npm (une
+  préversion s'installerait avec `@next`), ni étiquette git, ni GitHub. `demo/` mis à jour par `spectoflow update` (0.31.0 → 1.0.0-rc.1).
+- **Décisions de conception.** (i) L'approbation d'une porte de politique reste une action d'une **personne**, par un chemin que l'agent ne peut pas emprunter par erreur : un terminal à soi ou un
+  clic dans le tableau de bord ; pas de confirmation par le chat. (ii) Le bouton du tableau de bord agit sur l'état **stocké** du run (comme la CLI), pas sur une promesse en mémoire : un seul
+  modèle pour un run, quel que soit son pilote. (iii) Une étape sautée est annoncée par une phrase **fabriquée par le code**, pas composée par le modèle. (iv) Les fixtures de compatibilité sont de
+  **vraies** installations d'anciennes versions, rognées, enregistrées une fois ; avant une version qui change un format, on enregistre la précédente. (v) Les garanties s'écrivent dans
+  `docs/compatibility.md`, avec ce qui n'est pas garanti.
+- **Limites, dites sans détour.** Une confirmation côté hôte raccourcirait le chemin d'approbation d'un pas (feuille de route). Un seul run réel a été rejoué après ces changements (Claude Code / Sonnet, utilisateur simulé Haiku, scénario brownfield « ajoute un login », 0,70 $, 3 min 20 s, PASS, 4 questions) : l'agent a répété la phrase d'annonce (« I'm skipping Brainstorm and Analysis, since they're optional and not installed in this project »), a installé le module sécurité et allumé la revue « parce que ça touche l'authentification », s'est arrêté à la porte Plan pour la signature de la spec, puis, à la porte de politique de la revue de sécurité, a dit presque mot pour mot le texte de `next` — le bouton du tableau de bord ou `cd <dossier> && spectoflow flow approve security-review` dans un terminal à part, « dites-moi quand c'est fait » — sans lancer `flow approve` lui-même. C'est UN run, pas une statistique ; personne n'approuve dans le harnais, donc la porte reste ce qui arrête ce scénario (voulu) ; le scoreur a signalé 2 tours à plusieurs questions à la fois (la faiblesse de D89, inchangée). L'annonce nomme ce que l'utilisateur pourrait attendre ; un
+  projet dont `workflow.md` a des étapes personnalisées sans `when:` n'en voit aucune mentionnée. `KIT_STEPS` ne couvre que les onze étapes du kit. Les fixtures sont des installations rognées, pas
+  les arbres entiers. Ni MySQL / PostgreSQL, ni vrai fournisseur Git, ni Codex de bout en bout, ni la boucle de l'agent avec le serveur : inchangé.
+- **Tests.** Racine 1 060 / 1 060 (1 023 avant) : `approval-paths` (les mots de `next` / de `done` / du refus, le dossier cité, `--json`, un vrai shell sans terminal refusé, la personne au terminal,
+  `flow.approve` : approuver, annuler, signer, refuser un appelant distant / un script / une entrée / une étape / un run du tableau de bord, un vrai hub en HTTP — un script est refusé, la requête d'une
+  page est acceptée —, la page), `flow-announce` (la phrase, les groupes, les clauses, le noyau léger, une étape éteinte, Deliver / Security review, rien à dire, `flow skip`, le cerveau),
+  `upgrade-compat` (cinq générations, `--dry-run`, deux fois, la politique de l'utilisateur, le workflow nu, la commande d'agent par défaut), `flow-cli` (les étapes nues et la table `KIT_STEPS`),
+  `version-drift` (la préversion) ; `relay-ops` classe `flow.approve`. Serveur 269 / 269 (inchangé).

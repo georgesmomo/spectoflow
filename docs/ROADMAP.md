@@ -1,68 +1,87 @@
 # Roadmap
 
-What spectoflow is for, what's next, and — just as important — what it deliberately won't become.
+What spectoflow is for, what is next after 1.0, and — just as important — what it deliberately won't become.
 
 ## The principle: simple, no ceremony
 
-Spec-driven frameworks tend to grow heavy: mandatory phases, stacks of templates, commands to learn,
-documents that exist to feed other documents. spectoflow's promise is the opposite. You talk to your agent
-in plain language; the framework picks the right amount of process for the request (Quick / Standard /
-Major), keeps its artifacts as plain markdown you own, and shows everything live.
+Spec-driven frameworks tend to grow heavy: mandatory phases, stacks of templates, commands to learn, documents that exist to feed other
+documents. spectoflow's promise is the opposite. You talk to your agent in plain language; the framework asks the questions that matter
+one at a time, picks the right amount of process for the request, keeps its artifacts as plain markdown you own, and shows everything live.
 
-Every item below is judged against that: it ships only if it removes work or risk for the user, it stays
-optional when it adds a concept, and it never adds a mandatory step, a new file to maintain by hand, or a
-command you must remember.
+Every item below is judged against that: it ships only if it removes work or risk for the user, it stays optional when it adds a concept,
+and it never adds a mandatory step, a new file to maintain by hand, or a command you must remember.
 
-## Where things stand (0.34)
+## Where things stand (1.0.0-rc.1)
 
-Details in `docs/DECISIONS.md`. In short: markdown specs and plans; an intent router with modes and policy
-gates; stable agents and evolving skills; 13 coding-agent CLIs; an orchestrator; a real-time dashboard for all
-your projects (local-only hub) plus an optional online relay with accounts and sharing; a personal second
-brain reached through MCP and a project memory committed with the code; tasks worked on in isolation
-(git worktree), reviewed as a diff, merged or opened as a pull request; a workflow fitted to each project at `init` and kept in step by the agent; slash
-commands; custom dashboards, skills and agents generated on request.
+The redesign planned in `docs/refonte-1.0-plan.md` is built (phases 0–8; the rationale is `docs/DECISIONS.md` D80–D90). One person, on
+their own machine, goes from a vague idea to a running, verified application: asked adaptive questions, a stack proposed for where it
+will run, spec → plan → code → tests → review → a Docker image delivered and health-checked locally — and the same engine, plus a
+dashboard, scales to a team server (accounts, roles, shared agent accounts in a vault, GitHub/GitLab repositories, a runner image,
+budgets, audit, OIDC). What 1.0 promises to keep stable is in `docs/compatibility.md`.
 
-## Next
+What the real runs showed, honestly (`docs/eval-1.0.md`): with Claude Code the promise held on the four reference scenarios — the
+greenfield one delivered and re-delivered in five minutes for about a dollar — but it is **one real run per configuration**, not a
+statistic; Codex, OpenCode and the other agents were not run end to end; the team server's repository and runner paths were tested against
+scripted providers, not a live GitHub or GitLab.
 
-Ordered by value for the user. Sizes are rough: S (days), M (a week or two), L (more).
+## After 1.0
 
-### 1. Foundations — in progress
-- ~~Security: agent commands from `config.json` run only once allowed on the machine (D76)~~
-- ~~Stop a stuck run; runs left "running" by a crash are marked interrupted~~
-- ~~`runtime.json` bounded~~
-- ~~Version drift: an older hub restarts itself, an older project offers a one-click update~~
-- ~~Browser notifications when a run ends or a step waits for approval~~
-- Windows: run agent CLIs installed as `.cmd` shims reliably, and add a Windows CI job (M)
+Ordered by what most limits someone today. Sizes are rough: S (days), M (a week or two), L (more). Each comes from a "known limit" written
+down in `docs/DECISIONS.md` (D84–D90) — nothing here is new ambition.
 
-### 2. The delivery loop
-What every serious agent tool now has, kept to one path (`docs/delivery-loop-design.md`, D79):
-- ~~one git worktree per task, so two runs never step on each other~~
-- ~~review the diff in the dashboard, approve or send comments back to the agent~~
-- ~~turn an approved task into a branch and a pull request through `gh`~~
-- ~~a checkpoint before each run, one-click rollback~~ — the isolated copy is the checkpoint, *Discard* the rollback
+### 1. Closing what the 1.0 runs left open
+- **Questions asked one at a time, every time** (M). The skill says never to bundle; a model still does sometimes (an approval and a
+  choice in one turn). Measure it over many runs per agent, then tighten the skill or add a check in `done` / the ask protocol.
+- **More than one real run per scenario, and the other agents** (M). Codex first (it could not be run: no model its account accepts), then
+  OpenCode and Antigravity. Report a rate, not an anecdote.
+- **A long-running server under the agent's permission profile** (M). Today an agent cannot start a dev server, so "the page works in a
+  browser" is never verified before delivery — only the health URL and one HTTP 200.
+- **A human approval from inside the agent's own chat** (M). Today a policy gate is approved in the dashboard or a terminal window of the
+  user's own — a `!` command inside Claude Code or Codex has no terminal (D90). A host-side confirmation (a Claude Code hook that forces
+  its own permission prompt, the Codex approval flow) would make it one step shorter without letting the agent approve itself.
+- **A hard guarantee for an agent that drives `spectoflow next` itself** (L). Without a process that owns the agent, spectoflow checks at
+  the two moments it is called; stopping an agent mid-step, metering a session, resisting one that deliberately cheats needs the
+  dashboard's runner, the sandbox, or a git hook / CI on the repository. A shipped git hook and a CI check are the cheap half (S).
+
+### 2. The team server, hardened
+- **Session expiry and back-channel logout** (M). Sessions have no `expires_at`; removing someone at the identity provider does not end their
+  open sessions, and an administrator has no button to revoke them. Add an idle/absolute expiry, OIDC back-channel logout, and an
+  admin-side revoke.
+- **Group → role mapping and more than one OIDC provider** (M). One provider per instance today, no mapping of identity-provider groups to
+  platform or project roles, default role only.
+- **MySQL and PostgreSQL migration tests** (S–M). Every migration is tested on SQLite; `0011`–`0014` have not been run against the other two
+  drivers in CI. Add a CI matrix with real databases (the team deployment target is MySQL).
+- **A real GitHub App, GitLab and Keycloak/Entra/Okta in the loop** (M). The repository flows and the SSO were exercised against scripted
+  providers (and Keycloak for SSO); each real provider has particularities the settings exist for but nobody has tried.
+- **Dashboard "started by"** (S). The server records who started a run (`startedBy`), but the shared dashboard does not show it yet.
+- **Environment files per service in the Docker compose stack** (S). Caddy and MySQL both receive the whole `server/.env`; one file to fill
+  in was the simple choice, splitting it shrinks the blast radius.
+- **A project's group is one value per project** (S). On a multi-member project the last person to set a group imposes it on everyone.
 
 ### 3. Specs you can trust
-- `spectoflow validate`: spec ↔ plan ↔ tasks consistency, JSON output for CI (M);
-- acceptance criteria in a light WHEN/THEN form, linked to tasks and tests, coverage shown in the dashboard (M);
-- ~~**project memory** — facts about the project (conventions, pitfalls, glossary, constraints) committed with the
-  code, next to the personal second brain (D78)~~
-- onboarding an existing codebase into that project memory (M).
+- `spectoflow validate`: spec ↔ plan ↔ tasks consistency, JSON output for CI (M).
+- Acceptance criteria in a light WHEN/THEN form, linked to tasks and tests, coverage shown in the dashboard (M).
+- Onboarding an existing codebase into the project memory (M).
 
 ### 4. Integrations
-- GitHub Issues → task, then Linear and Jira (M, then L);
-- scheduled runs — nightly tests, weekly drift audit (S–M);
-- cost and tokens per run where the agent CLI reports them (M).
+- GitHub Issues → task, then Linear; Jira Data Center and the legacy "Epic Link" field (the importer reads Jira Cloud's `parent` only) (M).
+- A team version of the Jira import (it hands a member the owner's Jira account: needs its own decision) (L).
+- Scheduled runs — nightly tests, weekly drift audit (S–M).
+- Windows: agent CLIs installed as `.cmd` shims, and a Windows CI job (M). `cmd.exe` would expose the prompt to shell interpretation, so
+  this needs a real design, not a flag.
+- Real accounts for the deploy platforms (Coolify, Dokploy, Vercel) in a smoke test (S): they are tested against a fake platform and a
+  fake CLI.
 
 ## What we deliberately don't do
 
-- **No mandatory ceremony.** No required phase, template, or document for a quick change. The router decides;
-  the user can always override.
-- **No framework-specific vocabulary to learn** (constitutions, story shards, personas-as-rituals). Concepts
-  from other frameworks come in only as plain, optional files — e.g. project principles would live in the
-  project memory, not in a new artifact type.
-- **No command zoo.** A handful of CLI commands; everything else is plain language to the agent or a click in
-  the dashboard.
-- **No lock-in.** Markdown in your repo, any of 13 agents, the dashboard reads your files — delete spectoflow
-  and your specs and plans are still just markdown.
-- **No hidden automation.** The agent enables workflow steps only when you allowed it; it never disables one,
-  never records something you can't see and edit, never runs a custom command you didn't allow.
+- **No mandatory ceremony.** No required phase, template, or document for a quick change. The router decides; the user can always override.
+- **No framework-specific vocabulary to learn** (constitutions, story shards, personas-as-rituals). Concepts from other frameworks come in
+  only as plain, optional files — e.g. project principles would live in the project memory, not in a new artifact type.
+- **No command zoo.** A handful of CLI commands; everything else is plain language to the agent or a click in the dashboard.
+- **No lock-in.** Markdown in your repo, any of 13 agents, the dashboard reads your files — delete spectoflow and your specs and plans are
+  still just markdown.
+- **No hidden automation.** The agent enables workflow steps only when you allowed it; it never disables one, never records something you
+  can't see and edit, never runs a custom command you didn't allow, and never approves a policy gate for you.
+- **No telemetry.** Everything is MIT and local; the only thing that leaves your machine is what you publish to a server you chose.
+- **No pretending a check is a guarantee.** Where only a process that owns the agent can enforce something, the docs say so instead of
+  claiming it.

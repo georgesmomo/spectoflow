@@ -71,7 +71,10 @@ test('next --facts target=local while the review is pending: installs devops, sw
   // nothing about the light install is spent on the steps the facts do not call for
   assert.ok(!modules.selection(cfgOf(d)).modules.includes('analysis'));
   assert.strictEqual(stepOn(d, 'Brainstorm'), false);
-  assert.ok(!/Brainstorm|Analysis/.test(r.out.split('Step')[0].split('Skipped')[0].replace(/facts:.*/, '')), 'the module-less steps are not announced as "ask the user"');
+  // …and they are said to have been skipped (D90), never put to the user as a question or switched on behind their back
+  assert.match(r.out, /Skipping Brainstorm and Analysis: optional, not installed in this project\./);
+  assert.ok(!/ask the user/i.test(r.out.split('Brainstorm')[1].split('\n')[0]), 'not as "ask the user"');
+  assert.doesNotMatch(r.out, /Off, but this request calls for it/);
 });
 
 test('--json says what was switched on', async () => {

@@ -1,0 +1,13 @@
+# Project memory
+
+## Project
+<!-- spectoflow:card fp:a7ab85f23b84 v:1 -->
+- New project, no code yet — this card fills in as code appears (`spectoflow context --refresh`). <!-- id:pc-state by:code at:2026-11-14 -->
+
+## Conventions
+
+## Pitfalls
+
+## Glossary
+
+## Constraints

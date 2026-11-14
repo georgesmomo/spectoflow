@@ -103,3 +103,24 @@ budget per run; the delivery is verified by the harness.
   is never verified before delivery; Docker delivery verifies the health endpoint and one HTTP 200 only. Said in every final report.
 - **One real run per configuration** — agents are not deterministic; the runs above are a trend, not a statistic. Codex, OpenCode and the
   others were not run. The server (`server/`) and the dashboard were not part of this.
+
+## After phase 8b: two of these defects, run again (D90)
+
+Phase 8b (D90) addressed two items of the list above: a policy gate that a conversation could not get past, and skipped steps that were not always
+passed on. One more real run of the brownfield scenario on 2026-11-14 (Claude Code with Sonnet, a Haiku user): **PASS, 4 questions, $0.70, 3m20s**
+(the three clarifying questions, then the spec's sign-off at the Plan gate). Not a measurement of a rate — one run — but what the agent said is the
+point:
+
+- **The skipped steps were passed on**, in one sentence: *"I'm skipping Brainstorm and Analysis, since they're optional and not installed in this
+  project."* — the sentence `spectoflow next` hands over (`announcement`); it also said, in plain words, that it had installed the security
+  module and switched the review on because the task touches auth.
+- **At the Security review's policy gate it told the user what to do**, nearly word for word what `next` gives it, and did not run `flow approve`
+  itself: *"Security review needs your approval (policy). Approve it yourself, either way: in the dashboard — run `spectoflow dashboard`, then click
+  the Approve button (Workflow tab or chat panel); or in a terminal of your own (a second window, not this chat): `cd <project> && spectoflow flow
+  approve security-review`. Tell me once you've approved it and I'll carry on."* The harness has no human to approve, so the scenario still ends at the
+  gate — by design.
+- **Unchanged:** the scorer flagged 2 turns as asking several questions at once (bundled questions are still a model habit the skill does not stop).
+
+What a person does at that gate was also measured, not assumed: a `!` command typed inside Claude Code 2.1.322 or Codex 0.166.0 runs with no terminal
+(all three streams are pipes), so it is refused like an agent's shell; a terminal window of their own works, and so does the dashboard's Approve
+button — which, before D90, only worked for runs the dashboard itself drove.

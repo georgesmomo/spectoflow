@@ -175,7 +175,7 @@ async function update() {
   const r = require('../lib/update').runUpdate({ projectRoot: root, templatesDir: TPL, version: VERSION, dryRun, force });
 
   const from = r.fromVersion || 'unknown';
-  const changed = r.refreshed.length + r.created.length + r.adopted.length + r.newSidecar.length + r.forced.length + r.removed.length + r.migration.movedViews.length + r.pointers.appended.length + r.pointers.repointed.length + r.pointers.refreshed.length + r.commands.created.length + r.commands.refreshed.length + r.prefsMoved.length + (r.commands.alias ? 1 : 0) + r.migration.repointedUserFiles.length + (r.migration.renamedBrain ? 1 : 0);
+  const changed = r.refreshed.length + r.created.length + r.adopted.length + r.newSidecar.length + r.forced.length + r.removed.length + r.migration.movedViews.length + r.pointers.appended.length + r.pointers.repointed.length + r.pointers.refreshed.length + r.commands.created.length + r.commands.refreshed.length + r.prefsMoved.length + r.migration.gitignoreAdded.length + (r.commands.alias ? 1 : 0) + r.migration.repointedUserFiles.length + (r.migration.renamedBrain ? 1 : 0);
   const row = (sym, label, list, painter, note) => {
     if (!list.length) return;
     const n = c.dim(String(list.length).padStart(2));
@@ -195,6 +195,7 @@ async function update() {
   if (r.migration.renamedBrain) console.log(`  ${c.cy('→')}  ${c.cy('renamed'.padEnd(9))} ${c.dim(' 1')}   ${c.dim('.spectoflow/AGENTS.md → .spectoflow/SPECTOFLOW.md (the brain; your edits, if any, came along)')}`);
   row(c.cy('→'), 'repointed', [...r.pointers.repointed, ...r.migration.repointedUserFiles.map((f) => '.spectoflow/' + f)], c.cy, null);
   row(c.cy('→'), 'prefs', r.prefsMoved, c.cy, `${r.prefsMoved.join(', ')} moved out of config.json to your dashboard workspace (per-viewer preferences)`);
+  row(c.cy('+'), 'ignored', r.migration.gitignoreAdded, c.cy, `${r.migration.gitignoreAdded.join(', ')} added to .gitignore (volatile, machine-local state)`);
   row(c.cy('~'), 'commands', [...r.commands.created.map((f) => f + ' (new)'), ...r.commands.refreshed], c.cy, null);
   if (r.commands.alias) console.log(`  ${c.cy('→')}  ${c.cy('alias'.padEnd(9))}      ${c.dim('.claude/commands/spectoflow.md is now an alias of /sf')}`);
   row(c.cy('~'), 'pointers', r.pointers.refreshed, c.cy, 'the spectoflow section of these files now lists the five commands');

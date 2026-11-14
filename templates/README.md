@@ -29,7 +29,6 @@ sit at the project root and just point back to `SPECTOFLOW.md`, here.
   spectoflow dashboard status   # is it running? (url + pid)
   spectoflow dashboard stop     # stop it        (alias: spectoflow stop)
   spectoflow dashboard restart  # stop then start
-  spectoflow config             # global defaults + dashboard URL/path
   spectoflow status             # progress + whether the dashboard is running
   ```
 - **Five commands** (for every agent that supports project commands): `/sf` (say what you want), `/sf-spec`,
@@ -41,14 +40,15 @@ sit at the project root and just point back to `SPECTOFLOW.md`, here.
   never deleted). What is installed is in `config.json` (`profile`, `modules`).
 - **See what you got:** `spectoflow list` (agents, skills & workflow at a glance), or `spectoflow
   agents` / `spectoflow skills` / `spectoflow workflow`. Append `-h` to any command for its help.
-  (These "agents" are spectoflow's own team personas below, not the coding-agent CLI you're typing
-  into — see the dashboard's **Documentation** tab for which coding-agent CLIs spectoflow can drive.)
-- **Change how it runs** in the dashboard's **Personalize** tab (the **active agent**, always shown
-  in the topbar too — switching is verified against what's actually installed before it activates —
-  plus autonomy mode, output language, and the dashboard **design**), or by editing `config.json`.
+  (These "agents" are spectoflow's own team personas, not the coding-agent CLI you type into.)
+- **Change how it runs** in the dashboard's **Personalize** tab (the **active agent** — switching is
+  verified against what is installed — autonomy mode, output language, **design**), or in `config.json`.
 - **Extend spectoflow itself** from Personalize, or from the terminal (`spectoflow skill create "<description>"`,
   `agent create`, `dashboard create`; each also takes `--auto`): a project-specific dashboard, skill or agent is
   generated for you, marked `origin: user-generated`.
+- **Approving a policy gate is yours.** When a flow stops at one, press **Approve** in the dashboard, or in a terminal
+  window of your own: `cd <project> && spectoflow flow approve <step>` (an agent's shell, or a `!` command in your
+  agent, has no terminal and is refused).
 - **Update the framework** to a newer kit: `spectoflow update` (preserves your edits; a file you
   changed is kept and its new version is written next to it as `*.new` — `--force`/`-f` overwrites it
   in place instead, once you're sure you have nothing worth keeping there).

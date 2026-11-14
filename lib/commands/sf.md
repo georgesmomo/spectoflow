@@ -15,5 +15,5 @@ Request: $ARGUMENTS
   ambiguous (skill `.spectoflow/skills/clarify`, one question at a time), classify it, then run the flow:
   `spectoflow next --request "<the request>" --facts size=…,type=…` lists the steps to do now; do each with its
   skill, report it with `spectoflow done <step> --summary "…"`, and call `spectoflow next` again until the run
-  is complete. Announce every step it skipped, with its reason. At a gate, ask me, then
-  `spectoflow flow approve <step>`. The same path step by step: `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check`.
+  is complete. Say the "Tell the user" line it prints (what it skips, and why). At a gate, ask me, then
+  `spectoflow flow approve <step>` — a policy gate is mine alone: tell me what `next` says, and wait. The same path step by step: `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check`.
