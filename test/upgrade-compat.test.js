@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
+require('./helpers/allow-runners'); // a throwaway SPECTOFLOW_HOME for what runs in this process
 const { tmpDir } = require('./helpers/tmp');
 const manifest = require('../lib/manifest');
 
@@ -75,6 +76,8 @@ function assertUpgraded(gen, p, r) {
   assert.strictEqual(cfg.language, 'fr', `${gen}: settings kept`);
   assert.strictEqual(cfg.mode, 'autopilot');
   assert.strictEqual(cfg.runners.mycli, 'mycli -p', `${gen}: their own runner is still there`);
+  // the commands an older release wrote as its default agent runner are still the default (never a 'needs your OK' on upgrade); theirs asks once
+  assert.deepStrictEqual(require('../lib/runner-trust').untrusted(d, cfg).map((x) => x.agent), ['mycli'], `${gen}: only their own command needs allowing`);
   // the edited kit file stays theirs; the new version is offered next to it
   assert.ok(has(d, '.spectoflow/skills/write-spec/SKILL.md.new'), `${gen}: the new write-spec comes as .new`);
   assert.strictEqual(read(d, '.spectoflow/skills/write-spec/SKILL.md.new'), fs.readFileSync(path.join(TPL, 'skills', 'write-spec', 'SKILL.md'), 'utf8'));

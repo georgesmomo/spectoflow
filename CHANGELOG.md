@@ -1,0 +1,122 @@
+# Changelog
+
+From 1.0 on, spectoflow follows [semver](https://semver.org); what is stable, and how things are retired, is in
+[`docs/compatibility.md`](docs/compatibility.md). Moving from 0.x: [`docs/migration-1.0.md`](docs/migration-1.0.md). The reasoning behind each
+step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `docs/refonte-1.0-plan.md`.
+
+The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
+`1.0.0-rc.1` at this release.
+
+## 1.0.0-rc.1 — root 1.0.0-rc.1 / server 1.0.0-rc.1 (phase 8b)
+
+Release candidate: stabilisation, docs, compatibility. Install it with `npm install -g spectoflow@next`.
+
+### Added
+- **A person can approve a policy gate for a run their own agent started** (D90). `spectoflow next` now tells the agent the exact words
+  to say — the dashboard's Approve button, or `cd <project> && spectoflow flow approve <step>` in a terminal window of the user's own —
+  and not to approve it itself. A `!` command typed inside Claude Code or Codex has no terminal (measured in both, through a pty), so it
+  is refused like an agent's shell. The dashboard gets an Approve / Cancel card in the chat and in the Workflow run bar (the button only
+  worked for runs the dashboard itself drove), a notification, and the local-only `flow.approve` operation, which accepts a browser
+  page's click and refuses a script.
+- **`next` announces what it skips** in one plain sentence to relay ("Skipping Brainstorm and Analysis: small change."): a `when` that does
+  not hold (explained by the facts, not the raw condition), a module that is not installed (light install), a step switched off that the
+  request would have used. `--json` carries `announcement`.
+- **Upgrade compatibility tests** against five generations of real installs (0.23.5, 0.27.2, 0.31.1, 0.36.0, 0.43.0), with the fixtures
+  recorded from the release tags by `scripts/record-legacy-fixtures.js`.
+- `docs/compatibility.md` (what 1.0 guarantees and the deprecation policy), `docs/migration-1.0.md`, this changelog.
+
+### Changed
+- README rewritten around the solo path first (install → `init` → "I want a budget app" → questions → a delivered app), then the team server;
+  `docs/ARCHITECTURE.md` and `docs/ROADMAP.md` rewritten for 1.0.
+- `demo/` refreshed with `spectoflow update`.
+
+### Fixed
+- `spectoflow update` now adds `.spectoflow/runs/` to `.gitignore` (found by the compatibility tests: for every project older than 0.37 each
+  run's folder showed up in `git status` and counted against the policy's `limit files`).
+
+## 0.44.0 — phase 8a: the promise, run for real (D89)
+
+- The four reference scenarios were run with Claude Code (`docs/eval-1.0.md`): greenfield budget app all the way to a Docker image delivered
+  and health-checked ($1.06, 5m22s, 3 questions), brownfield login, bugfix, contradictory request.
+- Fixed what the real runs broke: an empty folder is a *new* project (build steps on from `init`); the agent enters through `spectoflow
+  next`, a bugfix included; the stack is proposed at the spec's sign-off; a local delivery is no longer a policy gate; `next --facts
+  target=local` prepares the run (Deliver, Security review); `spectoflow flow skip <step>`; `spectoflow workflow enable "<step>"`; the deployed
+  stack starts from what is in the project; the project card finds a hand-written test command.
+- Eval harness: a per-run budget, `--model`, `--shell`, harness-verified delivery, costs counted once.
+
+## 0.43.0 / server 0.8.0 — phase 7b: enterprise (D88)
+
+- `next` / `done` enforce governance for an agent that drives the flow itself: a spent budget, a policy gate, a forbidden path or too many
+  files refuse the call; a snapshot of the folder is compared at `done`; approving a policy gate needs a person at a terminal.
+- **Platform deploy modules**: Coolify, Dokploy and Vercel (`spectoflow add coolify|dokploy|vercel`; credentials by environment variable
+  only, a platform environment trusted once per machine).
+- **`spectoflow import jira`**: Jira Cloud issues → tasks, epics → phases, descriptions → specs; idempotent.
+- Server: **OpenID Connect single sign-on** (authorization code + PKCE, discovery, JWKS, a break-glass administrator, "SSO only"); 0.8.1
+  fixed a JWKS refetch allowance found against a real Keycloak.
+
+## 0.42.0 / server 0.7.0 — phase 7a: governance (D87)
+
+- **Machine-checked policy**: a fenced ` ```policy ` block in `policy.md` (`gate`, `require`, `signoff`, `forbid path:`, `limit files:`),
+  enforced in every mode, yolo included; an unreadable rule refuses the run; `spectoflow policy` lints it.
+- **Enforced budgets** (`budgets` per run / day / task, USD and tokens): a run with no room does not start, a run over its cap is stopped.
+- **A per-run sandbox** (`sandbox: auto|agent|docker|off`): Claude Code's, Codex's, or `docker run` with only the worktree mounted.
+- Server: team budgets per project and per shared account (HTTP 402 over budget), migration `0013`.
+- Test hygiene: temp folders are removed when a test process exits; `npm test` fails on a leak.
+
+## 0.41.0 / server 0.6.0 — phase 6b: team repositories, runner, remote deploy (D86)
+
+- **Repositories**: a GitHub App created through the manifest flow, GitLab OAuth, token fallback; commits as the app with the member as
+  co-author; the server opens the pull / merge request.
+- **The runner image** (`runner/Dockerfile`, compose profile `runner`): a machine in a container with git, ssh, rsync, Claude Code and
+  Codex, which the server can provision from a repository.
+- **Remote deploy** from the online dashboard (`deliver.run` behind `project.deliver`, ssh or a runner's compose).
+
+## 0.40.0 / server 0.5.0 — phase 6a: team first tier (D85)
+
+- **Agent accounts** (an API key sealed in a vault, or a declared subscription login), shared per project, with a project option to forbid
+  personal accounts; the **Connections** page; the vault (`SPECTOFLOW_VAULT_KEY`, AES-256-GCM, key rotation).
+- **Audit log** (every relayed op that writes or starts an agent, with the actor) and **finer permissions** (`project.run_agents` split
+  from `project.write`, `use_shared_accounts`, `manage_accounts`, `view_audit`).
+
+## 0.39.0 — phase 5: the Studio (D84)
+
+- **Structured questions**: an agent started by the dashboard asks with one `::spectoflow ask {…}` line; the dashboard shows a card with
+  the recommended option preselected, and **resumes the same agent session** with the answer. The decision lands in the spec's ledger.
+- A live graph on the Workflow tab, a **Costs** tab (what agents reported, never an estimate), a reduced default navigation.
+
+## 0.38.0 — phase 4: local delivery (D83)
+
+- **Agent permission profiles** (`read`, `build`, `deliver`, `yolo`) derived from the mode and the step, for Claude Code and Codex.
+- **`spectoflow deliver`**: build, `compose up --wait`, retried health check, smoke test — locally or on a VPS over ssh; `spectoflow env`;
+  the `deploy` skill; `check:health` asks the delivered app.
+
+## 0.37.0 — phase 3: the graph engine (D82)
+
+- **`workflow.md` is a graph** run by one engine (`lib/flow/`): `needs`, `when`, `required`, `gate`, `check`, `on-reject`, `max`,
+  `profile`, `id`; adaptive by default, bounded reject loops, persisted run state, resume after an interruption. A workflow written before reads
+  as the same straight line.
+- **`spectoflow next` / `done` / `flow …`** for an agent in its own session, no dashboard needed; the dashboard's Orchestrate uses the same engine.
+
+## 0.36.0 — phases 1 and 2: measurement, a simple core (D81)
+
+- **Light install**: `init` installs the core (18 files, ~73 KB); profiles (`core`, `standard`, `full`) and modules (`spectoflow modules`,
+  `add`, `remove`); `update` only handles what is installed.
+- **Five commands** `/sf`, `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check` for every agent that supports project commands.
+- **Per-viewer preferences** out of the committed `config.json`; `yolo` in the mode selectors.
+- A code-maintained **project card** in the project memory; the `clarify` skill keeps a decision ledger and a consistency check;
+  `SPECTOFLOW.md` is capped at 12 KB.
+- Agent output is decoded (tokens, cost per run); reference scenarios under `eval/`, run by hand.
+
+## 0.35.0 / server 0.4.0 — phase 0: hardening (D80)
+
+- The redesign was decided (`docs/refonte-1.0-plan.md`) and the security findings of its audit fixed: the file explorer normalises paths and
+  refuses escaping symlinks; remote callers cannot start agents unless the machine opted in; a safe markdown renderer; anti-framing headers;
+  `update` ignores manifest paths outside the project; `dashboard login` refuses plain http except localhost; a lock on `runtime.json`.
+- Server 0.4.0: relay replies bound to the target machine, an explicit administrator bootstrap (`node cli.js admin create`), no privilege
+  escalation through sharing or roles, revocation closes live connections, limits and rate limits, uniform auth responses, security
+  headers, a redacting logger, dependencies upgraded. The long-poll transport and the cPanel guide were removed.
+- CI on every push and pull request.
+
+## Before 0.35
+
+See `docs/DECISIONS.md` (D1–D79) and the "What exists" entries in `CLAUDE.md`.
