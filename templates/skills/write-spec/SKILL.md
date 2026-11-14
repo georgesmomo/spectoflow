@@ -31,7 +31,9 @@ format — behavior contract, not implementation plan:
 5. **Open questions.** Anything still unresolved, each tagged as a `need` per `policy.md` if it blocks
    a decision this role can't make alone.
 6. **Review loop.** Show the draft to the requester/stakeholders. Revise on feedback. The spec is only
-   "done" once it has explicit sign-off recorded — never inferred from silence.
+   "done" once it has explicit sign-off recorded — never inferred from silence. For a new project the request for
+   sign-off also names the stack you propose and how it will run — one plain line with the reason ("Node.js and SQLite
+   in Docker: light, stays on your computer") — recorded in `## Decisions`; the user may override.
 
 ## Output contract
 Write `specs/<feature>.md` with exactly these sections, in order: Purpose, Requirements, Scenarios,

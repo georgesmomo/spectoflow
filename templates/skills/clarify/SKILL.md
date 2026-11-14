@@ -61,7 +61,7 @@ top items are Clear, stop asking.
   on what devices, where it runs (their laptop, a server they have, a platform), how many people, how
   sensitive the data. Then **propose the best stack for that context, with the reason**, and let the user
   override. **Where it runs decides the delivery:** their own machine → you will package it in Docker so one
-  command starts it (record it) — `target=local`; a server of theirs → `vps`; a platform → `platform`. Plain words. A stack the user names is a decision to record, not to second-guess unless it clashes with a
+  command starts it (record it) — `target=local`; a server of theirs → `vps`; a platform → `platform`. Plain words. The stack goes to the user in the spec's sign-off at the latest. A stack the user names is a decision to record, not to second-guess unless it clashes with a
   stated constraint.
 
 ### 4. Record each answer in the decision ledger

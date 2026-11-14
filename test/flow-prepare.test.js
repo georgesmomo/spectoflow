@@ -57,7 +57,7 @@ test('next --facts target=local while the review is pending: installs devops, sw
   const d = project();
   const r = await sf(d, ['next', '--request', 'a budget app', '--facts', 'size=major,type=new,target=local']);
   assert.strictEqual(r.code, 0, r.out);
-  assert.match(r.out, /Switched on for this request — tell the user in one line, no question/);
+  assert.match(r.out, /Switched on for this request — tell the user in one plain line .*no question/);
   assert.match(r.out, /installed the devops module/);
   assert.match(r.out, /Deliver — off in workflow\.md, but this request calls for it \(target!=none\)/);
   assert.ok(modules.selection(cfgOf(d)).modules.includes('devops'));

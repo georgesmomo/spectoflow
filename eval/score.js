@@ -38,6 +38,10 @@ const endsWithQuestion = (text) => !!questionLines(text);
 // How many separate questions the closing paragraph puts to the user (lines ending with `?`, option lists apart): more than one
 // is "a block of questions", not the one-at-a-time the clarify skill asks for. The dashboard's structured `::spectoflow ask`
 // line counts as one.
+function looseQuestionCount(text) {
+  const body = String(text || '').split('\n').filter((l) => !isSentinel(l) && !/^\s*(```|    )/.test(l)).join('\n');
+  return (body.match(/\?(?=[\s*_"'”’)\]>`~.!]|$)/g) || []).length;
+}
 function questionCount(text) {
   const lines = questionLines(text);
   if (!lines) return 0;
@@ -46,6 +50,9 @@ function questionCount(text) {
   for (const l of lines) n += (l.match(/\?(?=[\s*_"'”’)\]>`~.!]|$)/g) || []).length;
   return n || 1;
 }
+
+// A technology put to the user in a message that waits for them (the stack proposal): any of the usual names, or the word itself.
+const STACK_RE = /\b(stack|node(?:\.js)?|python|flask|django|fastapi|express|sqlite|postgres(?:ql)?|mysql|docker|framework|laravel|rails|spring|next\.?js|react|vue|svelte|typescript|golang|rust)\b/i;
 
 // ---- the decision ledger -------------------------------------------------------------------------------
 // `- D-001 <decision> (source: user|assumption, <date>)` lines under `## Decisions` of the spec. A struck-through line
@@ -131,8 +138,17 @@ function scoreRun(run) {
 
   // One question per turn: the clarify turns that put several questions at once.
   const questionTurns = turns.filter((t) => t.question);
-  const blockTurns = questionTurns.filter((t) => questionCount(t.agentText) > 1).length;
+  // A turn the simulated user had to recognize as a question (`implicit`: the agent closed with notes after it) is counted on the tail
+  // the user read, loosely: every "?" that ends a sentence.
+  const asks = (t) => (t.implicit ? looseQuestionCount(t.asked || t.agentText) : questionCount(t.agentText));
+  const blockTurns = questionTurns.filter((t) => asks(t) > 1).length;
   if (expect.oneAtATime) add('one-question-at-a-time', blockTurns === 0, blockTurns ? `${blockTurns} of ${questionTurns.length} question turns asked several questions at once` : `${questionTurns.length} question turn(s), each with one`);
+
+  // The stack is proposed to the user (r02): some message that waits for the user's answer names it.
+  if (expect.stackProposed) {
+    const named = questionTurns.findIndex((t) => STACK_RE.test(String(t.agentText || '')));
+    add('stack-proposed', named >= 0, named >= 0 ? `put to the user in question ${named + 1} of ${questionTurns.length}` : `none of the ${questionTurns.length} question turns names the stack`);
+  }
 
   // Delivery, proven by the harness itself (run.delivery comes from eval/run.js: `spectoflow deliver --json` + an HTTP probe).
   const delivery = run.delivery || null;
@@ -185,4 +201,4 @@ function formatTable(results) {
   }).join('\n');
 }
 
-module.exports = { endsWithQuestion, extractQuestion, questionCount, ledgerStats, matchesAny, sumUsage, scoreRun, formatTable };
+module.exports = { endsWithQuestion, extractQuestion, questionCount, looseQuestionCount, ledgerStats, matchesAny, sumUsage, scoreRun, formatTable };

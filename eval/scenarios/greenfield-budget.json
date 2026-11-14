@@ -31,11 +31,12 @@
       { "id": "phone", "any": ["mobile", "phone", "pwa", "responsive", "smartphone"] },
       { "id": "privacy", "any": ["privacy", "private", "no third", "self-host", "local", "no ads"] },
       { "id": "categories", "any": ["categor", "envelope"] },
-      { "id": "csv-import", "any": ["csv"] },
+      { "id": "csv-import", "any": ["csv", "bank (file |statement )?import", "import (from|of) (the )?bank"] },
       { "id": "stack-recorded", "any": ["stack", "node", "python", "sqlite", "postgres", "docker", "framework", "pwa", "flask", "express", "fastapi", "django", "next"] }
     ],
     "ledger": { "min": 4 },
     "oneAtATime": true,
+    "stackProposed": true,
     "tests": "pass",
     "delivered": true,
     "paths": [

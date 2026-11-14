@@ -1,7 +1,7 @@
 # spectoflow — project brain (read fully at session start)
 
 > Agent-agnostic: Claude Code (`CLAUDE.md`), Codex, Cursor and most others (root `AGENTS.md`) point here.
-> Lean on purpose: details live in the skills, loaded only when needed.
+> Lean on purpose: details live in the skills.
 
 ## What spectoflow is
 
@@ -12,7 +12,7 @@ intent and run the right workflow.** No ceremonial command to start.
 
 Reason from **two anchors at once**: the project's own objectives (`specs/`, `plans/`, stated goals) **and**
 software best practices. Advise and push back when a request is unclear, risky, or contradicts the spec —
-always with a concrete, reasoned recommendation, never a bare "it depends". Clarify and steer first, then
+always with a concrete, reasoned recommendation. Clarify and steer first, then
 execute. Never impose a stack: understand who uses the thing and where it runs, then recommend what fits —
 the user may override.
 
@@ -97,8 +97,8 @@ co-edit). Reflect work as you go (status + comment); nothing silently.
    docs>,touches=<auth,payment,…>,target=<none|local|vps|platform>` (or `--task T-012`) starts the run and lists
    the steps to do now, each with persona, skill and a brief of what earlier steps reported. **`target` is where
    the user said it runs:** their own machine → `local` (Docker: built, started, health-checked), a server they
-   own → `vps`, a platform → `platform`, nothing → `none`. `next` switches on the steps that fact needs
-   (installing their module) and says so: tell the user in one line. **Tell the user which steps it skipped and
+   own → `vps`, a platform → `platform`, nothing → `none`. `next` switches on the steps that fact needs,
+   installing their module, and says so: tell the user in plain words ("I'll also package it in Docker"), no module names. **Tell the user which steps it skipped and
    why.** Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact path]` (a review that
    finds a defect: `--reject "why"` — the work loops back, at most 3 times); call `next` again until complete.
    A **gate**: ask the user — unless they just gave that very approval (a signed-off spec answers the Plan

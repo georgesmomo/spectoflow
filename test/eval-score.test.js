@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { endsWithQuestion, extractQuestion, questionCount, ledgerStats, matchesAny, sumUsage, scoreRun, formatTable } = require('../eval/score');
+const { endsWithQuestion, extractQuestion, questionCount, looseQuestionCount, ledgerStats, matchesAny, sumUsage, scoreRun, formatTable } = require('../eval/score');
 
 test('endsWithQuestion: a closing question, with options after it, ignoring sentinel lines and markdown', () => {
   assert.ok(endsWithQuestion('Thanks.\n\nWho will use the app?'));
@@ -108,11 +108,31 @@ test('questionCount: one question per turn, several in a block, an option list i
   assert.strictEqual(questionCount('Done.'), 0);
 });
 
+test('an implicit question (the agent closed with notes) is counted on the tail the user read', () => {
+  const text = '**1. Is it OK to update the existing test?** (D-003)\n\n**2. Do you sign off on the spec?** Your approval is the go-ahead.\n\nIf you answer "yes" to both, I move on.';
+  assert.strictEqual(looseQuestionCount(text), 2);
+  assert.strictEqual(questionCount(text), 0, 'the strict count sees no closing question: that is why the user is asked');
+  const sc = { id: 'g', maxQuestions: 9, expect: { oneAtATime: true } };
+  const r = scoreRun({ scenario: sc, stop: 'done', specText: '', changedPaths: [], tests: { ran: false }, turns: [{ question: true, implicit: true, asked: text, agentText: text }, { question: true, implicit: true, asked: 'Who uses it? Say yes, or decide.', agentText: 'Who uses it? Say yes, or decide.' }] });
+  assert.strictEqual(r.blockTurns, 1);
+  assert.strictEqual(r.checks.find((c) => c.name === 'one-question-at-a-time').pass, false);
+});
+
 test('ledgerStats counts live decisions by source and the superseded ones apart', () => {
   const spec = ['## Decisions', '- D-001 Web app for the household (source: user, 2026-11-12)', '- ~~D-002 Cents~~ → D-003',
     '- D-003 Decimal euros (source: assumption, 2026-11-12)', 'D-004 not a list item', '* D-005 Phone first (source: user)'].join('\n');
   assert.deepStrictEqual(ledgerStats(spec), { count: 3, user: 2, assumption: 1, superseded: 1 });
   assert.deepStrictEqual(ledgerStats(''), { count: 0, user: 0, assumption: 0, superseded: 0 });
+});
+
+test('scoreRun: the stack must be put to the user in a message that waits for their answer', () => {
+  const sc = { id: 'g', maxQuestions: 9, expect: { stackProposed: true } };
+  const base = { scenario: sc, stop: 'done', specText: '', changedPaths: [], tests: { ran: false } };
+  const silent = scoreRun({ ...base, turns: [{ question: true, agentText: 'Who uses it, and on which devices?' }, { question: true, agentText: 'Do you sign off on this spec? It is a shared web app.' }, { question: false, agentText: 'Built with Node.js and SQLite.' }] });
+  assert.strictEqual(silent.checks.find((c) => c.name === 'stack-proposed').pass, false, 'naming it only in the final report is not proposing it');
+  const asked = scoreRun({ ...base, turns: [{ question: true, agentText: 'Who uses it?' }, { question: true, agentText: 'I would build it with Node.js and SQLite in Docker, because it is light. OK?' }] });
+  assert.strictEqual(asked.checks.find((c) => c.name === 'stack-proposed').pass, true);
+  assert.match(asked.checks.find((c) => c.name === 'stack-proposed').detail, /question 2 of 2/);
 });
 
 test('scoreRun: the ledger, one-question-at-a-time and delivery checks', () => {
