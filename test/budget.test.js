@@ -313,10 +313,13 @@ test('a USD budget stops the agent mid-run once an earlier run taught the cost p
     // 2) the same agent with a 0.015 ceiling: each message is worth ≈ 0.01, the second crosses it
     setBudgets(d, { perRun: 0.015 });
     env({ STF_STREAM: 8, STF_COST: 0.08 });
-    const t0 = Date.now();
     const { end } = await runToEnd(d, { prompt: 'second', agent: 'claude' });
-    assert.ok(Date.now() - t0 < 700);
     const run = lastRun(d);
+    // Stopped half way, not after the 8 steps — proved by what happened, not by a wall-clock bound (which fails on a loaded machine):
+    // the process was killed (a finished run exits with code 0, a killed one has none), only the messages up to the crossing were
+    // counted (≈ 0.01 each: two of eight, see the cost bound below), and the usage is flagged partial.
+    assert.strictEqual(end.code, null, 'the agent was stopped, it did not finish by itself');
+    assert.strictEqual(run.usage.partial, true);
     assert.strictEqual(run.status, 'stopped');
     assert.deepStrictEqual([run.budget.metric, run.budget.estimated, run.budget.scope], ['usd', true, 'run']);
     assert.match(run.budget.message, /≈ \$0\.0\d+ of \$0\.015, estimated from the tokens so far/);

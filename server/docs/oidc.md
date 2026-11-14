@@ -37,6 +37,34 @@ These are the usual shapes; the page's **Check the provider** button reads `<iss
 (its signing algorithms, token endpoint authentication methods) before anything is saved. The provider must offer the authorization code
 flow, PKCE with `S256`, and sign ID tokens with **RS256** or **ES256** (every provider listed does; HS256 and `none` are refused on purpose).
 
+### Keycloak, step by step
+
+Verified against Keycloak 26 (`quay.io/keycloak/keycloak:26.0.7`):
+
+1. In the realm: **Clients → Create client**, type *OpenID Connect*, a client id (for example `spectoflow`). Turn **Client authentication** on
+   (a confidential client) and keep **Standard flow** on; the other flows can be off. Under *Advanced*, setting *Proof Key for Code Exchange
+   Code Challenge Method* to `S256` is good practice (this server always sends it).
+2. **Valid redirect URIs**: `<BASE_URL>/auth/oidc/callback`, exactly. The client's **Credentials** tab holds the secret.
+3. The default client scopes already include `email` and `profile`; nothing else to add. Realm keys are RS256 by default.
+4. In **/admin/sso**: issuer `https://<host>/realms/<realm>` (older Keycloak versions put `/auth` in front of `/realms`: use what
+   `https://<host>/realms/<realm>/.well-known/openid-configuration` says in `issuer`), the client id and secret, **Check the provider**, then Save.
+5. **Keycloak sends `email_verified` per user, and a user created by an administrator is not verified unless someone ticks *Email verified*** (or
+   the realm's *Verify email* login setting makes people confirm it at their first sign-in). An unverified e-mail is refused when linking
+   to an existing account, and for creating one unless "Create accounts from unverified e-mails" is on — the login page says "Your provider
+   does not say your e-mail is verified".
+
+A wrong client secret is not noticed when you save (the check reads the discovery document only): the first sign-in ends on the login page
+with "Single sign-on did not complete", and the audit log says why (`the provider refused the sign-in code (unauthorized_client)`). A redirect URI
+that does not match is refused by Keycloak itself, on its own error page, before anyone comes back here.
+
+### Trying it on your own machine
+
+With `--insecure-dev` the server runs on `http://127.0.0.1:3000` without a `BASE_URL` (the redirect URI is then
+`http://127.0.0.1:3000/auth/oidc/callback`), and a provider on `http://localhost:…` or `http://127.0.0.1:…` is accepted without https — for example
+`docker run -p 127.0.0.1:8089:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:26.0.7 start-dev`
+(issuer `http://127.0.0.1:8089/realms/<realm>`; use the same host name in the issuer and in the address your browser visits, because Keycloak builds
+the issuer from the request). Set `SPECTOFLOW_VAULT_KEY` (`node cli.js vault key`); without one, `--insecure-dev` seals the secret with a key that lives only in that process, so it is lost at the next restart. Never do this on a reachable host.
+
 ## What you set
 
 | Setting | Meaning |
@@ -101,9 +129,19 @@ Keep that account's password offline, and sign in with it only when you must: it
 - The server does not map provider groups or claims to roles: new accounts get the one default platform role; project roles come from sharing,
   as before.
 - Only the authorization code flow with `RS256` / `ES256`. Providers that can only sign with HS256 or `none` are refused when you save.
-- The provider's endpoints are fetched by the server over https (http only for `localhost` under `--insecure-dev`), without following
+- The provider's endpoints are fetched by the server over https (http only for `localhost` / `127.0.0.1` under `--insecure-dev`), without following
   redirects, with a 10-second timeout and a 1 MB cap. The issuer is set by a Platform Admin, who is trusted with it: there is no
   protection against a provider URL pointing at an internal address.
-- Verified against the specifications and a local test provider with real RSA and EC keys. **Not run against a real Google, Entra, Okta,
-  Keycloak or GitLab** from the test suite — each has quirks (Entra's missing `email_verified`, Auth0's trailing-slash issuer) that the
+- Verified against the specifications, a local test provider with real RSA and EC keys, and **a real Keycloak 26.0.7** (see below). **Not run
+  against a real Google, Entra, Okta or GitLab** — each has quirks (Entra's missing `email_verified`, Auth0's trailing-slash issuer) that the
   settings above are there for; try yours with the **Check the provider** button and a test account before turning "Single sign-on only" on.
+
+### What was run against Keycloak
+
+Real headless Chrome, a real realm, a confidential client, three users: the full sign-in (login page, Keycloak's form, back, signed in; user,
+identity and audit rows; an authenticated page); a second sign-in finding the linked identity; an unverified e-mail refused (creating and
+linking); a verified e-mail linking to an existing account whose own e-mail was never verified (password thrown away, open session closed);
+a wrong client secret (clear failure, reason in the audit log); **Single sign-on only** with the break-glass administrator (password form
+hidden, `/login?breakglass=1`, everyone else refused with the generic 401, sign-up closed); and a realm key rotation (a new key published,
+the next sign-in verified against it). The rotation turned up one real bug, fixed in server 0.8.1: the "at most once a minute" allowance
+was also used up by the routine first read of the key set, so a key rotated within a minute of someone's sign-in failed the next sign-in once.

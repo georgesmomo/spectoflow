@@ -148,7 +148,7 @@ async function registerOidc(app, { db, vault, audit, baseUrl, insecureDev, resol
     const secretEnvelope = norm.clearSecret && !norm.newSecret ? null : norm.newSecret ? vault.encrypt(norm.newSecret, 'oidc-client-secret', 'singleton') : undefined;
     const saved = await db.saveOidcConfig(norm.config, { secretEnvelope, updatedBy: req.user.id });
     service.clearCaches();
-    await audit.record(req, { action: 'oidc.config_set', detail: { issuer: saved.issuer, enabled: saved.enabled, oidcOnly: saved.oidcOnly, autoProvision: saved.autoProvision, linkExisting: saved.linkExisting, trustUnverifiedEmail: saved.trustUnverifiedEmail, domains: saved.allowedDomains.length, secretChanged: !!norm.newSecret || norm.clearSecret } });
+    await audit.record(req, { action: 'oidc.config_set', detail: { issuer: saved.issuer, enabled: saved.enabled, oidcOnly: saved.oidcOnly, autoProvision: saved.autoProvision, linkExisting: saved.linkExisting, trustUnverifiedEmail: saved.trustUnverifiedEmail, domains: saved.allowedDomains.length, clientAuthChanged: !!norm.newSecret || norm.clearSecret } });
     return { ...(await view(req)), ...(disc ? { discovery: summaryOf(disc) } : {}), ...(warning ? { warning } : {}) };
   });
   app.delete('/api/admin/oidc', async (req, reply) => {

@@ -40,7 +40,7 @@ the ADF description becomes `specs/jira/<KEY>.md` (`adfToMarkdown`), status CATE
 jira.statusMap`), and the note `source: KEY <url>` is the link AND the idempotency key (key + host); `--update` only moves forward. Jira text is data: titles
 cannot carry `@owner ~level %status`, links are http(s)/mailto only, keys are validated.
 
-**Server 0.8.0 — OIDC** (`server/src/oidc.js` protocol, `oidc-login.js` account resolution, `routes/oidc.js`, migration `0014`: `oidc_config`,
+**Server 0.8.1 (0.8.0 — OIDC, run for real against Keycloak 26, D88: the JWKS refetch allowance no longer counts the first read)** (`server/src/oidc.js` protocol, `oidc-login.js` account resolution, `routes/oidc.js`, migration `0014`: `oidc_config`,
 `user_identities`, `oidc_flows`, `users.break_glass`, permission `platform.manage_sso`; docs `server/docs/oidc.md`). Authorization code + PKCE S256 + state +
 nonce; discovery (issuer must match exactly), JWKS cache with one rotation refetch per minute; the ID token is validated with `crypto` — RS256 / ES256 only,
 `none` / HS* / `crit` refused, `iss` / `aud` / `azp` / `exp` / `iat` / `nbf` / `nonce` / `sub` / `at_hash`. A sign-in is tied to the browser that began it
