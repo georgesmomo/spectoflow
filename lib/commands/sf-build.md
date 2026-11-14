@@ -11,6 +11,6 @@ Take that task from `plans/*.md` — or the next unfinished one when none is nam
 flow: `spectoflow next --task <id> --from develop` (add `--facts type=…,touches=…` when you know them) lists
 the steps to do now; do each with its skill — `.spectoflow/skills/implement`, and the tests with
 `.spectoflow/skills/write-tests` — then `spectoflow done <step> --summary "…"`, and call `spectoflow next`
-until the run is complete. Announce every step it skipped, with its reason. Small Conventional Commits, no
+until the run is complete. Say the "Tell the user" line it prints (what it skips, and why). Small Conventional Commits, no
 scope creep; set the task's status as you go and flip it to done only when the tests pass. If there is no plan
 yet, say so and offer `/sf-plan`. Policy gates (`.spectoflow/policy.md`) still apply. When done, suggest `/sf-check`.

@@ -51,7 +51,7 @@ written by code; `spectoflow context --refresh` rewrites only the lines marked `
   way to run the app and the card shows none, add under **Project** exactly `- Test: <command>` and
   `- Run: <command>` — a plain command, no pipes.
 - **Which memory?** The user → second brain; the project → this file; nothing personal here, never secrets.
-  Requirements go in specs, work in plans, decisions in the spec's `## Decisions`.
+ 
 
 ## Where things live
 
@@ -98,12 +98,13 @@ co-edit). Reflect work as you go (status + comment); nothing silently.
    the steps to do now, each with persona, skill and a brief of what earlier steps reported. **`target` is where
    the user said it runs:** their own machine → `local` (Docker: built, started, health-checked), a server they
    own → `vps`, a platform → `platform`, nothing → `none`. `next` switches on the steps that fact needs,
-   installing their module, and says so: tell the user in plain words ("I'll also package it in Docker"), no module names. **Tell the user which steps it skipped and
-   why.** Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact path]` (a review that
+   installing their module, and says so: tell the user in plain words ("I'll also package it in Docker"), no module names. **Say its "Tell the user" line** (what it
+   skips and why) before the first step. Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact path]` (a review that
    finds a defect: `--reject "why"` — the work loops back, at most 3 times); call `next` again until complete.
    A **gate**: ask the user — unless they just gave that very approval (a signed-off spec answers the Plan
-   gate) — then `spectoflow flow approve <step>` (a policy gate: wait for them). Blocked or interrupted: tell the
-   user, then `flow resume|abort`. A step the user turns down: `flow skip <step>`.
+   gate) — then `spectoflow flow approve <step>`. A **policy** gate or sign-off is theirs alone (your shell is
+   refused): say what `next` tells you to say — the dashboard's Approve button, or a command in a terminal of
+   their own — wait, then `next`. Blocked or interrupted: tell the user, then `flow resume|abort`. A step the user turns down: `flow skip <step>`.
 6. **Policy** binds every mode: `done` refuses forbidden paths / too many files, `next` a spent budget.
 
 ## New / empty project → Intake
@@ -116,12 +117,10 @@ what you want to know and give the dashboard's URL, running or not.
 
 ## Customize spectoflow itself — dashboards, skills, agents
 
-A request to **add/create a dashboard, a skill or an agent** for the project ("add a dashboard that shows my
-architecture") goes to the `framework-curator` agent (capability `customization`): **`generate-dashboard`** (a
-declarative block spec, never raw HTML → `.spectoflow/dashboards/<id>.json`), **`generate-skill`**
-(`.spectoflow/skills/<slug>/SKILL.md`, grounded in cited standards), **`generate-agent`**
-(`.spectoflow/agents/<slug>.md`) or **`propose-customizations`** ("Auto"). Clarify first when vague; mode and
-policy apply.
+A request to **add a dashboard, a skill or an agent** goes to the `framework-curator` agent (capability
+`customization`): `generate-dashboard` (a declarative block spec, never raw HTML → `.spectoflow/dashboards/<id>.json`),
+`generate-skill` / `generate-agent` (grounded in cited standards) or `propose-customizations` ("Auto").
+Clarify first when vague; mode and policy apply.
 
 ## Workflow, capabilities, agents, skills
 
@@ -158,7 +157,6 @@ destructive migration, security). Mode sets routine friction; policy is non-nego
 
 ## Dashboard
 
-`spectoflow dashboard` (default http://localhost:4319, `--port=NNNN` overrides) — part of the spectoflow
-package, not of this project. On the first request of a session check whether it runs (`spectoflow dashboard
+`spectoflow dashboard` (default http://localhost:4319, `--port=NNNN` overrides). On the first request of a session check whether it runs (`spectoflow dashboard
 status`, as a plain command, never assume) — unless the user declined or `config.json` → `dashboard.autostart`
 is `false`. If not, start it **detached** and share the URL.

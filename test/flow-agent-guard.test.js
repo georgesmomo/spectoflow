@@ -63,7 +63,7 @@ test('next: a step behind a policy gate is not handed out — the user is asked,
   assert.strictEqual(j.status, 'awaiting_approval');
   const t = await sf(d, ['next']);
   assert.match(t.out, /NOT handed out/);
-  assert.match(t.out, /Ask the user/);
+  assert.match(t.out, /Tell the user, in these words/);
 });
 
 test('next: other steps are still handed out beside a gated one (exit 0), and the gated one is flagged', async () => {
