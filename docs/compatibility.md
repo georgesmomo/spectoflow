@@ -7,8 +7,8 @@ report it.
 The short version:
 
 - **Your work is never rewritten.** `specs/`, `plans/`, `.spectoflow/workflow.md`, `.spectoflow/config.json`, `.spectoflow/memory.md`,
-  your own agents and skills, your code: `spectoflow update` does not touch them (it reads the first two and moves a few
-  settings out of `config.json`, nothing more — see below).
+  your own agents and skills, your code: `spectoflow update` does not write them (the one exception: it moves a few per-viewer
+  settings out of `config.json` — see below).
 - **A project created by any 0.x release is brought to the current one by `spectoflow update`**, without losing an edit. A kit file you
   edited stays yours; the new version is written next to it as `<file>.new`.
 - **The formats below are stable across the whole 1.x line.** They only grow (new optional keys, new rule kinds); an existing file keeps

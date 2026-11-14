@@ -3,7 +3,45 @@
 This repository is the **source of spectoflow**, an agent-agnostic spec-driven development (SDD)
 framework with a real-time local control plane. This file orients you to **build spectoflow itself**
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
-`docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D89), `docs/ROADMAP.md` (what's next).
+`docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D90), `docs/compatibility.md` (what 1.0 guarantees — read before changing a format, a flag or a config key), `docs/ROADMAP.md` (what's next).
+
+## What exists (v1.0.0-rc.1 — see DECISIONS D90)
+
+**Phase 8b, stabilisation: the release candidate.** Root and server are both `1.0.0-rc.1`; nothing is published (npm would take it as `@next`, no tag, no GitHub release).
+
+**A person can approve a policy gate for a run their own agent started.** Measured with real TUIs driven through a pty: a `!` command typed inside Claude Code 2.1.322
+and inside Codex 0.166.0 runs with NO terminal (all three streams are pipes), exactly like an agent's shell — so `! spectoflow flow approve` is refused by the terminal
+check (`lib/flow/cli.js` `ttyApprove`, unchanged). What works: a terminal window of the user's own, and now the dashboard — whose Approve button only resolved the in-memory
+gate of a *dashboard-driven* orchestration (`orchestrate.approve` → `orchestrator.submitDecision`) and answered 409 for a run started by `spectoflow next`. New: op `flow.approve`
+(`POST /api/flow/approve`, `ops.js`; **local only**, in `LOCAL_ONLY` of `test/relay-ops.test.js`): reads the stored run, acts only on `driver:'agent'`, approves or cancels the waiting
+step, takes the folder snapshot `done` compares with (`agent-guard.takeBase`), refuses a remote caller and any request that is not a browser page's own fetch
+(`Sec-Fetch-Site: same-origin` → `ctx.browser`, `handlers.js` — a speed bump against an agent's `curl`, not a wall against a hostile one, said so). UI (`public/app.js`):
+`agentGate()` → an Approve / Cancel card in both chat surfaces (`renderApproval`) and in the Workflow run bar, a notification, nothing online. `next` / `done` / the refusal of
+`flow approve` hand the agent **the words to say** (`approvalLines`: the dashboard button, or `cd <project> && spectoflow flow approve <step>` in a second terminal window; do not
+approve it yourself; then `next`); `next --json` → `refused[].say` and `.approve.command`; the person at the terminal reads "go back to your agent and tell it to carry on".
+
+**`next` announces what it skips** (`lib/flow/announce.js`): ONE sentence at the start of a run — "Skipping Brainstorm and Analysis: small change." — for a `when` that does not hold
+(explained by the facts that failed, not the raw condition), a step off that the facts call for whose module is not installed ("optional, not installed in this project") or that is
+switched off ("switched off in your workflow"); `FACT_DRIVEN` steps (Deliver, Security review) keep their own "ask" message; an off step the facts do not call for is not mentioned.
+`--json` → `announcement` + `announcementItems` (`announce` kept). The brain and `/sf`, `/sf-build` say to relay it. Caps: `SPECTOFLOW.md` 11,899 / 12,000 bytes, core install 79,839 / 80,000.
+
+**Compatibility guarantees.** `docs/compatibility.md` (the contract: markdown formats, the update model and its four migrations, CLI + exit codes + `--json` keys only ever added, config keys,
+the `::spectoflow` protocol and ask protocol, relay op names and frames, server migrations; what is NOT guaranteed; deprecation policy: removals only in a major, announced one minor ahead).
+`test/upgrade-compat.test.js` upgrades five fixtures with the real `spectoflow update` — the trimmed output of the REAL `init` of 0.23.5, 0.27.2, 0.31.1, 0.36.0 and 0.43.0
+(`test/fixtures/legacy/`, recorded from the tags / commits by `scripts/record-legacy-fixtures.js`; before a release changes a format, record the previous release and add it): each
+gets a user's work and edits and must end working (`project.read`, `spectoflow policy`, `next` / `done` through its old `workflow.md` to the end) with all of it intact. Found and
+fixed: `update` never added `.spectoflow/runs/` to `.gitignore` (every run showed in `git status` and counted for `limit files`); a `workflow.md` of bare step names (the oldest format,
+what `demo/` had) gave steps with no persona — `lib/flow/resolve.js` `KIT_STEPS` now maps a step with no capability and a kit name to the kit's capability and skill (the file is not
+rewritten); the dashboard's update banner compared `1.0.0-rc.1` as `1.0.0` (`semverLess` understands a prerelease).
+
+**Docs.** README rewritten around the solo path (install → `init` → "I want a budget app" → questions → delivered app, with the real numbers of `docs/eval-1.0.md`), then the team server;
+`docs/ARCHITECTURE.md` rewritten (flow engine, governance, ask protocol, delivery, hub, memories, server); `docs/ROADMAP.md` (post-1.0 from the known limits of D84–D90);
+`docs/migration-1.0.md`; `CHANGELOG.md` (0.35 → 1.0.0-rc.1). `demo/` refreshed with `spectoflow update` (0.31.0 → 1.0.0-rc.1; its `workflow.md` is the kit's now, `agents: ["claude"]` pinned in its config).
+
+**Verified:** root 1060/1060, server 269/269, leak guard green; the approve card, its click and its removal in headless Chrome; a real hub over HTTP (a script is refused, a page's fetch accepted); `!`
+under real Claude Code and Codex TUIs. A real run after these changes (Claude Code with Sonnet, a Haiku user, the brownfield-login scenario: PASS, 4 questions, $0.70, 3m20s): the agent relayed the announcement sentence, installed the security module and switched the review on because the task touches auth, stopped at the Plan gate for the spec's sign-off, and at the Security review's policy gate said — nearly word for word — what `next` hands it (the dashboard button, or `cd <project> && spectoflow flow approve security-review` in a second terminal) without running `flow approve` itself; one run, not a statistic, and the scorer still flagged 2 turns with several questions at once. **NOT verified:** Codex end to end, MySQL / PostgreSQL, a live GitHub / GitLab, a real agent following the new approval wording over many runs.
+Open issues are in `docs/ROADMAP.md`: session expiry / back-channel logout, group → role mapping, several OIDC providers, MySQL / PostgreSQL migration tests, dashboard "started by", bundled
+questions, a long-running server under the permission profile, a host-side approval confirmation.
 
 ## What exists (v0.44.0 — see DECISIONS D89)
 
@@ -1228,29 +1266,31 @@ header (theme-swapped); a redesigned **Workflow** (numbered step cards + connect
 ## Run & test
 
 ```bash
-node bin/spectoflow.js init /tmp/try        # scaffold a project (framework only)
+node bin/spectoflow.js init /tmp/try        # scaffold a project (core install)
 node bin/spectoflow.js dashboard            # from /tmp/try: registers it and starts/joins the hub → http://localhost:4319
 node bin/spectoflow.js config               # global defaults, dashboard URL/path
 cd demo && node ../bin/spectoflow.js dashboard   # or preview with the demo
-npm test
+TMPDIR=/some/disk/folder npm test           # root suite (~1,060 tests, ~90 s); /tmp is often a small tmpfs, and `scripts/test.js` fails a run that leaks a temp folder
+node --test test/foo.test.js                # one file
 ```
-The storage engine is unit-testable directly (parse/serialize/granular write) — see how `store.js`
-round-trips in `docs/ARCHITECTURE.md`. Add real tests as part of the next milestones.
+The storage engine is unit-testable directly (parse/serialize/granular write) — see `docs/ARCHITECTURE.md`. A change to a format, a flag, a config key or an op name
+needs a look at `docs/compatibility.md` and, if it moves a format, a new fixture in `test/fixtures/legacy/` (`scripts/record-legacy-fixtures.js`). The reference scenarios against a
+real agent (`node eval/run.js --agent=claude --scenario=bugfix`, `eval/README.md`) cost real money and are never part of `npm test`.
 
-**`server/` (the online-dashboard relay + accounts, sub-projects C1+C2/C3)** is a separate application
-with its own dependencies — not covered by the root `npm test` (scoped to `test/`, never
-`server/test/`). Run it locally against SQLite (see `server/README.md` for the full picture, including
-MySQL/PostgreSQL and `--insecure-dev`):
+**`server/` (the online-dashboard relay + accounts, repositories, vault, OIDC)** is a separate application with its own dependencies — not covered by the root `npm test` (scoped to
+`test/`, never `server/test/`). Run it locally against SQLite (see `server/README.md` for the full picture, including MySQL/PostgreSQL, the vault key and `--insecure-dev`):
 ```bash
 cd server && npm install
 DATABASE_URL=sqlite:./data/spectoflow.db node cli.js migrate
-node src/index.js --insecure-dev            # http://localhost:3000, no BASE_URL/SMTP required (127.0.0.1 only)
-# open http://localhost:3000/signup and create the first account (becomes Platform Admin automatically)
+BASE_URL=http://localhost:3000 DATABASE_URL=sqlite:./data/spectoflow.db node src/index.js   # or: node src/index.js --insecure-dev (127.0.0.1 only, no BASE_URL / SMTP needed)
+# create the first administrator ON PURPOSE — signing up first does not make anyone Platform Admin on a real instance (D80):
+DATABASE_URL=sqlite:./data/spectoflow.db node cli.js admin create --email="you@example.com"      # asks for a password
+# (under --insecure-dev, and only there, the first signup at /signup still becomes Platform Admin)
 DATABASE_URL=sqlite:./data/spectoflow.db node cli.js token create --name="my laptop" --owner-email="you@example.com"
-npm test                                     # server/'s own suite, incl. a real end-to-end test
+TMPDIR=/some/disk/folder npm test            # server/'s own suite (~270 tests), incl. a real end-to-end test
 ```
-Then, from a `spectoflow` project on the machine that created the token: `spectoflow dashboard login
---url=http://localhost:3000 --token=<spf_…>` then `spectoflow dashboard publish`.
+Then, from a `spectoflow` project on the machine that created the token: `spectoflow dashboard login --url=http://localhost:3000 --token=<spf_…>` then `spectoflow dashboard publish`.
+Storing a member's agent API key needs `SPECTOFLOW_VAULT_KEY` (`node cli.js vault key`; `--insecure-dev` makes an ephemeral one).
 
 ## How to work here
 
