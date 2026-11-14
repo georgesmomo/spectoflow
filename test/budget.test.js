@@ -264,9 +264,9 @@ test('a TOKEN budget stops the agent mid-run: cleanly, with the reason, and what
   const d = project({ budgets: { tokens: { perRun: 5000 } } });
   env({ STF_STREAM: 8, STF_GAP_MS: 150 });
   try {
-    const t0 = Date.now();
     const { events, end } = await runToEnd(d, { prompt: 'long job', agent: 'claude' });
-    assert.ok(Date.now() - t0 < 1000, `stopped half way, not after the 8 steps (${Date.now() - t0}ms)`);
+    // "stopped half way, not after the 8 steps" is what the status and the booked tokens below say (a stop after the 2nd message of 8) —
+    // not a wall-clock bound, which a loaded machine (a process that takes a second to start) turns into a flake.
     const run = lastRun(d);
     assert.strictEqual(run.status, 'stopped');
     assert.strictEqual(run.stopReason, 'budget-exceeded');
