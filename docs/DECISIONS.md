@@ -3032,3 +3032,16 @@
   vérifié, liaison et mot de passe jeté, état rejoué / autre navigateur / forgé, jetons trafiqués, fournisseur qui refuse, SSO seul + compte de
   secours, secret introuvable partout, rotation, CLI, migration) ; les tests qui épinglaient la chaîne de migrations et le catalogue de
   permissions (16 lignes) ont été mis à jour.
+
+- **Vérifié avec Keycloak (serveur 0.8.1).** Le SSO a été essayé pour de vrai contre Keycloak 26.0.7 (Docker, `start-dev`), un royaume, un client
+  confidentiel, trois utilisateurs, et Chrome sans interface piloté par le protocole DevTools : connexion complète (bouton, formulaire de Keycloak,
+  retour, session ; ligne `users`, `user_identities`, audit), seconde connexion par l'identité liée, e-mail non vérifié refusé (création et liaison),
+  liaison d'un compte local dont l'e-mail n'avait jamais été vérifié (mot de passe jeté, session ouverte fermée), mauvais secret client (message
+  générique, raison dans l'audit), « SSO seul » avec le compte de secours, rotation des clés du royaume. Un vrai défaut trouvé : la fenêtre « une
+  relecture du JWKS par minute » était aussi consommée par la première lecture ordinaire, donc une clé tournée moins d'une minute après la
+  connexion de quelqu'un faisait échouer la suivante ; seules les relectures déclenchées par un `kid` inconnu comptent désormais (test de
+  régression). Autre défaut : l'entrée d'audit `oidc.config_set` perdait l'indication « le secret a-t-il changé » (la clé `secretChanged` était
+  masquée par la rédaction des clés « secret ») ; elle s'appelle `clientAuthChanged`. `server/docs/oidc.md` gagne une recette Keycloak pas à pas
+  (client confidentiel, URI de redirection, `email_verified` par utilisateur, issuer), un essai en local sous `--insecure-dev`, la précision qu'un
+  mauvais secret ne se voit qu'à la première connexion, et la liste de ce qui a été exécuté. Côté racine : le test budget « USD » n'affirme plus un
+  temps mur (`< 700` ms, faux sous charge) mais ce qui s'est passé (agent tué, code de sortie absent, usage partiel, coût borné).
