@@ -5,7 +5,7 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D90), `docs/compatibility.md` (what 1.0 guarantees — read before changing a format, a flag or a config key), `docs/ROADMAP.md` (what's next).
 
-## What exists (v1.0.0-rc.2 — see DECISIONS D91, D92, D93, D94; nothing published)
+## What exists (v1.0.0-rc.3 — see DECISIONS D91, D92, D93, D94; nothing published)
 
 **D94 — the dashboard follows an agent into its own git worktree.** Claude Code's auto mode builds in `.claude/worktrees/<name>`; `lib/follow.js` (`git worktree list --porcelain`, `worktree.listAll`) picks the worktree whose unmerged
 spectoflow work is newer than the checkout's (rule in the file header and D94; task worktrees `spectoflow/<id>` never) and `viewRoot` makes `project.read`, the Files / memory / task ops and the hub's project list read and write there

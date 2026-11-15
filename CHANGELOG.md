@@ -7,7 +7,7 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
-## 1.0.0-rc.2 — after the first real run of the release candidate (D91, D92, D93, D94)
+## 1.0.0-rc.3 — after the owner's first two real runs (rc.2 = D91, D92; rc.3 adds D93, D94; `.claude/worktrees/` gitignored)
 
 ### The agent's own git worktree, task history, who is working (D94)
 
