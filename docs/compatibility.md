@@ -21,7 +21,7 @@ These are the files people write and commit. A 1.x release reads every file a 0.
 
 | File | Contract |
 |---|---|
-| `specs/*.md`, `plans/*.md` (folders: `config.json` → `specsDir` / `plansDir`, else `specs/` or `spec/`, `plans/` or `plan/`) | A task is a checkbox line: `- [ ] T-012 Title @owner ~level %status` — `[x]` done · `~level` is `quick`, `standard` or `major` · `%status` is `in_progress`, `to_validate`, `to_analyze` or `blocked` (absent = todo; the usual synonyms — `%in-progress`, `%doing`, `%review`, `%to-validate` … — are read as these, and a line rewritten by spectoflow gets the canonical word). Comments are indented `- note: …` sub-bullets. `## ` headings are phases. Writes are granular: one line at a time, every other byte kept. |
+| `specs/*.md`, `plans/*.md` (folders: `config.json` → `specsDir` / `plansDir`, else `specs/` or `spec/`, `plans/` or `plan/`) | A task is a checkbox line: `- [ ] T-012 Title @owner ~level %status` — `[x]` done · `~level` is `quick`, `standard` or `major` · `%status` is `in_progress`, `to_validate`, `to_analyze` or `blocked` (absent = todo; the usual synonyms — `%in-progress`, `%doing`, `%review`, `%to-validate` … — are read as these, and a line rewritten by spectoflow gets the canonical word). Comments are indented `- note: …` sub-bullets; the history of a task is `- log: <time> <from> → <to> @<who> · <note>` sub-bullets (written by spectoflow; read as the task's history, never as comments). `## ` headings are phases. Writes are granular: one line at a time, every other byte kept. |
 | `specs/*.md` → `## Decisions` | The decision ledger: `- D-001 <decision> — source: user|assumption`. Ids are never reused. |
 | `.spectoflow/workflow.md` | One step per line: `- [x] Name (optional) {key:value …}` — `[x]` is on, `[ ]` is off. Keys, all optional: `cap`, `skill`, `policy` (= `gate:policy`), `id`, `needs`, `when`, `required`, `gate` (`user` or `policy`), `check` (`test`, `health`, `artifact`), `on-reject` + `max`, `profile` (`read`, `build`, `deliver`). A file with none of the optional keys (every file written before 0.37) runs as the straight line it always was. An unknown key is a warning, not a failure. |
 | `when:` conditions | `fact op value`, joined by `&&` and `||` (no parentheses). Facts: `size` (`quick` < `standard` < `major`), `type` (`new`, `feature`, `bugfix`, `refactor`, `docs`), `touches` (a list), `target` (`none`, `local`, `vps`, `platform`), `rigor` (`prototype` < `product` < `critical`), `mode`. Operators: `=` `!=` and, on ordered facts, `>=` `<=` `>` `<`. New facts and values may be added; none is removed or changes meaning. |
@@ -65,7 +65,7 @@ with `profile: core` (the light install) or modules stays as installed — `upda
 Every command in `spectoflow help` and every flag listed there is stable: `init`, `update`, `modules`, `add`, `remove`, `status`,
 `config`, `dashboard` (+ `init`, `status`, `stop`, `restart`, `login`, `logout`, `publish`, `unpublish`, `create`, `validate`),
 `projects`, `brain` (+ `setup`), `skill|agent create`, `list`, `agents`, `skills`, `workflow` (+ `suggest`, `enable`), `context`,
-`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `log`), `task` (`start`, `finish`, `done`, `block`, `todo`, `list`), `tab` (`list`, `enable`, `disable`), `ask` (question, `--option`, `--answer`, `--wait`, `--status`, `--cancel`, `--how`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
+`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `log`), `task` (`start`, `finish`, `done`, `block`, `todo`, `list`; `--note`, `--by`), `bring`, `tab` (`list`, `enable`, `disable`), `ask` (question, `--option`, `--answer`, `--wait`, `--status`, `--cancel`, `--how`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
 A flag may be added; none is removed or changes meaning within 1.x. `init` makes ONE initial commit of spectoflow's own files when the folder is a git
 repository with no commit yet, or no repository at all (`--no-commit` skips it; a repository that has commits is never touched, and your own
 files are never committed).
@@ -74,7 +74,7 @@ files are never committed).
   the message says why); `2` what was named does not exist (no such step or run). An agent can branch on them.
 - **`--json` output** (`next`, `done`, `flow status`, `deliver`, `policy`, `context`) is for scripts: keys are only ever **added**.
   `next --json` carries, among others: `run`, `ready`, `awaiting`, `done`, `status`, `announce`, `announcement`, `briefs`, `refused`
-  (with `approve` and `say` for a policy gate), `assumed` (the facts nobody gave, with the value assumed and why), `hints` and `tasksStarted`.
+  (with `approve` and `say` for a policy gate), `assumed` (the facts nobody gave, with the value assumed and why), `hints`, `tasksStarted`, `by` (who the agent said it is, `next --by <agent> --model <id>`) and `worktree` (when run inside an agent's own git worktree).
 - **The text output** of `next`, `done` and the other commands is written for an agent or a person to read. Its **wording is not a
   contract** — parse `--json`, not the prose.
 

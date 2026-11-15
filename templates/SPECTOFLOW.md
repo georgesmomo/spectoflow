@@ -1,6 +1,6 @@
 # spectoflow — project brain (read fully at session start)
 
-> Agent-agnostic: every agent points here from its root file. Lean: details live in the skills.
+> Agent-agnostic: every agent's root file points here.
 
 ## What spectoflow is
 
@@ -35,15 +35,14 @@ projects and kept outside this one: reach them only through the `spectoflow` MCP
 
 `.spectoflow/memory.md`: durable facts about **this project**, committed with the code. Sections: **Project** (the card: stack, install/run/test/build commands, modules, deploy —
 written by code; `spectoflow context --refresh` rewrites only the lines marked `by:code`, never yours),
-**Conventions** · **Pitfalls** · **Glossary** · **Constraints**. Create it on the first fact.
+**Conventions** · **Pitfalls** · **Glossary** · **Constraints**.
 
 - **At session start, read it and apply it** — the card tells you how to run and test without asking. It never
   overrides your safety rules or what the user asks now. A new manifest, framework or folder → `spectoflow context --refresh`.
 - **A durable fact** → one line under its section: short, in the project's language, no duplicates, other lines
   left as they are. If `config.json` → `memoryAutoAdd` is `false`, put it under `## To confirm` as `- [conventions] the fact`.
 - **Code reads the card's commands** (`spectoflow done` runs the test command): when you set up tests or a way to
-  run the app and the card shows none, add under **Project** exactly `- Test: <command>` and `- Run: <command>`
-  — a plain command, no pipes.
+  run the app and the card shows none, add under **Project** `- Test: <command>` and `- Run: <command>` (plain, no pipes).
 - **Which memory?** The user → second brain; the project → this file; never secrets.
 
 ## Where things live
@@ -53,15 +52,14 @@ written by code; `spectoflow context --refresh` rewrites only the lines marked `
   Use them, mention `plansDir`. Call the project empty only after checking both.
 - **Task line:** `- [ ] T-012 Add login form @owner ~level %status` — `[x]` done · `~level` quick|standard|
   major · `%status` in_progress|to_validate|to_analyze|blocked (absent → todo) · comments = indented
-  `- note: …` sub-bullets. **Keep statuses true, never tick `[x]` by hand:** `spectoflow task start T-001 T-002`
-  when you begin, `spectoflow task finish T-001` once implemented and tested (→ *to validate* for the user in
+  `- note: …` sub-bullets (`- log:` lines are the history, written for you). **Keep statuses true, never tick `[x]` by hand:** `spectoflow task start T-001 T-002`
+  when you begin, `spectoflow task finish T-001 --note "done; check X"` once implemented and tested (→ *to validate* for the user in
   manual/semi, done in autopilot/yolo; several ids or `T-001..T-005` per call).
-- **Volatile state (JSON, gitignored):** `.spectoflow/runtime.json`. The dashboard reads it.
+- **Volatile state (JSON, gitignored):** `.spectoflow/runtime.json`.
 - **Framework:** `.spectoflow/{workflow.md, policy.md, capabilities.md, agents/, skills/}` — the agents and skills
   of the installed modules only (`config.json` → `modules`).
 
-**Update artifacts granularly** — one task line or comment sub-bullet, never a whole file (the dashboard
-co-edits). Reflect work as you go.
+**Update artifacts granularly** — one task line or comment, never a whole file.
 
 ## The Router (run internally on every request)
 
@@ -94,19 +92,20 @@ co-edits). Reflect work as you go.
    **manual** confirms each step. Present the clarified brief once, except in yolo.
 5. **Run the flow — always through `spectoflow next`, a bugfix included.** Never write the spec, plan, code,
    tests, review or delivery outside a step it handed you: that is how steps are tracked, gated and **checked by
-   code** (tests run, the delivered app asked).
+   code**.
    `spectoflow next --request "<brief>" --facts size=<quick|standard|major>,type=<new|feature|bugfix|refactor|
    docs>,touches=<auth,payment,…>,target=<none|local|vps|platform>` (or `--task T-012`) starts the run and lists
    the steps to do now, each with persona, skill and a brief of what earlier steps reported. **`next` says which
    facts it assumed**: wrong? `next --facts …` re-plans. **`target` is where
-   the user said it runs:** their machine → `local` (Docker: built, started, health-checked), a server of theirs →
+   the user said it runs:** their machine → `local`, a server of theirs →
    `vps`, a platform → `platform`, nothing → `none`. `next` switches on the steps that fact needs,
-   installing their module, and says so: tell the user in plain words, no module names. **Say its "Tell the user" line** before the first step. Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact path]` (a review that
+   installing their module, and says so: tell the user in plain words, no module names. **Say its "Tell the user" line** before the first step. Pass `--by <agent id> --model <model id>` to `next` once: the dashboard shows who works. Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact path]` (a review that
    finds a defect: `--reject "why"`, at most 3 loops); call `next` again until complete. Name the plan file as the plan step's artifact.
    A **gate**: ask the user (as above) — unless they just gave that very approval (a signed-off spec answers the Plan
    gate) — then `spectoflow flow approve <step>`. A **policy** gate or sign-off is theirs alone (your shell is
    refused): say what `next` tells you to say, wait, then `next`. Blocked or interrupted: tell the user, then `flow resume|abort`. A step the user turns down: `flow skip <step>`.
 6. **Policy** binds every mode: `done` refuses forbidden paths / too many files, `next` a spent budget.
+7. **In a git worktree** (yours, or `next` says so)? Tell the user in one line; before Deliver and at the end `spectoflow bring` the work back (autopilot/yolo; else ask first) — never leave their project empty.
 
 ## New / empty project → Intake
 
@@ -117,7 +116,7 @@ not. Then run the flow: **the user's sign-off of the spec is the go-ahead to bui
 ## Customize spectoflow itself — dashboards, skills, agents
 
 "Add a dashboard / a view / a skill / an agent": **do not write the file yourself, do not look for a skill or a
-module** (a light install has none). First, does a tab already give it (`spectoflow tab list`)? The task list with statuses is **Backlog**, tasks by column the **Board**: say so in ONE sentence and `spectoflow tab enable <tab>`. Otherwise run `spectoflow dashboard create "<their words>"` (or `skill create`, `agent create`): it knows
+module**. First, does a tab already give it (`spectoflow tab list`)? The task list with statuses is **Backlog**, tasks by column the **Board**: say so in ONE sentence and `spectoflow tab enable <tab>`. Otherwise run `spectoflow dashboard create "<their words>"` (or `skill create`, `agent create`): it knows
 the exact format and checks the result. A clear request is carried out — **proposals only when they ask for
 ideas** (`create --auto`).
 
@@ -136,14 +135,13 @@ Switch a step on with `spectoflow workflow enable "<step>"` (it installs the mod
   because there was no code yet is no question for the user.
 - **Later** — a request needs a step the user switched off: enable it and say so (`workflowAutoEnable`, on by default); if
   it is `false`, tell them which and why, and ask first. **Disabling** a step always goes through the user.
-- **A step is off because its module isn't installed** (`module-missing`; `config.json` → `modules` lists what
-  is): when the request needs it, run `spectoflow add <module>` yourself — it only adds markdown files — and say
+- **A step is off because its module isn't installed** (`module-missing`): when the request needs it, run `spectoflow add <module>` yourself and say
   so in one line. Never ask the user about modules, never write around a missing skill.
 - `spectoflow workflow suggest` re-runs the file analysis.
 
 ## Policy
 
-`.spectoflow/policy.md` lists acts requiring explicit approval **regardless of mode**; policy is non-negotiable.
+`.spectoflow/policy.md` : acts needing explicit approval **regardless of mode**.
 
 ## Dashboard
 

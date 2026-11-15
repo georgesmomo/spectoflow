@@ -177,6 +177,33 @@ KPI say; `public/flow-view.js` draws the bar, the Workflow tab's run plan (the w
 drawer. Refreshes do not blink: an identical payload re-renders nothing, and each section is built into a hidden twin that `public/dom-patch.js`
 merges into the live page, touching only what differs.
 
+**When the agent works in its own git worktree (D94).** Claude Code's auto mode builds in `.claude/worktrees/<name>`, so the folder the dashboard
+is registered on stays empty. `lib/follow.js` lists the project's worktrees (`git worktree list --porcelain`), picks the one whose unmerged spectoflow work
+is newer than the checkout's and `viewRoot()` makes `project.read`, the Files / memory / task ops and the hub's project list read and write there; the hub
+watches it live. The page says so in a banner and offers **Bring the work into my project** (op `follow.bring`: a `--no-ff` merge, cancelled on any conflict,
+refused while the agent works or the checkout has edited tracked files; local only). `spectoflow bring` is the agent's way; `next` reminds an agent in a
+linked worktree to say so and to bring the work back. A task keeps its history as `- log:` sub-bullets under it in the plan; `next --by --model` says
+which agent and model work (`state.by`), shown in the run bar and the drawers.
+
+**Capabilities in plain words.** A workflow step asks for a *capability*, a persona implements it, a skill is the procedure. The ids are how the files talk;
+the dashboard shows these names (`public/caps.js`, six languages):
+
+| id | shown as | what it is |
+|---|---|---|
+| `intake` | Understanding the request | listening, asking the right questions, writing the need down before anything is built |
+| `research` | Looking at the options | how others solve it, which tools or libraries fit |
+| `analysis` | Working out the need | precise requirements, "it works when…" criteria, early risks |
+| `architecture` | Designing the structure | how the parts fit (technology, data, boundaries) and why |
+| `planning` | Planning the work | the spec cut into small, ordered, testable tasks |
+| `testing` | Testing | tests that prove each requirement works |
+| `implementation` | Building it | the code, one small committed change at a time |
+| `security` | Checking security | how it could be attacked or leak data, before it goes live |
+| `quality` | Reviewing quality | a second pair of eyes: correct, readable, maintainable |
+| `design` | Designing the experience | how it looks and feels: screens, flows, accessibility |
+| `operations` | Putting it online | packaging, starting it (Docker), checking it answers, delivering it |
+| `governance` | Keeping spec and code in step | watching that what is written and what is built still match |
+| `customization` | Tailoring spectoflow | your own dashboard, skill or agent, in the right format |
+
 ## The two memories
 
 - **Second brain** — about the *user*, shared by all their projects: `~/.spectoflow/brain.md` (fidelity-first parser, locked), reached by agents
