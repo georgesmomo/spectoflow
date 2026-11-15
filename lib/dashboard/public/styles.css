@@ -1624,3 +1624,24 @@ body[data-tab] .follow-slot:not([hidden]) { display:block; }
   .follow-go { width:100%; align-self:stretch; }
 }
 @media (prefers-reduced-motion: reduce) { .wf-mini.run-running, .follow-live::before { animation:none; } }
+
+/* ---- D95b: "Your turn" - tasks waiting for the user's check, and how many tasks run at once ---- */
+.validate-slot { margin:14px 0; }
+.validate-slot[hidden] { display:none; }
+.validate-bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 14px; border:1px solid color-mix(in srgb,var(--s-to_validate) 55%,var(--line)); background:color-mix(in srgb,var(--s-to_validate) 9%,var(--surface)); border-radius:var(--radius); }
+.validate-ic { flex:0 0 auto; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font:700 14px var(--mono); color:var(--s-to_validate); border:1.5px solid var(--s-to_validate); background:var(--surface); }
+.validate-text { flex:1 1 240px; min-width:0; margin:0; font-size:13.5px; line-height:1.5; color:var(--ink); overflow-wrap:anywhere; }
+.validate-go { flex:0 0 auto; }
+.val-turn { padding:14px; border:1px solid color-mix(in srgb,var(--s-to_validate) 50%,var(--line)); background:color-mix(in srgb,var(--s-to_validate) 6%,var(--surface)); border-radius:var(--radius); }
+.val-block { margin-top:10px; }
+.val-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:3px; }
+.val-text { margin:0 0 3px; font-size:13px; line-height:1.5; color:var(--ink); overflow-wrap:anywhere; }
+.val-none { color:var(--muted); }
+.val-by { display:block; font-size:12px; color:var(--muted); }
+.val-req { display:flex; align-items:baseline; gap:8px; margin-top:3px; }
+.val-reqid { flex:0 0 auto; font:700 11px var(--mono); color:var(--signal); }
+.val-scen { margin:3px 0 6px 18px; padding:0; font-size:12.5px; line-height:1.5; color:var(--muted); overflow-wrap:anywhere; }
+.val-reject { margin-top:12px; }
+.val-actions { gap:8px; }
+.settings-number { width:110px; }
+@media (max-width:640px) { .validate-slot { margin:0 0 10px; } }

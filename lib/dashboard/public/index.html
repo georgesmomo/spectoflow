@@ -96,6 +96,7 @@
     <!-- BOARD -->
     <section class="panel is-active" data-panel="board">
       <div class="main">
+        <div class="validate-slot" id="validateBar" hidden></div>
         <div class="overview" id="overview"></div>
         <div class="filters" id="filters">
           <div class="chip-list" id="statusChips">
@@ -441,6 +442,11 @@
                 <option value="manual" data-i18n="mode.manual.desc">manual — approve every step</option>
                 <option value="yolo" data-i18n="mode.yolo.desc">YOLO — no questions</option>
               </select>
+            </label>
+            <label class="settings-field">
+              <span class="settings-field-label" data-i18n="settings.maxParallel">Tasks worked on at the same time</span>
+              <input type="number" id="setMaxParallel" class="settings-select settings-number" min="1" max="50" step="1" value="1">
+              <span class="settings-field-hint" data-i18n="settings.maxParallelHint">The agent starts the next task when one is finished. 1 = one at a time.</span>
             </label>
             <label class="settings-check">
               <input type="checkbox" id="setWorkflowAuto">

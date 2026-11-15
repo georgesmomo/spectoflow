@@ -28,7 +28,7 @@ const PLAN = `# Plan
 - [ ] T-004 Deliver: container and health @ops
 `;
 
-function project(mode, { code = true } = {}) {
+function project(mode, { code = true, parallel } = {}) {
   const d = tmpDir('stf-task-');
   if (code) fs.writeFileSync(path.join(d, 'package.json'), '{"scripts":{"test":"node --test"}}');
   const r = spawnSync(process.execPath, [BIN, 'init', d, '--agent=claude', '--no-commit'], { encoding: 'utf8', env: { ...process.env, SPECTOFLOW_HOME: HOME } });
@@ -36,6 +36,7 @@ function project(mode, { code = true } = {}) {
   const cp = path.join(d, '.spectoflow', 'config.json');
   const cfg = JSON.parse(fs.readFileSync(cp, 'utf8'));
   cfg.mode = mode; cfg.workflowReview = 'done';
+  if (parallel) cfg.maxParallelTasks = parallel;
   fs.writeFileSync(cp, JSON.stringify(cfg, null, 2));
   fs.writeFileSync(path.join(d, 'plans', 'app.md'), PLAN);
   return d;
@@ -52,7 +53,7 @@ const LOG = (from, to, by, note) => `  - log: \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}
 const withoutLogs = (text) => text.split('\n').filter((l) => !/^\s+- log: /.test(l)).join('\n');
 
 test('start moves a task to in progress with ONE line edit (+ its history line); the rest of the plan is byte for byte the same', () => {
-  const d = project('semi');
+  const d = project('semi', { parallel: 5 });
   const r = task(d, ['start', 'T-001', 'T-002', '--by', 'test-agent']);
   assert.strictEqual(r.code, 0);
   assert.strictEqual(status(d, 'T-001'), 'in_progress');
@@ -92,7 +93,7 @@ test('done in a mode that needs the user\'s validation is NOT done — unless th
 });
 
 test('ranges and lists, block with a note, todo, list --json, and the refusals', () => {
-  const d = project('semi');
+  const d = project('semi', { parallel: 5 });
   assert.strictEqual(task(d, ['start', 'T-001..T-003', '--by', 'test-agent']).code, 0);
   assert.deepStrictEqual(['T-001', 'T-002', 'T-003', 'T-004'].map((id) => status(d, id)), ['in_progress', 'in_progress', 'in_progress', 'todo']);
   task(d, ['block', 'T-002', '--note', 'waiting for the API key', '--by', 'test-agent']);
@@ -135,36 +136,42 @@ async function toDevelop(d, request = 'build the app') {
   return sf(d, ['next']); // Develop begins
 }
 
-test('Develop starts: the plan\'s to-do tasks go in progress (the delivery task of the ops owner waits), and next says so', async () => {
+test('Develop starts: only the first maxParallelTasks (default 1) to-do tasks go in progress, a dependency and the ops delivery wait, and next says so', async () => {
   const d = project('semi');
   const r = await toDevelop(d);
-  assert.deepStrictEqual(['T-001', 'T-002', 'T-003', 'T-004'].map((id) => status(d, id)), ['in_progress', 'in_progress', 'in_progress', 'todo']);
-  assert.match(r.out, /tasks T-001, T-002, T-003 are now "in progress"/);
+  assert.deepStrictEqual(['T-001', 'T-002', 'T-003', 'T-004'].map((id) => status(d, id)), ['in_progress', 'todo', 'todo', 'todo']);
+  assert.match(r.out, /task T-001 is now "in progress"[^\n]*at most 1 at a time[\s\S]*still to do: T-002, T-003/);
+  const e = project('semi', { parallel: 3 });
+  const r3 = await toDevelop(e);
+  assert.deepStrictEqual(['T-001', 'T-002', 'T-003', 'T-004'].map((id) => status(e, id)), ['in_progress', 'todo', 'in_progress', 'todo'], 'T-002 depends on the unfinished T-001: it waits, T-003 takes its place');
+  assert.match(r3.out, /tasks T-001, T-003 are now "in progress"/);
 });
 
 test('Develop done in semi: what the agent ticked by hand becomes "to validate"; a task it never touched goes back to to do', async () => {
-  const d = project('semi');
+  const d = project('semi', { parallel: 3 });
   await toDevelop(d);
-  // the agent does what it used to: ticks [x] straight from the in-progress line, for two of the three
-  fs.writeFileSync(path.join(d, 'plans', 'app.md'), planText(d).replace('- [ ] T-001 First @dev ~quick %in_progress', '- [x] T-001 First @dev ~quick').replace('- [ ] T-002 Second @dev %in_progress', '- [x] T-002 Second @dev'));
-  const r = await sf(d, ['done', 'develop', '--summary', 'built T-001 and T-002']);
+  // the agent does what it used to: ticks [x] straight from the in-progress line
+  fs.writeFileSync(path.join(d, 'plans', 'app.md'), planText(d).replace('- [ ] T-001 First @dev ~quick %in_progress', '- [x] T-001 First @dev ~quick'));
+  const r = await sf(d, ['done', 'develop', '--summary', 'built T-001']);
   assert.strictEqual(r.code, 0, r.out);
-  assert.deepStrictEqual(['T-001', 'T-002', 'T-003', 'T-004'].map((id) => status(d, id)), ['to_validate', 'to_validate', 'todo', 'todo']);
-  assert.match(r.out, /tasks T-001, T-002 → to validate \(the user validates them in the dashboard\)/);
+  assert.deepStrictEqual(['T-001', 'T-002', 'T-003', 'T-004'].map((id) => status(d, id)), ['to_validate', 'todo', 'todo', 'todo']);
+  assert.match(r.out, /tasks T-001 → to validate \(the user validates them in the dashboard\)/);
   assert.match(r.out, /tasks T-003 were not implemented: back to to do/);
+  assert.match(r.out, /2 plan tasks are still to do: T-002, T-003/, 'a reminder, not a refusal');
+  assert.match(r.out, /1 task is waiting for your check in the dashboard \(Board → Validate \/ Send back\), or say 'validate T-001'/);
   // the engine's net writes the history too (D94): "@spectoflow" when it starts the step, the step's own hand-off note when it closes it
   const t1 = store.readPlans(d)[0].phases[0].tasks.find((t) => t.id === 'T-001');
   assert.deepStrictEqual(t1.history.map((h) => [h.from, h.to]), [['todo', 'in_progress'], ['done', 'to_validate']], 'the hand-ticked [x] is what the net moved on to "to validate"');
   assert.strictEqual(t1.history[0].by, 'spectoflow');
   assert.ok(t1.history[1].by, 'the second entry says who (the agent the run was told about, else spectoflow)');
   assert.match(t1.history[0].note, /the "Develop" step started/);
-  assert.strictEqual(t1.history[1].note, 'built T-001 and T-002');
+  assert.strictEqual(t1.history[1].note, 'built T-001');
   const t3 = store.readPlans(d)[0].phases[0].tasks.find((t) => t.id === 'T-003');
   assert.strictEqual(t3.history[t3.history.length - 1].note, 'not implemented in this step');
 });
 
 test('Develop done in autopilot: finished tasks are done directly', async () => {
-  const d = project('autopilot');
+  const d = project('autopilot', { parallel: 5 });
   await toDevelop(d);
   await sf(d, ['next']);
   task(d, ['finish', 'T-001..T-003']);
@@ -178,10 +185,16 @@ test('an agent that used `task finish` itself in semi: nothing is moved twice, a
   const d = project('semi');
   await toDevelop(d);
   task(d, ['finish', 'T-001']);
+  task(d, ['start', 'T-002']); // the agent starts the next one itself and leaves it open
   const r = await sf(d, ['done', 'develop', '--summary', 'built']);
   assert.strictEqual(r.code, 0, r.out);
   assert.strictEqual(status(d, 'T-001'), 'to_validate');
-  assert.strictEqual(status(d, 'T-002'), 'todo', 'started by us, never touched by the agent: back to to do');
+  assert.strictEqual(status(d, 'T-002'), 'to_validate', 'started by the agent and left open: the step is over, it is closed');
+  const e = project('semi');
+  await toDevelop(e);
+  const r2 = await sf(e, ['done', 'develop', '--summary', 'built']);
+  assert.strictEqual(status(e, 'T-001'), 'todo', 'started by us, never touched by the agent: back to to do');
+  assert.match(r2.out, /still to do: T-001/);
 });
 
 test('--task T-002: only that task moves; a run with no plan (a bug fix) touches no statuses', async () => {

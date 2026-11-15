@@ -52,9 +52,9 @@ written by code; `spectoflow context --refresh` rewrites only the lines marked `
   Use them, mention `plansDir`. Call the project empty only after checking both.
 - **Task line:** `- [ ] T-012 Add login form @owner ~level %status` — `[x]` done · `~level` quick|standard|
   major · `%status` in_progress|to_validate|to_analyze|blocked (absent → todo) · comments = indented
-  `- note: …` sub-bullets (`- log:` lines are the history, written for you). **Keep statuses true, never tick `[x]` by hand:** `spectoflow task start T-001 T-002`
-  when you begin, `spectoflow task finish T-001 --note "done; check X"` once implemented and tested (→ *to validate* for the user in
-  manual/semi, done in autopilot/yolo; several ids or `T-001..T-005` per call).
+  `- note: …` sub-bullets (`- log:` lines are the history, written for you). **Keep statuses true, never tick `[x]` by hand; work task by task:**
+  `spectoflow task start T-001` → build → `spectoflow task finish T-001 --note "done; check X"` (→ *to validate* for the user in
+  manual/semi, done in autopilot/yolo) → the next one it names (`maxParallelTasks`, default 1, caps those in progress).
 - **Volatile state (JSON, gitignored):** `.spectoflow/runtime.json`.
 - **Framework:** `.spectoflow/{workflow.md, policy.md, capabilities.md, agents/, skills/}` — the agents and skills
   of the installed modules only (`config.json` → `modules`).
