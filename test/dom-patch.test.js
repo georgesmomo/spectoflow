@@ -1,5 +1,5 @@
 'use strict';
-// D91 — the heart of the "no more blinking" fix, run in a real browser (headless Chrome, when this machine has one; skipped otherwise):
+// D92 — the heart of the "no more blinking" fix, run in a real browser (headless Chrome, when this machine has one; skipped otherwise):
 // merging a rebuilt subtree into the live page leaves what did not change EXACTLY as it was (same nodes, no DOM mutation at all),
 // updates text in place, and never keeps a stale click handler.
 const { test } = require('node:test');

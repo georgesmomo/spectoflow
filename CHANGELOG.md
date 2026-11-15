@@ -25,6 +25,17 @@ The command-line package (`spectoflow`) and the team server (`spectoflow-server`
 - "Add a dashboard / a skill / an agent" gives the agent the exact format from the package (no module needed), checks the result by code, carries out a clear
   request instead of proposing, and switches on an existing tab instead of building a copy.
 
+## Unreleased — the dashboard shows the agent's work, and stops blinking (D92)
+
+### Added
+- **The dashboard shows a run your agent drives from its own terminal, live** (D92): a "work in progress" bar (step, who drives it, started / last activity, the Approve buttons when a gate waits, a notification when it ends), the sync indicator, and the *In progress* card naming the running step. The hub now watches `.spectoflow/runs/<id>/`.
+- **The Workflow tab shows the run's plan** when a run exists — each step planned / running / done / skipped, the real reason (in your language), the hand-off note, duration and files — with a switch to the workflow-file view and a label saying which one you are looking at.
+- **A step drawer** replaces the step popover: what the step does, who does it, how, its rules in plain words, and what happened in this run.
+
+### Fixed
+- **The dashboard no longer blinks.** Every refresh rebuilt the whole page (percentage bars counted up from 0 again, animations restarted, tabs were taken out and put back). An unchanged payload now re-renders nothing and a change touches only the nodes that differ; the hub ignores scratch / lock files.
+- Plan lines written with `%in-progress`, `%doing`, `%review`, `%to-validate`… are counted as the statuses they mean; *In progress* no longer reads 0 while a step is running.
+
 ## 1.0.0-rc.1 — root 1.0.0-rc.1 / server 1.0.0-rc.1 (phase 8b)
 
 Release candidate: stabilisation, docs, compatibility. Install it with `npm install -g spectoflow@next`.

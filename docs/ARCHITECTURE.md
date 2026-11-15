@@ -163,7 +163,7 @@ click from a hub page. `runner.js` spawns agents (one chat run at a time, tracke
 `isolation.js`), turns `::spectoflow` lines into messages / questions / learn lines, and meters usage. The front-end is zero-dependency
 vanilla JS shared byte-identically with the server; per-viewer preferences and tab layout live in the workspace (`prefs.js`, `nav.js`).
 
-**What the page shows of a run an agent drives (D91).** The hub also watches `.spectoflow/runs/` and each run's own folder (ignoring the
+**What the page shows of a run an agent drives (D92).** The hub also watches `.spectoflow/runs/` and each run's own folder (ignoring the
 `*.tmp` / lock / swap files of a write-then-rename), so `spectoflow next` / `done` from a terminal reach the tabs live. `project.read` →
 `flow.run` carries the newest run with its plan (order, per-step state, plain skip reason + code, hand-off note, artifacts, times, check) and
 the tail of its log. `public/stats.js` (`flowActivity`) turns it into what the "work in progress" bar, the sync indicator and the *In progress*

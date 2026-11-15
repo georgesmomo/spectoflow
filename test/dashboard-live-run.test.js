@@ -1,5 +1,5 @@
 'use strict';
-// D91 — the dashboard shows a run an agent drives from its own terminal (`spectoflow next` / `done`), live and in plain words:
+// D92 — the dashboard shows a run an agent drives from its own terminal (`spectoflow next` / `done`), live and in plain words:
 //   · the hub watches .spectoflow/runs/ (inside each run's folder too) and ignores scratch / lock files;
 //   · project.read carries the run with its plan, the reasons, the hand-off notes;
 //   · stats.js counts every status an agent really writes, and says what the run is doing;
