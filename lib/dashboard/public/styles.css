@@ -448,7 +448,7 @@ body { background:var(--bg); color:var(--ink); font-family:var(--sans); font-siz
 .card:hover { border-color:color-mix(in srgb,var(--cool) 55%,var(--line)); transform:translateY(-1px); box-shadow:var(--shadow); }
 .card:focus-visible { outline:2px solid var(--cool); outline-offset:2px; }
 .card .ct { font-size:14px; font-weight:700; }
-.card .cc { display:inline-block; font-family:var(--mono); font-size:10px; color:var(--cool); text-transform:uppercase; letter-spacing:.06em; margin-top:6px; border:1px solid color-mix(in srgb,var(--cool) 40%,var(--line)); border-radius:999px; padding:2px 8px; }
+.card .cc { display:inline-block; font-size:11px; font-weight:600; color:var(--cool); margin-top:6px; border:1px solid color-mix(in srgb,var(--cool) 40%,var(--line)); border-radius:999px; padding:2px 8px; }
 .card .cd { font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.45; }
 .card .cu { margin-top:8px; display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
 .card .cu b { font-size:9.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--faint); font-weight:700; margin-right:1px; }
@@ -1540,3 +1540,80 @@ body[data-tab="workflow"] .live-slot { display:none; } /* the Workflow tab shows
   .rv-step { padding:10px; gap:10px; }
   .rv-go { display:none; }
 }
+
+/* ---- D94: the agent's own worktree, who is working, the strip that follows the run, a task's history ---- */
+/* The banner: shown on every tab (the live bar hides on Workflow; this one does not). */
+body[data-tab] .follow-slot:not([hidden]) { display:block; }
+.follow-bar { display:flex; align-items:flex-start; gap:12px; padding:12px 14px; border:1px solid color-mix(in srgb,var(--signal) 50%,var(--line)); background:color-mix(in srgb,var(--signal) 8%,var(--surface)); border-radius:var(--radius); }
+.follow-bar.is-working { border-color:color-mix(in srgb,var(--s-in_progress) 55%,var(--line)); background:color-mix(in srgb,var(--s-in_progress) 8%,var(--surface)); }
+.follow-bar.is-done { border-color:color-mix(in srgb,var(--s-done) 55%,var(--line)); background:color-mix(in srgb,var(--s-done) 9%,var(--surface)); align-items:center; }
+.follow-ic { flex:0 0 auto; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font:700 15px var(--mono); color:var(--signal); border:1.5px solid var(--signal); background:var(--surface); }
+.follow-bar.is-working .follow-ic { color:var(--s-in_progress); border-color:var(--s-in_progress); }
+.follow-bar.is-done .follow-ic { color:var(--s-done); border-color:var(--s-done); }
+.follow-body { flex:1 1 220px; min-width:0; }
+.follow-lead { margin:0; font-size:13.5px; line-height:1.5; color:var(--ink); overflow-wrap:anywhere; }
+.follow-meta { display:flex; flex-wrap:wrap; gap:2px 14px; margin-top:4px; font-size:12px; color:var(--muted); }
+.follow-live { color:var(--s-in_progress); font-weight:600; }
+.follow-live::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:var(--s-in_progress); animation:live-pulse 1.8s ease-out infinite; }
+.follow-err { margin:8px 0 0; font-size:12.5px; color:var(--s-blocked); white-space:pre-wrap; overflow-wrap:anywhere; }
+.follow-go { flex:0 0 auto; align-self:center; }
+.follow-go:disabled { opacity:.55; cursor:not-allowed; }
+.follow-remote { flex:1 1 100%; margin:0; font-size:12px; color:var(--muted); }
+
+/* Who is working: the agent, its model, the persona and the skill. */
+.who { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:2px 7px; font-size:12px; color:var(--muted); min-width:0; }
+.who-k { font-family:var(--mono); font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--faint); }
+.who-v { color:var(--ink); overflow-wrap:anywhere; }
+.rv-who { margin-top:3px; }
+.wf-who { flex:1 1 100%; }
+
+/* The Board's strip follows the run: done ticked, the running step standing out, upcoming dimmed, skipped crossed out. */
+.wf-glance { display:flex; flex-direction:column; gap:10px; }
+.wf-glance-cap { font-size:12px; color:var(--muted); }
+.wf-mini .mi-ic { width:15px; height:15px; border-radius:50%; display:grid; place-items:center; font:700 9px/1 var(--mono); flex:0 0 auto; color:#fff; background:var(--faint); }
+.wf-mini.run-done .mi-ic { background:var(--s-done); }
+.wf-mini.run-done { border-color:color-mix(in srgb,var(--s-done) 45%,var(--line)); }
+.wf-mini.run-pending, .wf-mini.run-off { opacity:.5; }
+.wf-mini.run-off { border-style:dashed; }
+.wf-mini.run-pending .dot { background:var(--faint); }
+.wf-mini.run-skipped { opacity:.6; border-style:dashed; }
+.wf-mini.run-skipped .nm { text-decoration:line-through; text-decoration-thickness:1px; }
+.wf-mini.run-running { opacity:1; border-color:var(--s-in_progress); background:color-mix(in srgb,var(--s-in_progress) 13%,var(--surface)); box-shadow:0 0 0 3px color-mix(in srgb,var(--s-in_progress) 18%,transparent); animation:wf-mini-pulse 2s ease-in-out infinite; }
+.wf-mini.run-running .mi-ic { background:var(--s-in_progress); }
+.wf-mini.run-awaiting_answer, .wf-mini.run-awaiting_approval { border-color:var(--s-to_analyze); background:color-mix(in srgb,var(--s-to_analyze) 11%,var(--surface)); }
+.wf-mini.run-awaiting_answer .mi-ic, .wf-mini.run-awaiting_approval .mi-ic { background:var(--s-to_analyze); }
+.wf-mini.run-failed, .wf-mini.run-blocked { border-color:var(--s-blocked); }
+.wf-mini.run-failed .mi-ic, .wf-mini.run-blocked .mi-ic { background:var(--s-blocked); }
+.mi-tag { font-family:var(--mono); font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:1px 6px; border-radius:999px; background:var(--s-in_progress); color:#fff; }
+.mi-tag.is-wait { background:var(--s-to_analyze); }
+.mi-tag.is-bad { background:var(--s-blocked); }
+@keyframes wf-mini-pulse { 0%,100% { box-shadow:0 0 0 0 color-mix(in srgb,var(--s-in_progress) 40%,transparent); } 50% { box-shadow:0 0 0 6px color-mix(in srgb,var(--s-in_progress) 0%,transparent); } }
+.wf-strip .wf-arrow.is-done { background:var(--s-done); }
+.wf-strip .wf-arrow.is-done::after { display:none; }
+.wf-strip .wf-arrow.is-live { background:var(--s-in_progress); }
+
+/* The run's plan: the step that is running stands out; the ones to come are dimmed; skipped ones are crossed out and say why. */
+.rv-now { font-family:var(--mono); font-size:9.5px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; padding:2px 8px; border-radius:999px; background:var(--s-in_progress); color:#fff; }
+.rv-step.st-running { border-color:var(--s-in_progress); background:color-mix(in srgb,var(--s-in_progress) 9%,var(--surface)); box-shadow:0 0 0 3px color-mix(in srgb,var(--s-in_progress) 14%,transparent); }
+.rv-step.st-running .rv-name { font-weight:700; }
+.rv-step.st-pending { opacity:.62; }
+.rv-step.st-pending:hover, .rv-step.st-pending.is-selected { opacity:1; }
+.rv-step.st-skipped .rv-name { text-decoration:line-through; text-decoration-thickness:1px; }
+
+/* A task's history. */
+.tl { list-style:none; margin:0; padding:0 0 0 4px; }
+.tl-item { position:relative; padding:0 0 14px 18px; border-left:2px solid var(--line); margin-left:5px; }
+.tl-item.is-last { border-left-color:transparent; padding-bottom:2px; }
+.tl-dot { position:absolute; left:-6px; top:3px; width:10px; height:10px; border-radius:50%; background:var(--surface); border:2px solid var(--signal); }
+.tl-item.is-last .tl-dot { background:var(--signal); }
+.tl-top { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; font-size:12px; color:var(--muted); }
+.tl-when { font-family:var(--mono); font-size:11px; }
+.tl-move .chip { font-size:10.5px; padding:1px 8px; }
+.tl-by { color:var(--ink); }
+.tl-note { margin:5px 0 0; font-size:13px; line-height:1.5; color:var(--ink); overflow-wrap:anywhere; }
+.sd-cap { margin-top:6px; }
+@media (max-width:640px) {
+  .follow-bar { flex-wrap:wrap; }
+  .follow-go { width:100%; align-self:stretch; }
+}
+@media (prefers-reduced-motion: reduce) { .wf-mini.run-running, .follow-live::before { animation:none; } }

@@ -491,6 +491,11 @@ function taskCli() {
   process.exitCode = require('../lib/task-cli').main(argv.slice(1), { c });
 }
 
+// ---- bring: the work an agent did in its own git worktree comes back into the user's project (D94) ----
+function bringCli() {
+  process.exitCode = require('../lib/follow-cli').main(argv.slice(1), { c });
+}
+
 // ---- tab: switch a dashboard tab on or off (D91) ----
 function tabCli() {
   process.exitCode = require('../lib/tab-cli').main(argv.slice(1), { c });
@@ -850,8 +855,9 @@ ${c.bold('Flow')} ${c.dim('— the workflow graph, step by step, for an agent in
   ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | skip <step> | log')}  look at, continue or end the run
 
 ${c.bold('Tasks')} ${c.dim('— keep the dashboard\'s statuses true')}
-  ${c.g('task')} ${c.dim('start|finish|done|block|todo <T-001 …|T-001..T-005> [--note "…"]')}  move plan tasks (finish = "to validate", or done in autopilot / yolo)
+  ${c.g('task')} ${c.dim('start|finish|done|block|todo <T-001 …|T-001..T-005> [--note "…"] [--by <agent>]')}  move plan tasks (finish = "to validate", or done in autopilot / yolo)
   ${c.g('task')} ${c.dim('[list] [--json]')}  the tasks and their statuses
+  ${c.g('bring')} ${c.dim('[--json]')}  merge the work done in the agent's own git worktree back into the user's project
   ${c.g('tab')} ${c.dim('[list | enable <tab> | disable <tab>]')}  switch a dashboard tab on or off (e.g. the Backlog: every task with its status)
 
 ${c.bold('Deliver')} ${c.dim('— from "the code is written" to "it runs, is healthy and answers"')}
@@ -1024,6 +1030,7 @@ const fns = {
   import: importCmd,
   policy: policyCli,
   task: taskCli,
+  bring: bringCli,
   tab: tabCli,
   agents: () => { console.log(wordmark()); printAgents(false); },
   skills: () => { console.log(wordmark()); printSkills(false); },

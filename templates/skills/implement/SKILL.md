@@ -43,9 +43,10 @@ checked off, or when the group chat routes work to the developer persona.
    - Stays scoped to one logical change; split a task into several commits rather than bundling unrelated
      edits into one.
 6. **Keep the status true, as you go** — never tick `[x]` by hand: `spectoflow task start T-001 T-002` when you
-   begin (several ids or `T-001..T-005` in one call), `spectoflow task finish T-001` once it is implemented and
-   tested. `finish` puts it in *to validate* for the user (modes manual, semi) or done (autopilot, yolo); the
-   dashboard shows it live.
+   begin (several ids or `T-001..T-005` in one call), `spectoflow task finish T-001 --note "<what was done>; <what to
+   check>"` once it is implemented and tested. `finish` puts it in *to validate* for the user (modes manual, semi)
+   or done (autopilot, yolo); the dashboard shows it live, and the note lands in the task's history — one line a
+   non-technical person reads to know what to look at.
 
 ## Output contract
 - Code changes committed with Conventional Commits messages as described above.

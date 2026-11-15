@@ -47,13 +47,22 @@ const task = (d, args) => { const lines = []; const code = taskCli.main(args, { 
 
 // ---- the command ------------------------------------------------------------------------------------------------------------------
 
-test('start moves a task to in progress with ONE line edit; the rest of the plan is byte for byte the same', () => {
+// What a task's history lines look like (D94) — local time, so the stamp is matched, not compared.
+const LOG = (from, to, by, note) => `  - log: \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2} ${from} → ${to} @${by}${note ? ' · ' + note : ''}\\n`;
+const withoutLogs = (text) => text.split('\n').filter((l) => !/^\s+- log: /.test(l)).join('\n');
+
+test('start moves a task to in progress with ONE line edit (+ its history line); the rest of the plan is byte for byte the same', () => {
   const d = project('semi');
-  const r = task(d, ['start', 'T-001', 'T-002']);
+  const r = task(d, ['start', 'T-001', 'T-002', '--by', 'test-agent']);
   assert.strictEqual(r.code, 0);
   assert.strictEqual(status(d, 'T-001'), 'in_progress');
   assert.strictEqual(status(d, 'T-002'), 'in_progress');
-  assert.strictEqual(planText(d), PLAN.replace('- [ ] T-001 First @dev ~quick', '- [ ] T-001 First @dev ~quick %in_progress').replace('- [ ] T-002 Second @dev', '- [ ] T-002 Second @dev %in_progress'));
+  assert.strictEqual(withoutLogs(planText(d)), PLAN.replace('- [ ] T-001 First @dev ~quick', '- [ ] T-001 First @dev ~quick %in_progress').replace('- [ ] T-002 Second @dev', '- [ ] T-002 Second @dev %in_progress'));
+  assert.match(planText(d), new RegExp('%in_progress\\n' + LOG('todo', 'in_progress', 'test-agent')));
+  const hist = store.readPlans(d)[0].phases[0].tasks.find((t) => t.id === 'T-002');
+  assert.strictEqual(hist.history.length, 1);
+  assert.deepStrictEqual([hist.history[0].from, hist.history[0].to, hist.history[0].by], ['todo', 'in_progress', 'test-agent']);
+  assert.deepStrictEqual(hist.comments, ['depends on T-001'], 'a history line is not a comment');
   assert.match(r.out, /T-001: to do → in progress/);
 });
 
@@ -84,11 +93,11 @@ test('done in a mode that needs the user\'s validation is NOT done — unless th
 
 test('ranges and lists, block with a note, todo, list --json, and the refusals', () => {
   const d = project('semi');
-  assert.strictEqual(task(d, ['start', 'T-001..T-003']).code, 0);
+  assert.strictEqual(task(d, ['start', 'T-001..T-003', '--by', 'test-agent']).code, 0);
   assert.deepStrictEqual(['T-001', 'T-002', 'T-003', 'T-004'].map((id) => status(d, id)), ['in_progress', 'in_progress', 'in_progress', 'todo']);
-  task(d, ['block', 'T-002', '--note', 'waiting for the API key']);
+  task(d, ['block', 'T-002', '--note', 'waiting for the API key', '--by', 'test-agent']);
   assert.strictEqual(status(d, 'T-002'), 'blocked');
-  assert.match(planText(d), /- \[ \] T-002 Second @dev %blocked\n  - note: depends on T-001\n  - note: waiting for the API key\n/);
+  assert.match(planText(d), new RegExp('- \\[ \\] T-002 Second @dev %blocked\\n  - note: depends on T-001\\n' + LOG('todo', 'in_progress', 'test-agent') + LOG('in_progress', 'blocked', 'test-agent', 'waiting for the API key')));
   task(d, ['todo', 'T-002']);
   assert.strictEqual(status(d, 'T-002'), 'todo');
   const again = task(d, ['start', 'T-001']);
@@ -143,6 +152,13 @@ test('Develop done in semi: what the agent ticked by hand becomes "to validate";
   assert.deepStrictEqual(['T-001', 'T-002', 'T-003', 'T-004'].map((id) => status(d, id)), ['to_validate', 'to_validate', 'todo', 'todo']);
   assert.match(r.out, /tasks T-001, T-002 → to validate \(the user validates them in the dashboard\)/);
   assert.match(r.out, /tasks T-003 were not implemented: back to to do/);
+  // the engine's net writes the history too (D94): "@spectoflow" when it starts the step, the step's own hand-off note when it closes it
+  const t1 = store.readPlans(d)[0].phases[0].tasks.find((t) => t.id === 'T-001');
+  assert.deepStrictEqual(t1.history.map((h) => [h.from, h.to, h.by]), [['todo', 'in_progress', 'spectoflow'], ['in_progress', 'to_validate', 'spectoflow']]);
+  assert.match(t1.history[0].note, /the "Develop" step started/);
+  assert.strictEqual(t1.history[1].note, 'built T-001 and T-002');
+  const t3 = store.readPlans(d)[0].phases[0].tasks.find((t) => t.id === 'T-003');
+  assert.strictEqual(t3.history[t3.history.length - 1].note, 'not implemented in this step');
 });
 
 test('Develop done in autopilot: finished tasks are done directly', async () => {

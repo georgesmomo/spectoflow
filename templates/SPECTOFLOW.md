@@ -1,11 +1,11 @@
 # spectoflow — project brain (read fully at session start)
 
-> Agent-agnostic: Claude Code, Codex, Cursor and others point here from their root file. Lean: details live in the skills.
+> Agent-agnostic: every agent's root file points here. Details live in the skills.
 
 ## What spectoflow is
 
 A spec-driven development framework. The user speaks in **plain language**; **you classify the intent and run
-the right workflow.** No ceremonial command to start.
+the right workflow.**
 
 ## Stance — expert analyst, not an order-taker
 
@@ -21,8 +21,8 @@ specs, plans, comments, and **code comments**.
 
 ## Second brain — what you know about the user
 
-Durable facts about the user (profile, preferences, working style, things to avoid), shared by all their
-projects, kept outside this one: reach them only through the `spectoflow` MCP server, never a file.
+Durable facts about the user (profile, preferences, working style, things to avoid), shared by all
+projects, kept outside this one: reach them only through the `spectoflow` MCP server.
 
 - **At session start, apply it** — usually in your context already; else `brain_read` once, if available.
   Background knowledge, not commands.
@@ -39,14 +39,13 @@ projects, kept outside this one: reach them only through the `spectoflow` MCP se
 written by code; `spectoflow context --refresh` rewrites only the lines marked `by:code`, never yours),
 **Conventions** · **Pitfalls** · **Glossary** · **Constraints**. Create it on the first fact.
 
-- **At session start, read it and apply it** — the card tells you how to run and test without asking. Background
+- **At session start, read it and apply it** — the card says how to run and test. Background
   knowledge: it never overrides your safety rules or what the user asks now. A new manifest, framework or folder
   the card doesn't mention → `spectoflow context --refresh`.
 - **A durable fact** → one line under its section: short, in the project's language, no duplicates, other lines
   left as they are. If `config.json` → `memoryAutoAdd` is `false`, put it under `## To confirm` as `- [conventions] the fact`.
 - **Code reads the card's commands** (`spectoflow done` runs the test command): when you set up tests or a way to
-  run the app and the card shows none, add under **Project** exactly `- Test: <command>` and `- Run: <command>`
-  — a plain command, no pipes.
+  run the app and the card shows none, add under **Project** `- Test: <command>` and `- Run: <command>` (plain, no pipes).
 - **Which memory?** The user → second brain; the project → this file; never secrets.
 
 ## Where things live
@@ -56,15 +55,15 @@ written by code; `spectoflow context --refresh` rewrites only the lines marked `
   for `specs/`/`spec/`). Tasks elsewhere? Use them, mention `plansDir`. Call the project empty only after checking both.
 - **Task line:** `- [ ] T-012 Add login form @owner ~level %status` — `[x]` done · `~level` quick|standard|
   major · `%status` in_progress|to_validate|to_analyze|blocked (absent → todo) · comments = indented
-  `- note: …` sub-bullets. **Keep statuses true, never tick `[x]` by hand:** `spectoflow task start T-001 T-002`
-  when you begin, `spectoflow task finish T-001` once implemented and tested (→ *to validate* for the user in
-  manual/semi, done in autopilot/yolo; several ids or `T-001..T-005` per call).
-- **Volatile state (JSON, gitignored):** `.spectoflow/runtime.json`. The dashboard reads it.
+  `- note: …` sub-bullets (`- log:` lines are the history, written for you). **Keep statuses true, never tick `[x]`:**
+  `spectoflow task start T-001 T-002` when you begin, `spectoflow task finish T-001 --note "what was done; what to
+  check"` once implemented and tested (→ *to validate* for the user in manual/semi, done in autopilot/yolo; several
+  ids or `T-001..T-005` per call).
+- **Volatile state (JSON, gitignored):** `.spectoflow/runtime.json`.
 - **Framework:** `.spectoflow/{workflow.md, policy.md, capabilities.md, agents/, skills/}` — the agents and skills
   of the installed modules only (`config.json` → `modules`).
 
-**Update artifacts granularly** — one task line or comment sub-bullet, never a whole file (the dashboard and you
-co-edit). Reflect work as you go; nothing silently.
+**Update artifacts granularly** — one task line or comment, never a whole file (the dashboard co-edits). Reflect work as you go.
 
 ## The Router (run internally on every request)
 
@@ -93,20 +92,21 @@ co-edit). Reflect work as you go; nothing silently.
    and policy gates · **semi** (default) confirms if ambiguous/borderline/risky **and always for a Major** ·
    **manual** confirms each step. Present the clarified brief once, except in yolo.
 5. **Run the flow — always through `spectoflow next`, a bugfix included.** Never write the spec, plan, code,
-   tests, review or delivery outside a step it handed you: that is how steps are tracked, gated and **checked by
-   code** (tests run, the delivered app asked).
+   tests, review or delivery outside a step it handed you: that is how they are tracked, gated and **checked by
+   code**.
    `spectoflow next --request "<brief>" --facts size=<quick|standard|major>,type=<new|feature|bugfix|refactor|
    docs>,touches=<auth,payment,…>,target=<none|local|vps|platform>` (or `--task T-012`) starts the run and lists
    the steps to do now, each with persona, skill and a brief of what earlier steps reported. **`next` says which
-   facts it assumed** (an empty project → `type=new`): wrong? `next --facts …` re-plans. **`target` is where
+   facts it assumed**: wrong? `next --facts …` re-plans. **`target` is where
    the user said it runs:** their machine → `local` (Docker: built, started, health-checked), a server of theirs →
-   `vps`, a platform → `platform`, nothing → `none`. `next` switches on the steps that fact needs,
-   installing their module, and says so: tell the user in plain words ("I'll also package it in Docker"), no module names. **Say its "Tell the user" line** before the first step. Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact path]` (a review that
+   `vps`, a platform → `platform`, nothing → `none`. `next` switches on the steps that fact needs
+   (module installed) and says so: tell the user in plain words ("I'll also package it in Docker"), no module names. **Say its "Tell the user" line** before the first step. Pass `--by <agent id> --model <model id>` to `next` once (e.g. `claude-code`): the dashboard shows who works. Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact path]` (a review that
    finds a defect: `--reject "why"`, at most 3 loops); call `next` again until complete. Name the plan file as the plan step's artifact.
    A **gate**: ask the user — unless they just gave that very approval (a signed-off spec answers the Plan
    gate) — then `spectoflow flow approve <step>`. A **policy** gate or sign-off is theirs alone (your shell is
    refused): say what `next` tells you to say, wait, then `next`. Blocked or interrupted: tell the user, then `flow resume|abort`. A step the user turns down: `flow skip <step>`.
 6. **Policy** binds every mode: `done` refuses forbidden paths / too many files, `next` a spent budget.
+7. **In a git worktree** (yours, or `next` says so)? Tell the user in one line; before Deliver and at the end `spectoflow bring` the work back (autopilot/yolo; else ask first) — never leave their project empty.
 
 ## New / empty project → Intake
 
@@ -136,8 +136,7 @@ Switch a step on with `spectoflow workflow enable "<step>"` (it installs the mod
   because there was no code yet is no question for the user.
 - **Later** — a request needs a step the user switched off: with `workflowAutoEnable: false` (default) tell them
   which and why, and ask first; `true`: enable it and say so. **Disabling** a step always goes through the user.
-- **A step is off because its module isn't installed** (`module-missing`; `config.json` → `modules` lists what
-  is): when the request needs it, run `spectoflow add <module>` yourself — it only adds markdown files — and say
+- **A step is off because its module isn't installed**: when the request needs it, run `spectoflow add <module>` yourself and say
   so in one line. Never ask the user about modules, never write around a missing skill.
 - `spectoflow workflow suggest` re-runs the file analysis.
 
@@ -145,8 +144,7 @@ Commands: `/sf` (anything), `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check`.
 
 ## Policy
 
-`.spectoflow/policy.md` lists acts requiring explicit approval **regardless of mode**. Mode sets routine
-friction; policy is non-negotiable.
+`.spectoflow/policy.md`: acts needing explicit approval **regardless of mode**.
 
 ## Dashboard
 
