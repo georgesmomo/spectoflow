@@ -5,7 +5,7 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D90), `docs/compatibility.md` (what 1.0 guarantees — read before changing a format, a flag or a config key), `docs/ROADMAP.md` (what's next).
 
-## What exists (v1.0.0-rc.3 — see DECISIONS D91, D92, D93, D94; nothing published)
+## What exists (v1.0.0-rc.4 — see DECISIONS D91–D94, D95a, D95b; nothing published)
 
 **D95b — one task at a time, and "Your turn".** `config.json → maxParallelTasks` (1–50, default 1; `lib/tasks.js` `maxParallel` / `startable` / `limitProblem` / `sentBack`): the engine's net (`task-sync.js`) starts only that many tasks (plan order, a `- note: depends on T-x` waits, owner `ops` never), `spectoflow task start` refuses beyond it (`--json` code `limit`), `task finish` prints "Next: spectoflow task start …", `done <implementation>` reminds of tasks still to do, `worktree.start` answers 409; Personalize has the number input. `lib/validate.js` → `project.read.validation[<id>]` for each "to validate" task (why, the agent's note, REQ ids resolved in the spec named by the plan's `Spec:` line, the card's Run / Test): Board banner `#validateBar` + drawer panel **Your turn** (`yourTurn` in `app.js`), op `task.validate` (relayed, `project.write`): Validate → done `@me`, Send back (comment required) → todo with the comment as history note + task note; `next` / `done` tell the agent what to say to the user, and `next` mentions a task sent back. Caps: `SPECTOFLOW.md` 11,965 / 12,000, core install 79,928 / 80,000.
 

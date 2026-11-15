@@ -7,6 +7,14 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
+## 1.0.0-rc.4 — after the owner's third real run (D95a, D95b)
+
+- A step switched on in the dashboard installs its module; a step switched on or off before it starts joins or leaves the run in progress; a re-plan (`next --facts`) prepares FACT_DRIVEN steps too.
+- `spectoflow next "<request>"` (positional) starts a run.
+- Every native tab is visible by default again (Agents & Skills, Backlog, Requests, Info, Documentation, Second brain…), except Notes and Daily meeting.
+- One task at a time: `maxParallelTasks` (default 1, Personalize) — the engine's net, `task start` and isolated task runs respect it; `task finish` names the next task.
+- "Your turn": a Board banner and a task-drawer panel for tasks waiting for validation (why, what was done, what to check, how) with Validate / Send back (op `task.validate`); a task sent back is handed to the agent on the next `next`.
+
 ## 1.0.0-rc.3 — after the owner's first two real runs (rc.2 = D91, D92; rc.3 adds D93, D94; `.claude/worktrees/` gitignored)
 
 ### The agent's own git worktree, task history, who is working (D94)
