@@ -5,7 +5,7 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D90), `docs/compatibility.md` (what 1.0 guarantees — read before changing a format, a flag or a config key), `docs/ROADMAP.md` (what's next).
 
-## After rc.1 — the owner's first real run (see DECISIONS D91, not released)
+## What exists (v1.0.0-rc.2 — see DECISIONS D91, D92; nothing published)
 
 `init` makes ONE commit of its own files in a repo with no commit yet (`git init` first when there is none; `--no-commit`; `lib/init-git.js`) — a worktree needs a commit. **Brainstorm is a core step**
 (`skill:clarify`; installs from before fall back to it in `resolve.js`; `brainstorm` is in `FACT_DRIVEN`). `next` **infers `type=new`** for a project with no code and lists the facts it assumed + hints

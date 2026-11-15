@@ -7,7 +7,9 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
-## Unreleased — after the first real run of the release candidate (D91)
+## 1.0.0-rc.2 — after the first real run of the release candidate (D91, D92)
+
+### Engine, brain, init (D91)
 
 ### Added
 - **`spectoflow init` leaves one commit** of its own files (a repository with no commit yet, or none at all — it runs `git init`): without one an agent
@@ -25,7 +27,7 @@ The command-line package (`spectoflow`) and the team server (`spectoflow-server`
 - "Add a dashboard / a skill / an agent" gives the agent the exact format from the package (no module needed), checks the result by code, carries out a clear
   request instead of proposing, and switches on an existing tab instead of building a copy.
 
-## Unreleased — the dashboard shows the agent's work, and stops blinking (D92)
+### Dashboard: the agent's work shows, nothing blinks (D92)
 
 ### Added
 - **The dashboard shows a run your agent drives from its own terminal, live** (D92): a "work in progress" bar (step, who drives it, started / last activity, the Approve buttons when a gate waits, a notification when it ends), the sync indicator, and the *In progress* card naming the running step. The hub now watches `.spectoflow/runs/<id>/`.
