@@ -5,6 +5,14 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D90), `docs/compatibility.md` (what 1.0 guarantees — read before changing a format, a flag or a config key), `docs/ROADMAP.md` (what's next).
 
+## After rc.1 — the owner's first real run (see DECISIONS D91, not released)
+
+`init` makes ONE commit of its own files in a repo with no commit yet (`git init` first when there is none; `--no-commit`; `lib/init-git.js`) — a worktree needs a commit. **Brainstorm is a core step**
+(`skill:clarify`; installs from before fall back to it in `resolve.js`; `brainstorm` is in `FACT_DRIVEN`). `next` **infers `type=new`** for a project with no code and lists the facts it assumed + hints
+(`lib/flow/infer.js`); Spec / Plan skip a bug fix. **Task statuses**: `spectoflow task start|finish|done|block|todo` (`lib/tasks.js`, `task-cli.js`) + the engine's net at the edges of the `implementation`
+step (`lib/flow/task-sync.js`). **Customize**: `customize-prompts.expand()` turns the short sentences into full briefs (format from `custom-dashboard.js`, validate, no proposals), applied in `runner.startRun`;
+`spectoflow tab list|enable|disable` (`lib/tab-cli.js`; `NATIVE_TABS` and `TAB_INFO` live in `lib/nav.js`); `dashboard create` validates what the run wrote. Caps: `SPECTOFLOW.md` 11,984 / 12,000, core install 79,847 / 80,000.
+
 ## What exists (v1.0.0-rc.1 — see DECISIONS D90)
 
 **Phase 8b, stabilisation: the release candidate.** Root and server are both `1.0.0-rc.1`; nothing is published (npm would take it as `@next`, no tag, no GitHub release).

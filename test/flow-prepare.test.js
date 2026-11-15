@@ -70,10 +70,11 @@ test('next --facts target=local while the review is pending: installs devops, sw
   assert.strictEqual(deliver.gate, null, 'a local delivery is not behind a policy gate');
   // nothing about the light install is spent on the steps the facts do not call for
   assert.ok(!modules.selection(cfgOf(d)).modules.includes('analysis'));
-  assert.strictEqual(stepOn(d, 'Brainstorm'), false);
+  assert.strictEqual(stepOn(d, 'Analysis'), false);
+  assert.strictEqual(stepOn(d, 'Brainstorm'), true, 'Brainstorm is the core clarify step (D91): on in a light install');
   // …and they are said to have been skipped (D90), never put to the user as a question or switched on behind their back
-  assert.match(r.out, /Skipping Brainstorm and Analysis: optional, not installed in this project\./);
-  assert.ok(!/ask the user/i.test(r.out.split('Brainstorm')[1].split('\n')[0]), 'not as "ask the user"');
+  assert.match(r.out, /Skipping Analysis: optional, not installed in this project\./);
+  assert.ok(!/ask the user/i.test(r.out.split('Analysis')[1].split('\n')[0]), 'not as "ask the user"');
   assert.doesNotMatch(r.out, /Off, but this request calls for it/);
 });
 

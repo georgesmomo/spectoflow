@@ -35,7 +35,7 @@ path — with the things that can be checked **checked by code**, not by the age
 ```bash
 npm install -g spectoflow            # 1.0.0-rc.1: npm install -g spectoflow@next
 mkdir budget && cd budget
-spectoflow init                      # light install, fitted to the folder; detects your agents
+spectoflow init                      # light install, fitted to the folder; detects your agents; one first git commit (--no-commit to skip)
 spectoflow dashboard                 # optional: http://localhost:4319 — watch it work
 ```
 
@@ -247,9 +247,10 @@ entry file each of your agents reads natively (`CLAUDE.md`, `AGENTS.md`, `GEMINI
 existing one is kept, with a delimited section appended) and the five `/sf` commands. `.spectoflow/runtime.json` and `runs/` are gitignored.
 
 ```
-spectoflow init [dir] [--agent=a,b] [--profile=core|standard|full]    spectoflow modules · add <m> · remove <m>
+spectoflow init [dir] [--agent=a,b] [--profile=core|standard|full] [--no-commit]    spectoflow modules · add <m> · remove <m>
 spectoflow update [--dry-run|--force]       spectoflow status       spectoflow config [get|set]
 spectoflow dashboard [status|stop|restart|init|login|logout|publish|unpublish|create|validate]        spectoflow projects
+spectoflow task start|finish|done|block|todo <T-001 …>      spectoflow tab [list|enable|disable] <tab>
 spectoflow next · done <step> · flow status|resume|abort|approve|skip|log      the workflow, step by step, for an agent
 spectoflow deliver [--env] · env [add|trust|remove]      spectoflow policy      spectoflow import jira
 spectoflow context [--refresh]    spectoflow workflow [suggest|enable]    spectoflow brain [setup]    spectoflow list|agents|skills

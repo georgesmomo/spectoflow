@@ -87,7 +87,7 @@ test('a core step missing its module is reported as module-missing (and the agen
   const d = init();
   const wd = require('../lib/workflow-detect');
   const fit = wd.detect(d);
-  assert.strictEqual(fit.steps.Brainstorm.reason, 'module-missing');
+  assert.strictEqual(fit.steps.Brainstorm.enabled, true, 'Brainstorm runs the core clarify skill (D91): no module needed');
   assert.strictEqual(fit.steps.Analysis.reason, 'module-missing');
   assert.match(wd.REASONS['module-missing'], /spectoflow add/);
   assert.match(fs.readFileSync(sf(d, 'SPECTOFLOW.md'), 'utf8'), /module-missing[\s\S]*spectoflow add <module>/);
@@ -132,9 +132,9 @@ test('add installs a module (idempotent), wires Playwright MCP for e2e and switc
   assert.deepStrictEqual(cfgOf(d).modules, ['e2e']);
   assert.strictEqual(manifest.readManifest(sf(d, '')).files['skills/write-e2e-tests/SKILL.md'], manifest.sha256(fs.readFileSync(path.join(TPL, 'skills/write-e2e-tests/SKILL.md'))));
 
-  // Brainstorm/Analysis come back when the analysis module is added (the project has no code: design phase).
+  // Analysis comes back when the analysis module is added (Brainstorm never left: it is the core clarify step).
   const r3 = modules.add(d, TPL, 'analysis');
-  assert.deepStrictEqual(r3.enabledSteps.sort(), ['Analysis', 'Brainstorm']);
+  assert.deepStrictEqual(r3.enabledSteps.sort(), ['Analysis']);
   const on = store.readWorkflow(d).filter((s) => s.enabled).map((s) => s.name);
   assert.ok(on.includes('Brainstorm') && on.includes('Analysis'));
   for (const step of store.readWorkflow(d).filter((s) => s.enabled)) assert.ok(!resolveStep(d, step).error, step.name);
@@ -156,9 +156,9 @@ test('remove deletes untouched files, keeps a file you modified, switches dead s
   const again = modules.remove(d, TPL, 'security');
   assert.strictEqual(again.already, true);
 
-  // Removing analysis switches Brainstorm/Analysis off (they would fail the orchestrator otherwise).
+  // Removing analysis switches Analysis off (it would fail the orchestrator otherwise); Brainstorm stays: it is the core clarify step.
   const r2 = modules.remove(d, TPL, 'analysis');
-  assert.deepStrictEqual(r2.disabledSteps.sort(), ['Analysis', 'Brainstorm']);
+  assert.deepStrictEqual(r2.disabledSteps.sort(), ['Analysis']);
   assert.ok(!fs.existsSync(sf(d, 'skills/brainstorm')), 'empty skill folder pruned');
   for (const step of store.readWorkflow(d).filter((s) => s.enabled)) assert.ok(!resolveStep(d, step).error, step.name);
 });

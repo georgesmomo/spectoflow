@@ -49,8 +49,8 @@ others read the five phrases in their root file. Your old `/spectoflow` command 
 
 Steps are still one line each; the `{…}` part gained optional keys (`needs`, `when`, `required`, `gate`, `check`, `on-reject`, `max`,
 `profile`, `id`). **A workflow written before reads, and runs, as the straight line it always was.** The new default workflow
-(`templates/workflow.md`) is adaptive: Brainstorm and Analysis run for a new feature of standard size or more, Spec and Plan for a new app or
-a standard change, a quick bugfix goes straight to Develop, and every skipped step is announced. Your `workflow.md` belongs to you, so
+(`templates/workflow.md`) is adaptive: Brainstorm (the clarifying questions) and Analysis run for a new app or a feature of standard size or more, Spec and Plan for a new app or
+a standard change that is not a bug fix, a bugfix or a small tweak goes straight to Develop, and every skipped step is announced. Your `workflow.md` belongs to you, so
 it is never replaced; to adopt the new annotations, copy the lines you want from `templates/workflow.md` (in the package: `$(npm root -g)/spectoflow/templates/workflow.md`)
 — or don't, nothing requires it. `spectoflow workflow suggest` (Workflow tab → *Analyze the project*) still proposes which steps fit.
 

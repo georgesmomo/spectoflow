@@ -65,14 +65,16 @@ with `profile: core` (the light install) or modules stays as installed — `upda
 Every command in `spectoflow help` and every flag listed there is stable: `init`, `update`, `modules`, `add`, `remove`, `status`,
 `config`, `dashboard` (+ `init`, `status`, `stop`, `restart`, `login`, `logout`, `publish`, `unpublish`, `create`, `validate`),
 `projects`, `brain` (+ `setup`), `skill|agent create`, `list`, `agents`, `skills`, `workflow` (+ `suggest`, `enable`), `context`,
-`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `log`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
-A flag may be added; none is removed or changes meaning within 1.x.
+`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `log`), `task` (`start`, `finish`, `done`, `block`, `todo`, `list`), `tab` (`list`, `enable`, `disable`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
+A flag may be added; none is removed or changes meaning within 1.x. `init` makes ONE initial commit of spectoflow's own files when the folder is a git
+repository with no commit yet, or no repository at all (`--no-commit` skips it; a repository that has commits is never touched, and your own
+files are never committed).
 
 - **Exit codes.** `0` success; `1` refused or failed on purpose (a policy gate, a spent budget, a failed check, a blocked step —
   the message says why); `2` what was named does not exist (no such step or run). An agent can branch on them.
 - **`--json` output** (`next`, `done`, `flow status`, `deliver`, `policy`, `context`) is for scripts: keys are only ever **added**.
   `next --json` carries, among others: `run`, `ready`, `awaiting`, `done`, `status`, `announce`, `announcement`, `briefs`, `refused`
-  (with `approve` and `say` for a policy gate).
+  (with `approve` and `say` for a policy gate), `assumed` (the facts nobody gave, with the value assumed and why), `hints` and `tasksStarted`.
 - **The text output** of `next`, `done` and the other commands is written for an agent or a person to read. Its **wording is not a
   contract** — parse `--json`, not the prose.
 
