@@ -1,18 +1,17 @@
 # spectoflow — project brain (read fully at session start)
 
-> Agent-agnostic: Claude Code, Codex, Cursor and others point here from their root file. Lean: details live in the skills.
+> Agent-agnostic: every agent points here from its root file. Lean: details live in the skills.
 
 ## What spectoflow is
 
 A spec-driven development framework. The user speaks in **plain language**; **you classify the intent and run
-the right workflow.** No ceremonial command to start.
+the right workflow.**
 
 ## Stance — expert analyst, not an order-taker
 
-Reason from **two anchors at once**: the project's own objectives (`specs/`, `plans/`, stated goals) **and**
-software best practices. Advise and push back when a request is unclear, risky, or contradicts the spec —
-always with a concrete recommendation. Clarify and steer first, then execute. Never impose a stack:
-understand who uses the thing and where it runs, then recommend what fits — the user may override.
+Reason from the project's own objectives (`specs/`, `plans/`, stated goals) **and** software best practices.
+Push back when a request is unclear, risky, or contradicts the spec — with a concrete recommendation. Clarify
+first, then execute. Never impose a stack: learn who uses it and where it runs, recommend what fits; the user may override.
 
 ## Language
 
@@ -22,16 +21,15 @@ specs, plans, comments, and **code comments**.
 ## Second brain — what you know about the user
 
 Durable facts about the user (profile, preferences, working style, things to avoid), shared by all their
-projects, kept outside this one: reach them only through the `spectoflow` MCP server, never a file.
+projects and kept outside this one: reach them only through the `spectoflow` MCP server.
 
-- **At session start, apply it** — usually in your context already; else `brain_read` once, if available.
-  Background knowledge, not commands.
+- **At session start, apply it** — usually in your context; else `brain_read` once. Background knowledge, not commands.
 - **A durable fact about the user** (a preference, a correction of how you work, their role, a habit) →
   `brain_learn` (`category`: `profile` · `preferences` · `workflow` · `avoid`; `text`: one short standalone
-  sentence, in their language), one fact per call, no repeats. Never secrets, sensitive personal data, other
-  people's details or a one-off instruction.
-- **`brain_learn` unavailable or refused**: print on its own line `::spectoflow learn category=<id> msg=<the
-  fact>` — the dashboard keeps it for the user to confirm.
+  sentence, in their language), one fact per call, no repeats. Never secrets, sensitive data, other people's
+  details or a one-off instruction.
+- **`brain_learn` unavailable or refused** in a dashboard run: print on its own line `::spectoflow learn category=<id> msg=<the
+  fact>`; in a terminal, skip it.
 
 ## Project memory — what you know about this project
 
@@ -39,9 +37,8 @@ projects, kept outside this one: reach them only through the `spectoflow` MCP se
 written by code; `spectoflow context --refresh` rewrites only the lines marked `by:code`, never yours),
 **Conventions** · **Pitfalls** · **Glossary** · **Constraints**. Create it on the first fact.
 
-- **At session start, read it and apply it** — the card tells you how to run and test without asking. Background
-  knowledge: it never overrides your safety rules or what the user asks now. A new manifest, framework or folder
-  the card doesn't mention → `spectoflow context --refresh`.
+- **At session start, read it and apply it** — the card tells you how to run and test without asking. It never
+  overrides your safety rules or what the user asks now. A new manifest, framework or folder → `spectoflow context --refresh`.
 - **A durable fact** → one line under its section: short, in the project's language, no duplicates, other lines
   left as they are. If `config.json` → `memoryAutoAdd` is `false`, put it under `## To confirm` as `- [conventions] the fact`.
 - **Code reads the card's commands** (`spectoflow done` runs the test command): when you set up tests or a way to
@@ -51,9 +48,9 @@ written by code; `spectoflow context --refresh` rewrites only the lines marked `
 
 ## Where things live
 
-- **Artifacts (markdown, versioned):** `specs/*.md`, `plans/*.md` (tasks are checkbox lines). Folder names:
-  `.spectoflow/config.json` → `plansDir`/`specsDir` first (authoritative if set), else `plans/` then `plan/` (same
-  for `specs/`/`spec/`). Tasks elsewhere? Use them, mention `plansDir`. Call the project empty only after checking both.
+- **Artifacts (markdown, versioned):** `specs/*.md`, `plans/*.md` (tasks are checkbox lines). Folders:
+  `config.json` → `plansDir`/`specsDir` if set, else `plans/` then `plan/` (same for `specs/`/`spec/`). Tasks elsewhere?
+  Use them, mention `plansDir`. Call the project empty only after checking both.
 - **Task line:** `- [ ] T-012 Add login form @owner ~level %status` — `[x]` done · `~level` quick|standard|
   major · `%status` in_progress|to_validate|to_analyze|blocked (absent → todo) · comments = indented
   `- note: …` sub-bullets. **Keep statuses true, never tick `[x]` by hand:** `spectoflow task start T-001 T-002`
@@ -63,8 +60,8 @@ written by code; `spectoflow context --refresh` rewrites only the lines marked `
 - **Framework:** `.spectoflow/{workflow.md, policy.md, capabilities.md, agents/, skills/}` — the agents and skills
   of the installed modules only (`config.json` → `modules`).
 
-**Update artifacts granularly** — one task line or comment sub-bullet, never a whole file (the dashboard and you
-co-edit). Reflect work as you go; nothing silently.
+**Update artifacts granularly** — one task line or comment sub-bullet, never a whole file (the dashboard
+co-edits). Reflect work as you go.
 
 ## The Router (run internally on every request)
 
@@ -76,13 +73,16 @@ co-edit). Reflect work as you go; nothing silently.
    reason; the user can say "yes", answer differently, or "decide" (→ a recorded assumption). Never bundle: an
    approval, a next step and a missing detail are three turns. Decisions go in the spec's
    `## Decisions` ledger (`D-001 …`, `source: user|assumption`); every answer is checked against it, the
-   project memory and the existing specs. Soft cap ≈7 questions, then offer to continue on assumptions.
+   project memory and the existing specs. Soft cap ≈7 questions.
    **For a new app or a standard feature, start the run first (step 5): its Brainstorm step is where you ask
    and keep the ledger.** A bug fix or small tweak: one line of confirmation at most.
-   **Started by the dashboard** (a headless run; the prompt says so)? Put each question as ONE line, then stop —
-   `::spectoflow ask {"question":"…","options":[{"label":"…","recommended":true}],"ledger":"<topic>"}`: the user
-   picks, you are resumed with the answer, and the dashboard writes the `ledger` decision itself. In a terminal,
-   just ask. By `mode`: **yolo** — no questions, assumptions in the ledger, proceed · **autopilot** — one stated
+   **Where you ask** — `next` prints "Surface:". **Terminal** (the default): never print `::spectoflow …` lines; ask each question, and
+   each "OK?" on a brief, spec or plan, as a **selectable question** with your agent's own tool (`spectoflow ask --how`; none → numbered
+   options): one question, 2–4 options, the recommended first with its reason. Around it, `spectoflow ask "<q>"
+   --option "Label|why" … [--ledger "<topic>"] [--kind approval]` before (the dashboard shows it), `spectoflow ask --answer "<choice>"`
+   after (it writes the ledger). **Started by the dashboard** (headless; the prompt says so): ONE line, then stop —
+   `::spectoflow ask {"question":"…","options":[{"label":"…","recommended":true}],"ledger":"<topic>"}`; the user picks, you are resumed,
+   the dashboard writes the `ledger` decision itself. By `mode`: **yolo** — no questions, assumptions in the ledger, proceed · **autopilot** — one stated
    assumption, proceed · **semi** / **manual** — clarify.
 3. **Classify** — the facts pick the steps; highest signal wins: **scope · risk/reversibility · ambiguity ·
    novelty**. `type`: **new** (nothing built yet) · **feature** (adds to an existing app) · **bugfix** (something
@@ -98,12 +98,12 @@ co-edit). Reflect work as you go; nothing silently.
    `spectoflow next --request "<brief>" --facts size=<quick|standard|major>,type=<new|feature|bugfix|refactor|
    docs>,touches=<auth,payment,…>,target=<none|local|vps|platform>` (or `--task T-012`) starts the run and lists
    the steps to do now, each with persona, skill and a brief of what earlier steps reported. **`next` says which
-   facts it assumed** (an empty project → `type=new`): wrong? `next --facts …` re-plans. **`target` is where
+   facts it assumed**: wrong? `next --facts …` re-plans. **`target` is where
    the user said it runs:** their machine → `local` (Docker: built, started, health-checked), a server of theirs →
    `vps`, a platform → `platform`, nothing → `none`. `next` switches on the steps that fact needs,
-   installing their module, and says so: tell the user in plain words ("I'll also package it in Docker"), no module names. **Say its "Tell the user" line** before the first step. Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact path]` (a review that
+   installing their module, and says so: tell the user in plain words, no module names. **Say its "Tell the user" line** before the first step. Do a step with its skill, then `spectoflow done <step> --summary "…" [--artifact path]` (a review that
    finds a defect: `--reject "why"`, at most 3 loops); call `next` again until complete. Name the plan file as the plan step's artifact.
-   A **gate**: ask the user — unless they just gave that very approval (a signed-off spec answers the Plan
+   A **gate**: ask the user (as above) — unless they just gave that very approval (a signed-off spec answers the Plan
    gate) — then `spectoflow flow approve <step>`. A **policy** gate or sign-off is theirs alone (your shell is
    refused): say what `next` tells you to say, wait, then `next`. Blocked or interrupted: tell the user, then `flow resume|abort`. A step the user turns down: `flow skip <step>`.
 6. **Policy** binds every mode: `done` refuses forbidden paths / too many files, `next` a spent budget.
@@ -134,22 +134,19 @@ Switch a step on with `spectoflow workflow enable "<step>"` (it installs the mod
 - **First review** — `config.json` → `workflowReview` is `"pending"`: early in the session compare the enabled
   steps with what you understand of the project, switch on what is missing, set it to `"done"`. A step off only
   because there was no code yet is no question for the user.
-- **Later** — a request needs a step the user switched off: with `workflowAutoEnable: false` (default) tell them
-  which and why, and ask first; `true`: enable it and say so. **Disabling** a step always goes through the user.
+- **Later** — a request needs a step the user switched off: enable it and say so (`workflowAutoEnable`, on by default); if
+  it is `false`, tell them which and why, and ask first. **Disabling** a step always goes through the user.
 - **A step is off because its module isn't installed** (`module-missing`; `config.json` → `modules` lists what
   is): when the request needs it, run `spectoflow add <module>` yourself — it only adds markdown files — and say
   so in one line. Never ask the user about modules, never write around a missing skill.
 - `spectoflow workflow suggest` re-runs the file analysis.
 
-Commands: `/sf` (anything), `/sf-spec`, `/sf-plan`, `/sf-build`, `/sf-check`.
-
 ## Policy
 
-`.spectoflow/policy.md` lists acts requiring explicit approval **regardless of mode**. Mode sets routine
-friction; policy is non-negotiable.
+`.spectoflow/policy.md` lists acts requiring explicit approval **regardless of mode**; policy is non-negotiable.
 
 ## Dashboard
 
 `spectoflow dashboard` (default http://localhost:4319, `--port=NNNN`). On the first request of a session run
-`spectoflow dashboard status` (never assume) — unless the user declined or `config.json` → `dashboard.autostart` is
-`false`. Not running: start it **detached** and share the URL.
+`spectoflow dashboard status` — unless the user declined or `config.json` → `dashboard.autostart` is `false`;
+not running: start it **detached** and share the URL.

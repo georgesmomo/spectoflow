@@ -58,7 +58,7 @@ test('init fits a fresh workflow to the project, sets projectType and asks the a
   assert.match(out, /Workflow fitted to the project \(design phase\) — off: Develop, Unit tests, Review \(no code yet\)/);
   assert.match(read(px.join(empty, '.spectoflow', 'workflow.md')), /- \[ \] Develop[\s\S]*- \[ \] Unit tests[\s\S]*- \[ \] Review/);
   const cfg = JSON.parse(read(px.join(empty, '.spectoflow', 'config.json')));
-  assert.deepStrictEqual([cfg.projectType, cfg.workflowReview, cfg.workflowAutoEnable], ['app', 'pending', false]);
+  assert.deepStrictEqual([cfg.projectType, cfg.workflowReview, cfg.workflowAutoEnable], ['app', 'pending', true]);
 
   // ...an EMPTY folder is a new project: someone starting from nothing wants it built, nothing is switched off (D89).
   const fresh = tmpDir('stf-init-wf-');

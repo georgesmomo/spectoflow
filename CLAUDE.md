@@ -5,7 +5,7 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D90), `docs/compatibility.md` (what 1.0 guarantees — read before changing a format, a flag or a config key), `docs/ROADMAP.md` (what's next).
 
-## What exists (v1.0.0-rc.2 — see DECISIONS D91, D92; nothing published)
+## What exists (v1.0.0-rc.2 — see DECISIONS D91, D92, D93; nothing published)
 
 `init` makes ONE commit of its own files in a repo with no commit yet (`git init` first when there is none; `--no-commit`; `lib/init-git.js`) — a worktree needs a commit. **Brainstorm is a core step**
 (`skill:clarify`; installs from before fall back to it in `resolve.js`; `brainstorm` is in `FACT_DRIVEN`). `next` **infers `type=new`** for a project with no code and lists the facts it assumed + hints
@@ -18,6 +18,12 @@ step (`lib/flow/task-sync.js`). **Customize**: `customize-prompts.expand()` turn
 sync indicator, end-of-run notification, the Workflow tab's **This run | Workflow file** switch (`fvRunPlan`), and the **step drawer** (`openStepDrawer`) that replaced the popover; `stats.js` `flowActivity` / `normalizeStatus`.
 **No more blinking**: `load()` skips an identical payload, `smartRender()` builds each section into a hidden twin and `public/dom-patch.js` (`patchKids`) merges only the differences (a listener-bearing node is reused
 only if identical), `countUp` plays once, nav tabs are not re-inserted. New UI strings go in all six languages (`test/dashboard-live-run.test.js` checks them).
+
+**Questions you pick, in any agent; terminal and dashboard agree (D93).** `lib/adapters.js` registry: per agent `ask: {tool, how}` (Claude Code `AskUserQuestion`, Codex `request_user_input` — Plan mode only, Kimi `AskUserQuestion`, OpenCode `question`,
+Gemini `ask_user`, Copilot `ask_user`, Cursor `AskQuestion` — sources in the comment above `ASK`) and `shellEnv` (which agent runs this shell); the root shims say it (CLAUDE.md / GEMINI.md their own tool, the shared AGENTS.md lists them), as do the brain, `clarify`, `/sf`, `/sf-spec`. **`spectoflow ask`**
+(`lib/ask-cli.js`, `lib/terminal-ask.js`): record the question BEFORE the native tool, `--answer` AFTER (ledger line via `ask-ledger`), `--wait` = the dashboard can answer (a browser click, local only; the card shows buttons only while a process polls); the card (`app.js` `currentAsk` → `askCard`,
+`terminalAskNow`) says "asked in your terminal", read-only; with a gate waiting, ONE card with the Approve button; `flow approve` after a click = "already approved". **No `::spectoflow` lines in a terminal** (`lib/surface.js`: the launcher sets `SPECTOFLOW_DASHBOARD_RUN=1`; `next` prints the surface;
+`next --json` → `surface`). `workflowAutoEnable` on by default (absent = on). Caps: `SPECTOFLOW.md` 11,959 / 12,000, core install 79,935 / 80,000. **Not two-way**: a question the agent asked without `spectoflow ask`; a Claude Code `PreToolUse` hook could answer or record (researched, ROADMAP). Not verified with real agents' native tools.
 
 ## What exists (v1.0.0-rc.1 — see DECISIONS D90)
 

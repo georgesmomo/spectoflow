@@ -94,16 +94,24 @@ test('no target (or none): nothing is switched on, nothing installed', async () 
 });
 
 test('once the review is done and workflowAutoEnable is off, next does not switch anything on: it tells the agent to ask the user', async () => {
-  const d = project({ workflowReview: 'done' });
+  const d = project({ workflowReview: 'done', workflowAutoEnable: false });
   const r = await sf(d, ['next', '--request', 'x', '--facts', 'target=local']);
   assert.ok(!/Switched on/.test(r.out));
   assert.match(r.out, /Off, but this request calls for it — ask the user/);
   assert.match(r.out, /spectoflow workflow enable "Deliver"/);
   assert.strictEqual(stepOn(d, 'Deliver'), false);
   assert.ok(!modules.selection(cfgOf(d)).modules.includes('devops'), 'no module without the user\'s say');
-  const j = (await sf(project({ workflowReview: 'done' }), ['next', '--request', 'x', '--facts', 'target=local', '--json'])).json();
+  const j = (await sf(project({ workflowReview: 'done', workflowAutoEnable: false }), ['next', '--request', 'x', '--facts', 'target=local', '--json'])).json();
   assert.deepStrictEqual(j.offButWanted, ['Deliver']);
   assert.strictEqual(j.switchedOn, undefined);
+});
+
+test('workflowAutoEnable is on by default (D93): the review being done, a step the facts call for is switched on and said', async () => {
+  const d = project({ workflowReview: 'done' });
+  assert.notStrictEqual(cfgOf(d).workflowAutoEnable, false);
+  const r = await sf(d, ['next', '--request', 'x', '--facts', 'target=local']);
+  assert.match(r.out, /Switched on for this request/);
+  assert.strictEqual(stepOn(d, 'Deliver'), true);
 });
 
 test('workflowAutoEnable: true switches it on whatever the review says', async () => {

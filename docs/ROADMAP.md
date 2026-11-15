@@ -39,6 +39,8 @@ down in `docs/DECISIONS.md` (D84–D90) — nothing here is new ambition.
 - **A human approval from inside the agent's own chat** (M). Today a policy gate is approved in the dashboard or a terminal window of the
   user's own — a `!` command inside Claude Code or Codex has no terminal (D90). A host-side confirmation (a Claude Code hook that forces
   its own permission prompt, the Codex approval flow) would make it one step shorter without letting the agent approve itself.
+- **Terminal questions recorded by the agent's own hook, not by the agent** (S–M, D93). Today the agent calls `spectoflow ask` before and after its native question tool; a forgetful agent leaves the dashboard blind. Claude Code can do it with no cooperation: a `PreToolUse` hook on `AskUserQuestion` that only RECORDS the
+  question (no decision, so the terminal prompt stays) and a `PostToolUse` hook that records the answer — wired into the user's `.claude/settings.json` on request (`spectoflow hooks install claude`). Codex, Gemini, Kimi and OpenCode have no hook that sees the question tool; their sync stays agent-driven.
 - **A hard guarantee for an agent that drives `spectoflow next` itself** (L). Without a process that owns the agent, spectoflow checks at
   the two moments it is called; stopping an agent mid-step, metering a session, resisting one that deliberately cheats needs the
   dashboard's runner, the sandbox, or a git hook / CI on the repository. A shipped git hook and a CI check are the cheap half (S).

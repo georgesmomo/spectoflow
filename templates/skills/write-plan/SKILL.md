@@ -43,7 +43,7 @@ defined boundaries/ADRs), or whenever the workflow reaches the Plan step.
 ## Output contract
 Write `plans/<feature>.md` with phase headings (`##`) grouping dependency-ordered checkbox tasks in the
 exact line format above. Use granular writes (one task/line at a time, not one giant dump — the
-dashboard tracks each line). Report via the `::spectoflow` sentinel:
+dashboard tracks each line). In a dashboard run only, report via the `::spectoflow` sentinel:
 
 ```
 ::spectoflow role=planning kind=progress msg=plan drafted: plans/<feature>.md (<N> tasks)

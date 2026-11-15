@@ -50,7 +50,7 @@ checked off, or when the group chat routes work to the developer persona.
 ## Output contract
 - Code changes committed with Conventional Commits messages as described above.
 - The task's status moved with `spectoflow task start|finish` — one line of the plan, never a full-file rewrite.
-- Progress and completion reported to the orchestrator and group chat with:
+- In a dashboard run only (never in a terminal), progress and completion go to the group chat with:
 
 ```
 ::spectoflow role=implementation kind=progress msg=<task id> <what changed, one line>
