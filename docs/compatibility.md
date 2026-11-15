@@ -82,7 +82,7 @@ files are never committed).
 
 Keys read by 1.x, each stable: `mode` (`manual`, `semi`, `autopilot`, `yolo`; `guided`, `assisted`, `autonomous` are accepted as
 aliases), `language`, `agent`, `agents`, `projectType`, `profile`, `modules`, `plansDir`, `specsDir`, `dashboard.autostart`, `runners`,
-`runnerOutput`, `remoteRuns`, `workflowAutoEnable` (on when absent, since rc.2), `workflowReview`, `workflowStrict`, `rigor`, `flowParallel`, `memoryAutoAdd`,
+`runnerOutput`, `remoteRuns`, `workflowAutoEnable` (on when absent, since rc.2), `workflowReview`, `workflowStrict`, `rigor`, `flowParallel`, `maxParallelTasks` (an integer 1–50, how many plan tasks are "in progress" at once; absent = 1, added in rc.3), `memoryAutoAdd`,
 `budgets`, `sandbox`, `sandboxNetwork`, `sandboxAllowDomains`, `sandboxDocker`, `environments`, `jira.statusMap`, `kanbanColumns`,
 `kanbanPageSize`, `navTabs`, `commands`. An unknown key is left alone. A key that is retired is migrated by `update` (never silently
 dropped) and announced one minor ahead.

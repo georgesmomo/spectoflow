@@ -22,7 +22,7 @@ defined boundaries/ADRs), or whenever the workflow reaches the Plan step.
 2. **Order by dependency.** Group into phases (`##` headings) and sequence tasks so every dependency
    appears before what needs it — data/schema before the services that read it, services before the UI
    that calls them, cross-cutting infra before the features built on it. State a cross-task dependency
-   explicitly in the task line or a short note, never leave it implicit.
+   as a sub-bullet `- note: depends on T-003` (the agent skips a task until that one is done), never implicitly.
 3. **Write each task as a checkbox line** using the repo's task convention exactly:
    `- [ ] T-012 Title @owner ~level %status`
    - `T-012` — a stable, sequential task ID (never reused, never renumbered after creation).
@@ -41,7 +41,7 @@ defined boundaries/ADRs), or whenever the workflow reaches the Plan step.
    and carry on, with no question about workflow steps.
 
 ## Output contract
-Write `plans/<feature>.md` with phase headings (`##`) grouping dependency-ordered checkbox tasks in the
+Write `plans/<feature>.md`, a `Spec: specs/<feature>.md` line under its title (the dashboard resolves REQ ids from it), and phase headings (`##`) grouping dependency-ordered checkbox tasks in the
 exact line format above. Use granular writes (one task/line at a time, not one giant dump — the
 dashboard tracks each line). In a dashboard run only, report via the `::spectoflow` sentinel:
 

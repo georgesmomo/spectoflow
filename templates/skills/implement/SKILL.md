@@ -20,36 +20,32 @@ checked off, or when the group chat routes work to the developer persona.
    criteria before writing any code. If a test already exists for this task (unit/integration/e2e),
    run it — it should fail (**red**). If no test exists, note that in the report; do not silently skip
    testing, escalate to the `testing` capability if the task needs one.
-2. **Build the smallest change that satisfies the criteria (YAGNI).** You Aren't Gonna Need It: implement
-   only what the current task requires — no speculative config, no unused abstraction, no extra endpoint
-   "while we're in here". Extra scope is a separate task, not a freebie.
-3. **Make it pass, then clean it up (green → refactor).** Get the existing/linked test green with the
-   simplest correct code, then refactor for clarity and to remove duplication (DRY — Don't Repeat
-   Yourself: extract only when a *third* real occurrence appears, not on the first hint of similarity).
-4. **Apply the boy-scout rule to code you touch.** Leave the lines you had to open cleaner than you found
-   them (naming, dead code, obvious lint issues) — but do not refactor unrelated files or modules just
-   because you passed through the repo; that belongs to its own task.
+2. **Build the smallest change that satisfies the criteria (YAGNI).** Implement only what the current task
+   requires — no speculative config, no unused abstraction, no extra endpoint "while we're in here". Extra
+   scope is a separate task.
+3. **Make it pass, then clean it up (green → refactor).** Get the linked test green with the simplest
+   correct code, then refactor for clarity and duplication (DRY: extract only at a *third* real occurrence).
+4. **Apply the boy-scout rule to code you touch.** Leave the lines you had to open cleaner (naming, dead
+   code, obvious lint issues) — but do not refactor unrelated files; that is its own task.
 5. **Commit in small, working, Conventional Commits.** Each commit:
-   - Builds and (if a test exists) passes on its own — no "WIP" or broken intermediate commits on the
-     shared branch (trunk-based hygiene: keep the branch always releasable).
-   - Follows the Conventional Commits grammar:
-     `<type>[optional scope]: <description>` header, optional body one blank line after, optional
-     footer(s) one blank line after that.
-   - Uses `feat:` for new capability, `fix:` for a bug fix, and other conventional types (`refactor:`,
-     `test:`, `docs:`, `chore:`, …) for everything else — pick the type that matches what the commit
-     actually does, not what the task was called.
-   - Marks a breaking change with `!` before the colon (e.g. `feat(api)!: ...`) or a `BREAKING CHANGE:`
-     footer — only when the task's contract says the change is breaking.
-   - Stays scoped to one logical change; split a task into several commits rather than bundling unrelated
-     edits into one.
-6. **Keep the status true, as you go** — never tick `[x]` by hand: `spectoflow task start T-001 T-002` when you
-   begin (several ids or `T-001..T-005` in one call), `spectoflow task finish T-001 --note "<done>; <to check>"`
-   once it is implemented and tested. `finish` puts it in *to validate* for the user (modes manual, semi) or done
-   (autopilot, yolo); the dashboard shows it live, the note in the task's history.
+   - Builds and (if a test exists) passes on its own — no "WIP" or broken intermediate commits (trunk-based
+     hygiene: the branch stays releasable).
+   - Follows the Conventional Commits grammar: `<type>[optional scope]: <description>`, optional body and
+     footer(s) after a blank line.
+   - Uses `feat:` for new capability, `fix:` for a bug fix, other types (`refactor:`, `test:`, `docs:`,
+     `chore:`, …) for the rest — the type matches what the commit does, not what the task was called.
+   - Marks a breaking change with `!` before the colon (`feat(api)!: ...`) or a `BREAKING CHANGE:` footer,
+     only when the task's contract says so.
+   - Stays scoped to one logical change; split a task into several commits rather than bundle edits.
+6. **Work task by task, and keep the status true** — never tick `[x]` by hand. `spectoflow task start T-001` when you begin
+   (it refuses beyond `maxParallelTasks` in `config.json`, default 1: finish one first), build it, then
+   `spectoflow task finish T-001 --note "<what you did>; <what the user should check>"` once it is implemented and tested.
+   `finish` puts it in *to validate* for the user (modes manual, semi) or done (autopilot, yolo), names the next task to
+   start, and the note is what the user reads in the dashboard to validate it. Then start that next task.
 
 ## Output contract
 - Code changes committed with Conventional Commits messages as described above.
-- The task's status moved with `spectoflow task start|finish` — one line of the plan, never a full-file rewrite.
+- Each task's status moved with `spectoflow task start|finish`, one at a time, with a `--note` — one line of the plan, never a full-file rewrite.
 - In a dashboard run only (never in a terminal), progress and completion go to the group chat with:
 
 ```
