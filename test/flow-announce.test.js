@@ -55,7 +55,7 @@ test('a quick change: the optional steps that do not apply are named in one sent
 test('steps with different reasons are grouped by reason, in one sentence', async () => {
   const d = project();
   const j = (await sf(d, ['next', '--request', 'fix the redirect', '--facts', 'size=quick,type=bugfix', '--json'])).json();
-  assert.strictEqual(j.announcement, 'Skipping Brainstorm and Analysis: small change, a bug fix; Spec and Plan: small change; Security review: nothing sensitive is touched; Deliver: nothing to deliver.');
+  assert.strictEqual(j.announcement, 'Skipping Brainstorm and Analysis: small change, a bug fix; Spec and Plan: a bug fix; Security review: nothing sensitive is touched; Deliver: nothing to deliver.');
 });
 
 test('a step that does not hold is explained by the facts that failed, not by the raw condition', () => {
@@ -72,19 +72,19 @@ test('a step that does not hold is explained by the facts that failed, not by th
 
 test('the light install: steps whose module is not installed are announced as skipped (optional, not installed) when the request would have used them', async () => {
   const d = project('core');
-  // a new app: Brainstorm and Analysis would run if the analysis module were there
+  // a new app: Analysis would run if the analysis module were there (Brainstorm is the core clarify skill since D91: it runs)
   const r = await sf(d, ['next', '--request', 'I want a budget app', '--facts', 'size=standard,type=new']);
-  assert.match(r.out, /"Skipping Brainstorm and Analysis: optional, not installed in this project\."/);
+  assert.match(r.out, /"Skipping Analysis: optional, not installed in this project\."/);
   assert.doesNotMatch(r.out, /spectoflow add analysis/, 'no question about modules is put to the user');
   const e = project('core');
   const j = (await sf(e, ['next', '--request', 'I want a budget app', '--facts', 'size=standard,type=new', '--json'])).json();
-  assert.deepStrictEqual(j.announcementItems.map((i) => [i.step, i.code]), [['brainstorm', 'module-missing'], ['analysis', 'module-missing']]);
+  assert.deepStrictEqual(j.announcementItems.map((i) => [i.step, i.code]), [['analysis', 'module-missing']]);
 });
 
 test('the light install, a quick change: nothing the user could expect is missing, so nothing is said about the optional steps', async () => {
   const d = project('core');
   const j = (await sf(d, ['next', '--request', 'rename a button', '--facts', 'size=quick,type=feature', '--json'])).json();
-  assert.ok(!/Brainstorm|Analysis/.test(j.announcement || ''), j.announcement);
+  assert.ok(!/Analysis|not installed/.test(j.announcement || ''), j.announcement);
 });
 
 test('a step switched off in workflow.md that the request would have used is announced; one it would not have used is not', async () => {

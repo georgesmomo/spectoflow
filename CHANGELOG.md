@@ -7,6 +7,24 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
+## Unreleased — after the first real run of the release candidate (D91)
+
+### Added
+- **`spectoflow init` leaves one commit** of its own files (a repository with no commit yet, or none at all — it runs `git init`): without one an agent
+  cannot start isolated work (a git worktree needs a commit). Never your files, never a repository that has commits; `--no-commit` opts out.
+- **`spectoflow task start|finish|done|block|todo`** moves plan tasks (one line edit; several ids or `T-001..T-005`); `finish` = "to validate" in manual / semi,
+  done in autopilot / yolo. The engine does the same at the edges of the implementation step, so statuses stay true even if the agent never calls it.
+- **`spectoflow tab [list|enable|disable] <tab>`** switches a dashboard tab on or off ("the task list with statuses" = Backlog).
+- `next` names the facts it assumed (an empty project is `type=new`) and hints at what the words of the request suggest (bug fix, auth, payment).
+- `spectoflow dashboard|skill|agent create … --print` shows the instructions an agent would get.
+
+### Changed
+- **Brainstorm is a visible step of the light install**: it runs the core `clarify` skill (it used to be switched off, its skill being in a module, while the
+  questions were asked invisibly inside Spec). An older install whose workflow.md still says `skill:brainstorm` runs it with `clarify`.
+- Spec and Plan are skipped for a bug fix, whatever its size.
+- "Add a dashboard / a skill / an agent" gives the agent the exact format from the package (no module needed), checks the result by code, carries out a clear
+  request instead of proposing, and switches on an existing tab instead of building a copy.
+
 ## 1.0.0-rc.1 — root 1.0.0-rc.1 / server 1.0.0-rc.1 (phase 8b)
 
 Release candidate: stabilisation, docs, compatibility. Install it with `npm install -g spectoflow@next`.

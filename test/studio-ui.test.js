@@ -40,7 +40,10 @@ test('every key the client asks for exists (literals), and the client uses the r
 
 test('the tab lists agree: ops.js, app.js (NATIVE_TABS and ROUTES), the markup, the icon — and Personalize stays', () => {
   const list = (src, name) => { const m = src.match(new RegExp(`${name}\\s*=\\s*\\[([^\\]]*)\\]`)); assert.ok(m, name); return m[1].split(',').map((x) => x.trim().replace(/['"]/g, '')).filter(Boolean); };
-  const server = list(fs.readFileSync(path.join(__dirname, '..', 'lib', 'dashboard', 'ops.js'), 'utf8'), 'const NATIVE_TABS');
+  const server = list(fs.readFileSync(path.join(__dirname, '..', 'lib', 'nav.js'), 'utf8'), 'const NATIVE_TABS'); // lib/nav.js owns the list (D91); ops.js reads it from there
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'dashboard', 'ops.js'), 'utf8'), /const NATIVE_TABS = nav\.NATIVE_TABS/);
+  assert.deepStrictEqual(nav.NATIVE_TABS, server);
+  assert.deepStrictEqual(Object.keys(nav.TAB_INFO), server, 'every native tab says what it shows');
   const client = list(app, 'const NATIVE_TABS');
   assert.deepStrictEqual(client, server, 'the same native tabs, in the same order');
   assert.deepStrictEqual([...list(app, 'const ROUTES')].sort(), [...server].sort(), 'every native tab has a route');
