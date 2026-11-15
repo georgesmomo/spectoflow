@@ -135,7 +135,7 @@ Switch a step on with `spectoflow workflow enable "<step>"` (it installs the mod
   because there was no code yet is no question for the user.
 - **Later** — a request needs a step the user switched off: enable it and say so (`workflowAutoEnable`, on by default); if
   it is `false`, tell them which and why, and ask first. **Disabling** a step always goes through the user.
-- **A step is off because its module isn't installed**: when the request needs it, run `spectoflow add <module>` yourself and say
+- **A step is off because its module isn't installed** (`module-missing`): when the request needs it, run `spectoflow add <module>` yourself and say
   so in one line. Never ask the user about modules, never write around a missing skill.
 - `spectoflow workflow suggest` re-runs the file analysis.
 

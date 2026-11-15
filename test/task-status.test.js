@@ -154,7 +154,9 @@ test('Develop done in semi: what the agent ticked by hand becomes "to validate";
   assert.match(r.out, /tasks T-003 were not implemented: back to to do/);
   // the engine's net writes the history too (D94): "@spectoflow" when it starts the step, the step's own hand-off note when it closes it
   const t1 = store.readPlans(d)[0].phases[0].tasks.find((t) => t.id === 'T-001');
-  assert.deepStrictEqual(t1.history.map((h) => [h.from, h.to, h.by]), [['todo', 'in_progress', 'spectoflow'], ['in_progress', 'to_validate', 'spectoflow']]);
+  assert.deepStrictEqual(t1.history.map((h) => [h.from, h.to]), [['todo', 'in_progress'], ['done', 'to_validate']], 'the hand-ticked [x] is what the net moved on to "to validate"');
+  assert.strictEqual(t1.history[0].by, 'spectoflow');
+  assert.ok(t1.history[1].by, 'the second entry says who (the agent the run was told about, else spectoflow)');
   assert.match(t1.history[0].note, /the "Develop" step started/);
   assert.strictEqual(t1.history[1].note, 'built T-001 and T-002');
   const t3 = store.readPlans(d)[0].phases[0].tasks.find((t) => t.id === 'T-003');

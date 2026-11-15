@@ -7,7 +7,16 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
-## 1.0.0-rc.2 — after the first real run of the release candidate (D91, D92, D93)
+## 1.0.0-rc.2 — after the first real run of the release candidate (D91, D92, D93, D94)
+
+### The agent's own git worktree, task history, who is working (D94)
+
+### Added
+- **The dashboard follows an agent into the git worktree it made for itself** (Claude Code's auto mode builds in `.claude/worktrees/<name>` and used to leave the dashboard empty): its plans, specs, run, memory and files show, under a banner in plain words, with a **Bring the work into my project** button (a merge that is cancelled on any conflict, refused while the agent still works or your project has unsaved edits; local only). `spectoflow bring` does the same from the agent's side; `next` tells an agent working in a worktree to say so and to bring the work back.
+- **A task keeps its history in the plan** (`- log: <time> from → to @who · one line`), with a timeline in the task drawer; `spectoflow task … --note "<what was done / what to check>" [--by <agent>]`.
+- **Who is working**: `spectoflow next --by claude-code --model <id>` — shown in the live bar, the run, the step and the task drawers, with the step's persona and skill.
+- **The step that is running stands out**: the Board's workflow strip follows the run (done ticked, "In progress" pulsing, upcoming dimmed, skipped crossed out with the reason); same on the Workflow page's run view.
+- **Capabilities in plain words** in the dashboard (`intake` → "Understanding the request"…), in six languages, with a sentence on hover and in the step drawer. The ids in your files are unchanged.
 
 ### Questions you pick, in any agent; the terminal and the dashboard agree (D93)
 

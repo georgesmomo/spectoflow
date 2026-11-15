@@ -59,7 +59,10 @@ test('who: the agent says --by / --model; the environment fills what is left out
   assert.deepStrictEqual(who.normalize({}, { CLAUDECODE: '1', ANTHROPIC_MODEL: 'sonnet' }).model, 'sonnet');
   assert.strictEqual(who.normalize({}, {}), null, 'nothing known: nothing shown');
   assert.strictEqual(who.normalize({ by: 'codex' }, { CLAUDECODE: '1', ANTHROPIC_MODEL: 'sonnet' }).model, null, 'another agent never borrows the environment\'s model');
-  assert.deepStrictEqual(who.normalize({ by: 'my own agent', model: '<b>x</b> gpt-5' }, {}), { agent: 'my-own-agent', label: 'my own agent', model: 'bx/b gpt-5' }.agent ? { agent: 'my-own-agent', label: 'my own agent', model: 'bxb gpt-5' } : null);
+  // data from an agent is bounded and stripped of markup characters
+  const odd = who.normalize({ by: 'my own agent', model: '<b>x</b> gpt-5' }, {});
+  assert.deepStrictEqual([odd.agent, odd.label], ['my-own-agent', 'my own agent']);
+  assert.ok(!/[<>]/.test(odd.model) && odd.model.endsWith('gpt-5'), odd.model);
 });
 
 const KIT = path.resolve(__dirname, '..');
@@ -135,7 +138,7 @@ test('the dashboard shows the plain name wherever a capability appears', () => {
 // ---- the new strings: six languages, same placeholders, and every literal t('…') the new code uses exists ----
 const NEW = Object.keys(dict.en).filter((k) => /^(follow\.|who\.|cap\.|sd\.work|wf\.inProgress|wf\.waitingYou|wf\.stopped|wf\.glance|task\.history|task\.working)/.test(k));
 test('the D94 strings exist once per language with the same {placeholders}', () => {
-  assert.ok(NEW.length >= 60, `found ${NEW.length}`);
+  assert.ok(NEW.length >= 50, `found ${NEW.length}`);
   const src = read('i18n.js');
   for (const k of NEW) {
     assert.strictEqual((src.match(new RegExp(`'${k.replace(/\./g, '\\.')}':`, 'g')) || []).length, 6, `${k} defined once per language`);

@@ -5,7 +5,14 @@ framework with a real-time local control plane. This file orients you to **build
 (it is not a spectoflow-managed project). Read `docs/` before making changes:
 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` (the full rationale, D1–D90), `docs/compatibility.md` (what 1.0 guarantees — read before changing a format, a flag or a config key), `docs/ROADMAP.md` (what's next).
 
-## What exists (v1.0.0-rc.2 — see DECISIONS D91, D92, D93; nothing published)
+## What exists (v1.0.0-rc.2 — see DECISIONS D91, D92, D93, D94; nothing published)
+
+**D94 — the dashboard follows an agent into its own git worktree.** Claude Code's auto mode builds in `.claude/worktrees/<name>`; `lib/follow.js` (`git worktree list --porcelain`, `worktree.listAll`) picks the worktree whose unmerged
+spectoflow work is newer than the checkout's (rule in the file header and D94; task worktrees `spectoflow/<id>` never) and `viewRoot` makes `project.read`, the Files / memory / task ops and the hub's project list read and write there
+(config, prefs, runtime stay put); the hub watches it too (4 s poll + watchers). Banner `#followBar` (`flow-view.js`) + **Bring the work into my project** (op `follow.bring`, local only, page's own fetch, `LOCAL_ONLY`): merge `--no-ff`,
+aborted on conflict, refused while the agent works / the checkout has edited tracked files; runs copied. `spectoflow bring` (agent side) and `next` / `done` detect a linked worktree and say so (brain item 7). **Task history**: `- log: <time> <from> → <to> @<who> · <note>` sub-bullets
+(`store.setTaskStatus`, `task.history`; `task … --note --by`; the engine's net logs `@spectoflow` + the step's `--summary`); drawer timeline. **Who works**: `next --by <agent> --model <id>` → `state.by` / `node.by` (`lib/flow/who.js`), shown in the run bar, step and task drawers.
+The Board's strip and the run plan follow the run (done ticked, running pulsing + "In progress", upcoming dimmed, skipped crossed). **Capabilities in plain words** (`public/caps.js`, `cap.<id>` keys, six languages; glossary in `docs/ARCHITECTURE.md`). Caps: `SPECTOFLOW.md` 11,940 / 12,000, core install 79,976 / 80,000.
 
 `init` makes ONE commit of its own files in a repo with no commit yet (`git init` first when there is none; `--no-commit`; `lib/init-git.js`) — a worktree needs a commit. **Brainstorm is a core step**
 (`skill:clarify`; installs from before fall back to it in `resolve.js`; `brainstorm` is in `FACT_DRIVEN`). `next` **infers `type=new`** for a project with no code and lists the facts it assumed + hints
