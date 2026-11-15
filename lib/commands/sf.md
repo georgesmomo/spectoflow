@@ -11,8 +11,9 @@ Request: $ARGUMENTS
   and say what comes next. If `specs/` and `plans/` are both empty, greet me, state the mode and ask what I
   want to build.
 - `init`: verify the setup. If `CLAUDE.md.tomerge` exists, merge it into `CLAUDE.md` and delete it.
-- Anything else is a request: run the Router in `.spectoflow/SPECTOFLOW.md` — clarify first when it is
-  ambiguous (skill `.spectoflow/skills/clarify`, one question at a time), classify it, then run the flow:
+- Anything else is a request: run the Router in `.spectoflow/SPECTOFLOW.md` — clarify when it is ambiguous
+  (skill `.spectoflow/skills/clarify`, one question at a time; for a new app or a standard feature that is the
+  run's Brainstorm step, so start the run first), classify it, then run the flow:
   `spectoflow next --request "<the request>" --facts size=…,type=…` lists the steps to do now; do each with its
   skill, report it with `spectoflow done <step> --summary "…"`, and call `spectoflow next` again until the run
   is complete. Say the "Tell the user" line it prints (what it skips, and why). At a gate, ask me, then

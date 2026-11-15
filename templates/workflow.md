@@ -11,10 +11,10 @@ matches (size, type, touches, target, rigor, mode) — otherwise it is skipped, 
 the agent's word · `on-reject:<step> max:<n>` a negative verdict goes back to that step, at most n times ·
 `profile:read|build|deliver` · `id:<slug>`. `spectoflow next` runs the graph step by step.
 
-- [x] Brainstorm {cap:intake skill:brainstorm when:type=new|feature&&size>=standard}
+- [x] Brainstorm {cap:intake skill:clarify when:type=new|feature&&size>=standard}
 - [x] Analysis {cap:analysis skill:analyze-requirements when:size>=standard&&type!=bugfix}
-- [x] Spec {cap:intake skill:write-spec when:size>=standard||type=new}
-- [x] Plan {cap:planning skill:write-plan when:size>=standard||type=new gate:user}
+- [x] Spec {cap:intake skill:write-spec when:size>=standard&&type!=bugfix||type=new}
+- [x] Plan {cap:planning skill:write-plan when:size>=standard&&type!=bugfix||type=new gate:user}
 - [x] Develop {cap:implementation skill:implement}
 - [x] Unit tests {cap:testing skill:write-tests needs:Develop check:test required}
 - [ ] Integration tests (optional) {cap:testing skill:write-e2e-tests needs:Develop}

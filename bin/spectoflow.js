@@ -111,7 +111,7 @@ function init() {
   const profile = flag('profile');
   const extra = (flag('modules') || '').split(',').map((m) => m.trim()).filter(Boolean);
   let r;
-  try { r = initLib.runInit({ target, templatesDir: TPL, version: VERSION, agentsArg, profile, modules: extra }); }
+  try { r = initLib.runInit({ target, templatesDir: TPL, version: VERSION, agentsArg, profile, modules: extra, commit: !argv.includes('--no-commit') }); }
   catch (e) { return fail(e.message); }
   console.log(logo());
   console.log(`${c.g('✓')} installed in ${c.bold(r.target)}`);
@@ -486,6 +486,16 @@ function flowCli() {
   require('../lib/flow/cli').main(argv, { c }).then((code) => { process.exitCode = code; });
 }
 
+// ---- task: move a plan task (start / finish / done...), one line edit (D91) ----
+function taskCli() {
+  process.exitCode = require('../lib/task-cli').main(argv.slice(1), { c });
+}
+
+// ---- tab: switch a dashboard tab on or off (D91) ----
+function tabCli() {
+  process.exitCode = require('../lib/tab-cli').main(argv.slice(1), { c });
+}
+
 // ---- policy: what the engine reads from .spectoflow/policy.md (D87) ----
 function policyCli() {
   process.exitCode = require('../lib/policy-cli').main(argv.slice(1), { c });
@@ -576,6 +586,7 @@ function requireProjectRoot() {
 function parseCreateArgs(args) {
   return {
     auto: args.includes('--auto'),
+    print: args.includes('--print'),
     agentOverride: (args.find((a) => a.startsWith('--agent=')) || '').split('=')[1] || undefined,
     description: args.filter((a) => !a.startsWith('--')).join(' ').trim(),
   };
@@ -583,6 +594,7 @@ function parseCreateArgs(args) {
 function printCreateUsage(kind) {
   console.log(`Usage: spectoflow ${kind} create "<description>" ${c.dim('[--agent=name]')}`);
   console.log(`   or: spectoflow ${kind} create --auto ${c.dim('[--agent=name]')}`);
+  console.log(`   or: spectoflow ${kind} create "<description>" --print  ${c.dim('(show the instructions an agent would get; start nothing)')}`);
 }
 // Streams the same events the dashboard's SSE feed would show: raw output lines as-is, and
 // structured ::spectoflow sentinel messages as "[role] text" (skip the echoed user prompt — printed
@@ -597,11 +609,14 @@ async function runCustomize(kind) {
   const root = requireProjectRoot();
   if (!root) return;
   if (argv[1] !== 'create') return printCreateUsage(kind);
-  const { auto, agentOverride, description } = parseCreateArgs(argv.slice(2));
+  const { auto, agentOverride, description, print } = parseCreateArgs(argv.slice(2));
   let prompt;
   try { prompt = buildCustomizePrompt(kind, { auto, description }); }
   catch (e) { console.log(c.y(e.message)); console.log(''); return printCreateUsage(kind); }
+  // --print: the full instructions the agent would get (the exact format, the check), without starting an agent — for one that wants to do it itself.
+  if (print) { console.log(require('../lib/customize-prompts').expand(prompt)); return; }
   console.log(c.dim(`→ ${prompt}`));
+  const before = kind === 'dashboard' ? dashboardFiles(root) : null;
   const code = await new Promise((resolve) => {
     const r = startRun(root, { prompt, agent: agentOverride }, cliEmit);
     if (r.error) { console.log(c.y(r.error)); return resolve(1); }
@@ -609,6 +624,31 @@ async function runCustomize(kind) {
     r.child.on('close', (exitCode) => resolve(exitCode == null ? 1 : exitCode));
   });
   process.exitCode = code;
+  // A generated dashboard is checked by code, whatever the agent said: a spec the validator rejects would simply never show (D91).
+  if (before) {
+    const bad = checkNewDashboards(root, before);
+    if (bad) process.exitCode = process.exitCode || 1;
+  }
+}
+// .spectoflow/dashboards/*.json → { file: mtimeMs }
+function dashboardFiles(root) {
+  const dir = path.join(root, '.spectoflow', 'dashboards'), out = {};
+  try { for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) out[f] = fs.statSync(path.join(dir, f)).mtimeMs; } catch { /* none yet */ }
+  return out;
+}
+// Validates what the run created or changed → true when something is invalid. Says what it found, one line each.
+function checkNewDashboards(root, before) {
+  const now = dashboardFiles(root);
+  const touched = Object.keys(now).filter((f) => before[f] === undefined || now[f] !== before[f]);
+  let bad = false;
+  if (!touched.length) { console.log(`${c.y('!')} No dashboard file was written (.spectoflow/dashboards/). If you asked for something a built-in tab already shows, ${c.g('spectoflow tab list')} tells which one.`); return false; }
+  for (const f of touched) {
+    let spec, errs;
+    try { spec = JSON.parse(fs.readFileSync(path.join(root, '.spectoflow', 'dashboards', f), 'utf8')); errs = require('../lib/custom-dashboard').validateSpec(spec).errors; } catch (e) { errs = [`cannot read or parse: ${e.message}`]; }
+    if (!errs.length) console.log(`${c.g('✓')} ${f} is valid — it shows in the dashboard menu as "${spec.title}".`);
+    else { bad = true; console.log(`${c.y('!')} ${f} is NOT valid and will not show:`); errs.forEach((e) => console.log(`    ${e}`)); }
+  }
+  return bad;
 }
 
 // Start in the background and return control. Registers (or touches) the current folder in the
@@ -809,6 +849,11 @@ ${c.bold('Flow')} ${c.dim('— the workflow graph, step by step, for an agent in
   ${c.g('done')} ${c.dim('<step> [--summary "…"] [--artifact <path>] [--reject "…"]')}  report a step
   ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | skip <step> | log')}  look at, continue or end the run
 
+${c.bold('Tasks')} ${c.dim('— keep the dashboard\'s statuses true')}
+  ${c.g('task')} ${c.dim('start|finish|done|block|todo <T-001 …|T-001..T-005> [--note "…"]')}  move plan tasks (finish = "to validate", or done in autopilot / yolo)
+  ${c.g('task')} ${c.dim('[list] [--json]')}  the tasks and their statuses
+  ${c.g('tab')} ${c.dim('[list | enable <tab> | disable <tab>]')}  switch a dashboard tab on or off (e.g. the Backlog: every task with its status)
+
 ${c.bold('Deliver')} ${c.dim('— from "the code is written" to "it runs, is healthy and answers"')}
   ${c.g('deliver')} ${c.dim('[--env=<name>] [--json]')}  build, bring up (Docker), health-check, smoke-test — locally or on a VPS over ssh
   ${c.g('env')} ${c.dim('[list | add <name> … | trust <name> | remove <name>]')}  the environments a project is delivered to (compose, ssh, Coolify, Dokploy, Vercel)
@@ -827,7 +872,7 @@ ${c.dim('Docs:')} https://github.com/georgesmomo/spectoflow`);
 
 // Per-command help — shown when -h/--help follows a command (e.g. `spectoflow dashboard -h`).
 const HELP = {
-  init: `${c.bold('spectoflow init')} ${c.dim('[dir] [--agent=a,b] [--profile=core|standard|full] [--modules=a,b]')}\n
+  init: `${c.bold('spectoflow init')} ${c.dim('[dir] [--agent=a,b] [--profile=core|standard|full] [--modules=a,b] [--no-commit]')}\n
   Scaffold spectoflow into <dir> (default: current directory). Installs the ${c.bold('core')} by default — the
   spec → plan → build → check workflow and the agents and skills it needs; ${c.g('--profile=standard')} adds
   analysis, architecture, e2e and security, ${c.g('--profile=full')} installs everything, ${c.g('--modules=security,e2e')}
@@ -837,6 +882,9 @@ const HELP = {
   ${c.dim('copilot, droid, auggie, goose, kimi')}) and writes their entry shims; override
   with ${c.g('--agent=claude,codex')}. The ${c.bold('e2e')} module wires ${c.bold('Playwright MCP')} into the project's
   ${c.dim('.mcp.json')} (idempotent — never touches an existing entry).
+  A project with no git commit yet (or no repository at all) gets ${c.bold('one initial commit')} of spectoflow's own files — an agent working in
+  isolation needs a commit to start from; ${c.g('--no-commit')} skips it. Your own files are never committed, and a repository that
+  already has commits is never touched.
   ${c.dim('An existing CLAUDE.md is preserved as CLAUDE.md.tomerge for you to merge on first run;')}
   ${c.dim('an existing AGENTS.md/GEMINI.md is kept and gets a spectoflow pointer section appended.')}
   ${c.dim('Full list with docs links: the dashboard\'s Documentation tab, or the README.')}`,
@@ -975,6 +1023,8 @@ const fns = {
   deliver: deliverCli, env: deliverCli,
   import: importCmd,
   policy: policyCli,
+  task: taskCli,
+  tab: tabCli,
   agents: () => { console.log(wordmark()); printAgents(false); },
   skills: () => { console.log(wordmark()); printSkills(false); },
   workflow: workflowCmd,

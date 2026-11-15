@@ -3,7 +3,7 @@ name: implement
 description: Implement a plan task as small, conventional commits — red-green when a test exists, boy-scout cleanup on touched code, no scope creep.
 capability: implementation
 inputs: A `plans/*.md` task (checkbox item) with its linked spec section, and any failing test the testing capability already wrote for it.
-outputs: Working code for the task, committed as one or more Conventional Commits, plus the task's checkbox and status flipped in `plans/*.md`.
+outputs: Working code for the task, committed as one or more Conventional Commits, plus its status moved in `plans/*.md` (`spectoflow task`).
 standard: Conventional Commits + YAGNI/DRY
 ---
 # Implement
@@ -42,13 +42,14 @@ checked off, or when the group chat routes work to the developer persona.
      footer — only when the task's contract says the change is breaking.
    - Stays scoped to one logical change; split a task into several commits rather than bundling unrelated
      edits into one.
-6. **Flip the task's status as you go**, not in one batch at the end — granular, one line at a time, so
-   the dashboard and other agents see live progress rather than a silent gap.
+6. **Keep the status true, as you go** — never tick `[x]` by hand: `spectoflow task start T-001 T-002` when you
+   begin (several ids or `T-001..T-005` in one call), `spectoflow task finish T-001` once it is implemented and
+   tested. `finish` puts it in *to validate* for the user (modes manual, semi) or done (autopilot, yolo); the
+   dashboard shows it live.
 
 ## Output contract
 - Code changes committed with Conventional Commits messages as described above.
-- The corresponding checkbox/status line in `plans/*.md` updated via a granular, one-line write
-  (`- [ ]` → `- [x]`, or the task's status field) — never a full-file rewrite of the plan.
+- The task's status moved with `spectoflow task start|finish` — one line of the plan, never a full-file rewrite.
 - Progress and completion reported to the orchestrator and group chat with:
 
 ```
@@ -65,16 +66,10 @@ checked off, or when the group chat routes work to the developer persona.
 - [ ] Every commit builds/passes standalone and follows `<type>[scope]: <description>` grammar.
 - [ ] Breaking changes are marked with `!` or a `BREAKING CHANGE:` footer, and only when real.
 - [ ] Code the task touched is left cleaner (boy-scout), with no drive-by edits outside the task's scope.
-- [ ] Plan status updated via a granular write, not a full-file rewrite.
+- [ ] Statuses moved with `spectoflow task` (started, then finished), never ticked by hand.
 
 ## References
-- Conventional Commits v1.0.0 — https://www.conventionalcommits.org/en/v1.0.0/ (message grammar: type,
-  optional scope, description, body, footer; `feat`/`fix` as the baseline types; `!` and
-  `BREAKING CHANGE:` footer for breaking changes).
-- Trunk-Based Development — https://trunkbaseddevelopment.com/ (small, short-lived changes committed
-  frequently to a shared branch that always stays releasable).
-- Martin Fowler, "YAGNI" — https://martinfowler.com/bliki/Yagni.html (build capability only when it is
-  actually needed, not because it might be useful later).
-- "Don't repeat yourself" — https://en.wikipedia.org/wiki/Don%27t_repeat_yourself (every piece of
-  knowledge should have a single, unambiguous representation; the classic "rule of three" for when to
-  extract).
+- Conventional Commits v1.0.0 — https://www.conventionalcommits.org/en/v1.0.0/ (type, optional scope, description, body, footer; `!` / `BREAKING CHANGE:` for breaking changes).
+- Trunk-Based Development — https://trunkbaseddevelopment.com/ (small, short-lived changes to a branch that stays releasable).
+- Martin Fowler, "YAGNI" — https://martinfowler.com/bliki/Yagni.html (build only what is needed now).
+- "Don't repeat yourself" — https://en.wikipedia.org/wiki/Don%27t_repeat_yourself (the rule of three for extracting).

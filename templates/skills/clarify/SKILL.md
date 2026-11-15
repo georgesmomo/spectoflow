@@ -18,6 +18,11 @@ Whenever acting would mean guessing: a vague symptom with no testable meaning; n
 that contradicts the spec or a best practice. Skip it when the request is already unambiguous and testable —
 over-questioning is its own failure. A small tweak needs at most a one-line confirmation.
 
+**In a run**, when `spectoflow next` hands you **Brainstorm** (a new app or a standard feature), this skill IS the
+step: ask one question at a time, write each answer in `specs/<feature>.md` → `## Decisions` (title first if the
+file is missing), present the brief, then `spectoflow done brainstorm --summary "<need, users, where it runs, N
+decisions>" --artifact specs/<feature>.md`. The Spec step writes the spec from that ledger.
+
 ## Method
 
 ### 1. Know what code and memory already answer
@@ -54,9 +59,8 @@ top items are Clear, stop asking.
 
   Single-line JSON; 2–6 options, your recommendation first and marked `recommended`; `multi` when several may be
   picked; `ledger` = a short topic when the answer settles a decision of the spec. **The dashboard then writes that
-  `D-nnn` line itself, with the user's own words (`source: user`) — do not write it yourself;** you still record
-  your own assumptions (an answer of "you decide"). In an interactive terminal session, just ask in plain words.
-  One `ask` per turn; the final-question-mark fallback (a last line ending with "?") still works, without buttons.
+  `D-nnn` line itself (`source: user`) — do not write it yourself;** you still record your own assumptions. In a
+  terminal, just ask in plain words. One `ask` per turn; a last line ending with "?" still works, without buttons.
 - **Stack is never imposed.** Do not open with technology. Ask the **usage context first** — who uses it,
   on what devices, where it runs (their laptop, a server they have, a platform), how many people, how
   sensitive the data. Then **propose the best stack for that context, with the reason**, and let the user
@@ -133,11 +137,6 @@ A decision-blocking gap that is not yours to settle is a `need`, raised per `pol
 - [ ] The complete brief was validated by the user once (or, in `yolo`/`autopilot`, assumptions stated).
 
 ## References
-- IIBA, *A Guide to the Business Analysis Body of Knowledge (BABOK)* — Elicitation & Collaboration —
-  https://www.iiba.org/career-resources/a-business-analysis-professionals-foundation/babok/
-- Gojko Adzic, *Specification by Example* (Manning, 2011) — converging on a shared, testable
-  understanding before building — https://gojko.net/books/specification-by-example/
-- Michael Nygard, "Documenting Architecture Decisions" — a decision log that supersedes, never deletes —
-  https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions
-- Anthropic, "Claude Code best practices" (be specific; let the agent ask before acting) —
-  https://www.anthropic.com/engineering/claude-code-best-practices
+- IIBA, *BABOK Guide* — Elicitation & Collaboration — https://www.iiba.org/career-resources/a-business-analysis-professionals-foundation/babok/
+- Gojko Adzic, *Specification by Example* (Manning, 2011) — https://gojko.net/books/specification-by-example/
+- Michael Nygard, "Documenting Architecture Decisions" — a log that supersedes, never deletes — https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions
