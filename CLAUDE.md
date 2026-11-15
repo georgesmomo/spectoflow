@@ -13,6 +13,12 @@ framework with a real-time local control plane. This file orients you to **build
 step (`lib/flow/task-sync.js`). **Customize**: `customize-prompts.expand()` turns the short sentences into full briefs (format from `custom-dashboard.js`, validate, no proposals), applied in `runner.startRun`;
 `spectoflow tab list|enable|disable` (`lib/tab-cli.js`; `NATIVE_TABS` and `TAB_INFO` live in `lib/nav.js`); `dashboard create` validates what the run wrote. Caps: `SPECTOFLOW.md` 11,984 / 12,000, core install 79,847 / 80,000.
 
+**The dashboard shows an agent-driven run (D92).** The hub watches `.spectoflow/runs/` and each run folder (ignoring `*.tmp` / lock / swap, `handlers.isNoise`); `project.read` → `flow.run` carries the plan
+(`order`, per step `name` / times / `summary` / `artifacts` / `check` / `when` / `why` + `whyCode`, the log tail). `public/flow-view.js` (loaded before `app.js`): the work-in-progress bar (`#liveBar`, hidden on Workflow),
+sync indicator, end-of-run notification, the Workflow tab's **This run | Workflow file** switch (`fvRunPlan`), and the **step drawer** (`openStepDrawer`) that replaced the popover; `stats.js` `flowActivity` / `normalizeStatus`.
+**No more blinking**: `load()` skips an identical payload, `smartRender()` builds each section into a hidden twin and `public/dom-patch.js` (`patchKids`) merges only the differences (a listener-bearing node is reused
+only if identical), `countUp` plays once, nav tabs are not re-inserted. New UI strings go in all six languages (`test/dashboard-live-run.test.js` checks them).
+
 ## What exists (v1.0.0-rc.1 — see DECISIONS D90)
 
 **Phase 8b, stabilisation: the release candidate.** Root and server are both `1.0.0-rc.1`; nothing is published (npm would take it as `@next`, no tag, no GitHub release).

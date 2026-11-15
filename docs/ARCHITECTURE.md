@@ -163,6 +163,14 @@ click from a hub page. `runner.js` spawns agents (one chat run at a time, tracke
 `isolation.js`), turns `::spectoflow` lines into messages / questions / learn lines, and meters usage. The front-end is zero-dependency
 vanilla JS shared byte-identically with the server; per-viewer preferences and tab layout live in the workspace (`prefs.js`, `nav.js`).
 
+**What the page shows of a run an agent drives (D92).** The hub also watches `.spectoflow/runs/` and each run's own folder (ignoring the
+`*.tmp` / lock / swap files of a write-then-rename), so `spectoflow next` / `done` from a terminal reach the tabs live. `project.read` →
+`flow.run` carries the newest run with its plan (order, per-step state, plain skip reason + code, hand-off note, artifacts, times, check) and
+the tail of its log. `public/stats.js` (`flowActivity`) turns it into what the "work in progress" bar, the sync indicator and the *In progress*
+KPI say; `public/flow-view.js` draws the bar, the Workflow tab's run plan (the workflow-file view is the other half of a switch) and the step
+drawer. Refreshes do not blink: an identical payload re-renders nothing, and each section is built into a hidden twin that `public/dom-patch.js`
+merges into the live page, touching only what differs.
+
 ## The two memories
 
 - **Second brain** — about the *user*, shared by all their projects: `~/.spectoflow/brain.md` (fidelity-first parser, locked), reached by agents

@@ -90,6 +90,8 @@
   </div>
 
   <main class="stage">
+    <!-- the run an agent drives from its own terminal, live (flow-view.js) -->
+    <div class="live-slot" id="liveBar" hidden></div>
     <!-- BOARD -->
     <section class="panel is-active" data-panel="board">
       <div class="main">
@@ -552,9 +554,6 @@
   <!-- floating chart tooltip layer — positioned on mousemove over [data-tip] hit targets -->
   <div id="tooltip" class="tooltip" hidden></div>
 
-  <!-- workflow step popover — anchored to the clicked step, holds its details + toggle -->
-  <div id="wfPop" class="wf-pop" hidden></div>
-
   <script src="/stats.js"></script>
   <script src="/commands.js"></script>
   <script src="/md-lite.js"></script>
@@ -562,6 +561,8 @@
   <script src="/icons.js"></script>
   <script src="/designs.js"></script>
   <script src="/i18n.js"></script>
+  <script src="/dom-patch.js"></script>
+  <script src="/flow-view.js"></script>
   <!-- Vendored Prism.js (1.29.0, self-hosted, zero-npm-dependency — see lib/dashboard/public/vendor/prism/).
        Prism.manual disables its own automatic DOMContentLoaded highlighting: app.js's Files tab calls
        Prism.highlight() itself on every keystroke instead. Component load order follows real `extend()`
