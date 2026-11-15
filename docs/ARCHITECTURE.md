@@ -26,7 +26,7 @@ Two ideas hold it together:
  you ──► "I want a budget app" ──► your agent (Claude Code, Codex, …)
                                        │ reads .spectoflow/SPECTOFLOW.md  (the router: clarify → classify → run the flow)
                                        │ clarify skill: one question at a time, each with a recommendation
-                                       │   (::spectoflow ask {…} when the dashboard started it; plain words in a terminal)
+                                       │   (::spectoflow ask {…} when the dashboard started it; the agent's own selectable-question tool + `spectoflow ask` in a terminal)
                                        ▼
                        spectoflow next --request "…" --facts size=…,type=new,target=local
                                        │  lib/flow: plan the graph for THESE facts, begin what is ready, snapshot the folder
@@ -56,7 +56,7 @@ lib/
   dashboard/            hub-server.js (HTTP, SSE, /p/<id>) · handlers.js · routes.js (the route table, shared with the server)
                         ops.js (pure operations (root, args, ctx) → result) · runner.js orchestrator.js isolation.js summarize.js files.js
                         connector.js (the machine side of the online link) · public/ (front-end, designs, fonts, Prism)
-  store.js              the markdown / config engine (granular writes)         ask.js ask-ledger.js ledger.js   structured questions
+  store.js              the markdown / config engine (granular writes)         ask.js ask-ledger.js ledger.js ask-cli.js terminal-ask.js surface.js   structured questions
   policy.js run-guard.js budget.js usage.js costs.js sandbox.js permissions.js   governance                       (below)
   deliver.js environments.js platforms.js worktree.js                            delivery and isolation
   adapters.js detect.js modules.js commands.js init.js update.js ownership.js manifest.js   the kit: agents registry, install, update
@@ -143,8 +143,14 @@ An agent started by the dashboard asks with one line, `::spectoflow ask {"questi
 "allowOther","ledger","spec","role"}` (`lib/ask.js`: bounded, ids assigned by us, answers built from option ids only). `runner.js` turns it
 into a card (a chat run leaves `runtime.ask`; a workflow step goes `awaiting_answer`). The answer (`ask.answer`) is recorded in the spec's
 ledger (`ask-ledger.js`) and the **same agent session is resumed** (`claude --resume <id>`, `codex exec resume <id>`, from the registry)
-when it is the same agent, command and folder and under 48 h old; otherwise a fresh run gets a compact hand-off. In a terminal the agent
-just asks in words.
+when it is the same agent, command and folder and under 48 h old; otherwise a fresh run gets a compact hand-off.
+
+**In a terminal (D93)** the agent asks with its OWN selectable-question tool (the registry `ask` entry of each agent: Claude Code `AskUserQuestion`, Codex
+`request_user_input` in Plan mode, Kimi `AskUserQuestion`, OpenCode `question`, Gemini `ask_user`…; numbered options when there is none), wrapped by
+`spectoflow ask "<q>" --option …` before and `--answer` after (`lib/ask-cli.js`, `lib/terminal-ask.js`, state in `runtime.json → terminalAsk`). The
+dashboard draws it as the same card, read-only ("asked in your terminal"); `--wait` makes it answerable by a click (`ask.answer`, a browser page on that
+machine only). Which surface an agent is on is the environment variable `SPECTOFLOW_DASHBOARD_RUN=1` set by the launcher (`lib/surface.js`): a terminal
+session prints no `::spectoflow` line.
 
 ## Delivery (D83)
 

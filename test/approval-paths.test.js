@@ -259,7 +259,7 @@ test('the dashboard page offers Approve / Cancel for an agent run at a gate (cha
   assert.match(app, /function agentGate\(\)\{\s*if\(REMOTE\) return null;/, 'never offered online: the relay does not carry this op');
   assert.match(app, /r\.driver!=='agent'/);
   assert.match(app, /'\/api\/flow\/approve'/);
-  assert.match(app, /else if\(ag\)\{ row=flowGateCard\(ag\); \}/, 'the chat card');
+  assert.match(app, /else if\(ag\)\{ row=flowGateCard\(ag,cur0&&cur0\.terminal\?cur0:null\); \}/, 'the chat card');
   assert.match(app, /flowGateButtons\(ag\)/, 'the Workflow run bar');
   assert.match(app, /notifiedAgentGate/, 'a notification when the tab is in the background');
   const i18n = fs.readFileSync(path.join(pub, 'i18n.js'), 'utf8');

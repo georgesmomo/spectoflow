@@ -40,7 +40,7 @@ demonstrably improves the codebase, even if imperfect; don't hold it to a standa
 ## Output contract
 Write findings as a report / task comment alongside the deliverable (granular, one line at a time),
 each carrying: severity, file:line, and the issue. End with an explicit verdict: **ready** or
-**rework**. Report to the orchestrator and group chat with:
+**rework**. In a dashboard run only, report to the group chat with:
 
 ```
 ::spectoflow role=quality kind=review msg=<verdict + counts by severity>

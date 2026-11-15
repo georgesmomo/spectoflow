@@ -109,7 +109,8 @@ test('chat: a run that ends on a structured question leaves a card and its sessi
   await waitFor(() => idle(root) && store.readRuntime(root).agents.length === 3, 'the third run');
   const third = calls()[2];
   assert.strictEqual(third[third.indexOf('--resume') + 1], 'fake-session-0001');
-  assert.strictEqual(third.at(-1), 'and add a CSV export');
+  // the message, then the one-line reminder of how to ask (D93): the full note was in the first prompt of a chat that may last days
+  assert.strictEqual(third.at(-1), `and add a CSV export\n\n${require('../lib/ask').ASK_REMINDER}`);
 }));
 
 test('chat: typing on instead of answering drops the card; Clear forgets the card and the session', () => withFakeClaude('ask', async (calls) => {

@@ -49,24 +49,29 @@ top items are Clear, stop asking.
   The user can answer **"yes"**, give **their own answer**, or say **"decide"** — then you choose, say what
   you chose, and record it as an **assumption**.
 - Prefer a few concrete options over an open prompt when options genuinely help.
-- **Started by the dashboard** (a headless run: your prompt says a person reads it through the dashboard)? Put the
-  question as **ONE line** and stop. The dashboard shows option buttons — the user picks one, writes their own
-  answer, or says "you decide" — and you are resumed **in the same session** with the answer:
+- **In a terminal** (the default — `spectoflow next` says "Surface: terminal"): put it as a **selectable question**, never prose:
+  your agent's own tool (`spectoflow ask --how` names it — `AskUserQuestion`, `request_user_input`, `question`, `ask_user`…; none →
+  numbered options and "or tell me something else"). One question per call, 2–4 options, **recommended first** with the reason in
+  its description, no "Other" of your own (it is added). Record it around the tool: `spectoflow ask "<question>" --option "Label|why"
+  … [--ledger "<topic>"] [--spec specs/x.md]` BEFORE (the dashboard shows it), `spectoflow ask --answer "<the label they chose, or
+  their words>"` AFTER (`--decided` for "you decide"). `--ledger` makes it write the `D-nnn` line (`source: user`) — do not write it
+  yourself. An "OK?" on a brief, spec or plan is the same with `--kind approval`. Never print `::spectoflow …` lines in a terminal.
+- **Started by the dashboard** (a headless run: your prompt says a person reads it there): ONE line, then stop. The dashboard
+  shows option buttons, the user picks or writes their own answer, and you are resumed **in the same session**:
 
   ```
   ::spectoflow ask {"id":"currency","question":"One currency or several?","options":[{"label":"EUR only","description":"simplest to build","recommended":true},{"label":"EUR and USD","description":"conversion at entry time"}],"multi":false,"allowOther":true,"ledger":"Currency handling","spec":"specs/budget.md"}
   ```
 
-  Single-line JSON; 2–6 options, your recommendation first and marked `recommended`; `multi` when several may be
-  picked; `ledger` = a short topic when the answer settles a decision of the spec. **The dashboard then writes that
-  `D-nnn` line itself (`source: user`) — do not write it yourself;** you still record your own assumptions. In a
-  terminal, just ask in plain words. One `ask` per turn; a last line ending with "?" still works, without buttons.
+  Single-line JSON; 2–6 options, recommendation first and marked `recommended`; `multi` when several may be picked;
+  `ledger` = a short topic when the answer settles a decision of the spec — **the dashboard writes that `D-nnn` line itself — do not write it yourself.**
+  One `ask` per turn; a last line ending with "?" still works, without buttons.
 - **Stack is never imposed.** Do not open with technology. Ask the **usage context first** — who uses it,
   on what devices, where it runs (their laptop, a server they have, a platform), how many people, how
   sensitive the data. Then **propose the best stack for that context, with the reason**, and let the user
   override. **Where it runs decides the delivery:** their own machine → you will package it in Docker so one
-  command starts it (record it) — `target=local`; a server of theirs → `vps`; a platform → `platform`. Plain words. The stack goes to the user in the spec's sign-off at the latest. A stack the user names is a decision to record, not to second-guess unless it clashes with a
-  stated constraint.
+  command starts it (record it) — `target=local`; a server of theirs → `vps`; a platform → `platform`. Plain words. The stack
+  reaches the user in the spec's sign-off at the latest. A stack they name is a decision to record, not to second-guess.
 
 ### 4. Record each answer in the decision ledger
 The spec being written (`specs/<feature>.md`; create the file with just a title if it doesn't exist yet) has
@@ -97,8 +102,7 @@ constraint is flagged even if the user's new answer seems clear.
 - **Stop** the moment the top rubric items are Clear and the intent is crisp.
 - **Soft cap ≈ 7 questions.** At the cap, if something important is still Missing, say so and offer: *"I can
   continue on my own assumptions (I'll list them) or you can answer the last ones — which do you prefer?"*
-  Do not interrogate indefinitely. A genuinely complex or new-build request, once the core intent is clear,
-  flows into the normal path (brainstorm → analysis → spec → plan) — you know that road.
+  Do not interrogate indefinitely.
 - **An approval is a turn of its own**: the brief and the spec each come with ONE question ("OK?"); open
   points were asked before, one at a time, or are recorded assumptions; never ask about workflow steps or modules.
 - **Present the brief once, complete**: "So: <need>, for <users>, running <where>, done when <acceptance>;
@@ -114,10 +118,10 @@ constraint is flagged even if the user's new answer seems clear.
 
 ## Output contract
 The ledger lines in the spec's `## Decisions` (one line at a time), then the validated brief handed to the
-Router. Report each question you ask and the final brief to the group chat:
+Router. In a run the dashboard started, report the validated brief to the group chat; in a terminal print nothing of the kind:
 
 ```
-::spectoflow role=intake kind=clarify msg=<the one question just asked, or the validated brief>
+::spectoflow role=intake kind=clarify msg=<the validated brief>
 ```
 
 A decision-blocking gap that is not yours to settle is a `need`, raised per `policy.md` — never invented.
@@ -125,8 +129,8 @@ A decision-blocking gap that is not yours to settle is a `need`, raised per `pol
 ## Quality bar
 - [ ] The Project card, memory and specs were read first; nothing the code can answer was asked.
 - [ ] One question per turn, each with a recommended answer and a one-line reason.
-- [ ] Through the dashboard, the question was ONE `::spectoflow ask` line (single-line JSON, recommendation first,
-      `ledger` set for spec decisions) and a decision the dashboard records was not written twice.
+- [ ] In a terminal the question was a selectable one (native tool or numbered options), recorded with `spectoflow ask`
+      — no `::spectoflow` line; through the dashboard it was ONE `::spectoflow ask` line and the `ledger` decision was not written twice.
 - [ ] The rubric stayed hidden: no checklist shown, questions ordered by cost of uncertainty.
 - [ ] For a new project, usage context came before any stack talk; the stack was proposed with a reason and
       the user's override honored.

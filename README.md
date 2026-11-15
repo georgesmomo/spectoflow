@@ -132,7 +132,10 @@ its installed modules call for (Attention, Agents & Skills, Info). Reorder or hi
 - **Questions with choices.** An agent the dashboard started puts a question as one line, `::spectoflow ask {"question":…,"options":[…]}`; you
   get a card with its recommendation preselected, several choices when it asks for them, a field of your own, or *You decide*. Your answer
   **resumes the same agent session** (`claude --resume`, `codex exec resume`), so the conversation goes on, billed once, and the decision is
-  written to the spec's `## Decisions` ledger.
+  written to the spec's `## Decisions` ledger. In a terminal your agent asks with **its own selectable-question tool** (Claude Code `AskUserQuestion`,
+  Codex `request_user_input` in Plan mode, OpenCode `question`, Gemini `ask_user`, Kimi `AskUserQuestion`…; numbered options if it has none) and records it
+  with `spectoflow ask`, so the same question shows here as a card — read-only ("asked in your terminal") unless the agent waits for your click here
+  (`spectoflow ask --wait`). No `::spectoflow` line is printed in your terminal.
 - **Approvals.** A run your own agent started with `spectoflow next` that stops at a policy gate shows an Approve / Cancel card here and a
   browser notification when the tab is in the background.
 - **Isolated work on a task.** In a git project, *Work on it in isolation* gives the agent its own copy (a worktree on `spectoflow/<task>`):

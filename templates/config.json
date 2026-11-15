@@ -3,7 +3,7 @@
   "language": "en",
   "agent": "claude",
   "projectType": "app",
-  "workflowAutoEnable": false,
+  "workflowAutoEnable": true,
   "memoryAutoAdd": true,
   "plansDir": null,
   "specsDir": null,

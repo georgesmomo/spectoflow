@@ -16,14 +16,14 @@ sit at the project root and just point back to `SPECTOFLOW.md`, here.
   runs the matching workflow — no ceremonial command.
 - **When your ask is vague, it clarifies first.** spectoflow behaves like an expert analyst, not an
   order-taker: on an ambiguous request ("login displays badly") it reflects it back and asks **one
-  targeted question at a time** (each with a recommended answer) until the need is crisp, recording
-  each decision in the spec's `## Decisions` ledger, then executes
-  (skill `clarify`, wired into the agent's memory in `SPECTOFLOW.md`).
+  targeted question at a time** (each with a recommended answer, as choices you pick in your agent's terminal
+  — the dashboard shows them too) until the need is crisp, recording each decision in the spec's
+  `## Decisions` ledger, then executes (skill `clarify`).
 - **It remembers you, across projects.** What the agent learns about you (role, preferences, working
   style, things to avoid) goes into your **second brain**, `~/.spectoflow/brain.md` — never into this
   folder. Connect your agents once per machine with `spectoflow brain setup`; review it in the dashboard's
   **Second brain** tab.
-- **Watch it live** in the dashboard (it starts in the background and hands the prompt back):
+- **Watch it live** in the dashboard (it starts in the background):
   ```
   spectoflow dashboard          # → http://localhost:4319
   spectoflow dashboard status   # is it running? (url + pid)
@@ -34,13 +34,11 @@ sit at the project root and just point back to `SPECTOFLOW.md`, here.
 - **Five commands** (for every agent that supports project commands): `/sf` (say what you want), `/sf-spec`,
   `/sf-plan`, `/sf-build`, `/sf-check`. Another agent? Write "sf-spec …" in plain words.
 - **Light by default, more on demand.** `init` installs the **core** (spec → plan → build → check and the
-  agents and skills it needs). Optional modules — `analysis`, `architecture`, `security`, `e2e`, `governance`,
-  `customization`, `devops`, `ux` — are one command away: `spectoflow modules` lists them,
-  `spectoflow add <module>` installs one, `spectoflow remove <module>` takes it out (a file you modified is
-  never deleted). What is installed is in `config.json` (`profile`, `modules`).
+  agents and skills it needs). Optional modules (`analysis`, `architecture`, `security`, `e2e`, `governance`,
+  `customization`, `devops`, `ux`): `spectoflow modules` lists them, `spectoflow add <module>` installs one,
+  `spectoflow remove <module>` takes it out (a file you modified is never deleted).
 - **See what you got:** `spectoflow list` (agents, skills & workflow at a glance), or `spectoflow
-  agents` / `spectoflow skills` / `spectoflow workflow`. Append `-h` to any command for its help.
-  (These "agents" are spectoflow's own team personas, not the coding-agent CLI you type into.)
+  agents` / `spectoflow skills` / `spectoflow workflow`. Append `-h` to any command for its help. (Its "agents" are team personas.)
 - **Change how it runs** in the dashboard's **Personalize** tab (the **active agent** — switching is
   verified against what is installed — autonomy mode, output language, **design**), or in `config.json`.
 - **Extend spectoflow itself** from Personalize, or from the terminal (`spectoflow skill create "<description>"`,
@@ -74,8 +72,7 @@ Your **artifacts are markdown, and they live at the project root, not in here**:
 | `agents/` | **Stable team personas** (product-manager, tech-lead, developer, qa-engineer, code-reviewer in the core; more with modules) — the *who*. |
 | `skills/` | **Evolving procedures** (clarify, write-spec, write-plan, implement, write-tests, code-review in the core; brainstorm, write-e2e-tests, audit-source… with modules) — the *how*. A workflow step → a capability → its agent → runs a skill. |
 | `dashboards/` | (`customization` module) Your generated custom dashboards, one JSON spec per file — the *only* dashboard-related thing that lives in a project; the dashboard's own code is part of the spectoflow package, not vendored here. |
-| `lib/` | Helpers of the `governance` module (`spec-drift.js` for the spec-source-guardian). |
-| `hooks/` | (`governance` module) Optional Claude Code hooks you can wire in yourself (e.g. `spec-drift.js`, a `Stop` hook that surfaces source-of-truth drift to the Attention tab). |
+| `lib/`, `hooks/` | (`governance` module) `spec-drift.js` and an optional Claude Code `Stop` hook you wire in yourself. |
 | `runtime.json` | **Volatile execution state** (running agents, orchestration, group-chat messages, attention items, history). Gitignored — safe to delete; it's rebuilt. |
 | `.manifest.json` | Hashes of the framework files at install time, so `update` can tell an untouched file from one you edited. |
 
@@ -85,10 +82,7 @@ Your **artifacts are markdown, and they live at the project root, not in here**:
 - **The framework lives here**; per-agent entry files are thin shims that point back — never duplicate
   framework content per agent.
 - **Agents are stable personas; skills are the evolving procedures.** Workflow → capability → agent → skill.
-- **End-to-end tests run headed, in the real browser, by default** (`write-e2e-tests`) — Playwright lib
-  with `--headed`, `--ui` for authoring/debugging, stepping down (headless → Playwright MCP → native
-  browser tooling → write-and-raise-a-need) only when asked or blocked, always saying why. CI stays
-  headless — see the Workflow tab's End-to-end step for the details.
+- **End-to-end tests run headed by default** (`write-e2e-tests` has the fallbacks); CI stays headless.
 - **Mode ≠ policy.** Mode is routine friction; policy is approvals required regardless of mode.
 - **Spec-anchored:** the spec is the intent of record; the code and tests are the enforced reality; the
   `spec-source-guardian` keeps them from drifting apart (it flags, it never silently auto-fixes).
