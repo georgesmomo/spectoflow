@@ -90,8 +90,7 @@ None of these is on until you set it, except where noted:
 
 Per-viewer settings — theme, design, active tab, chat open, side panel, board view, expanded phases — are no longer written to the
 committed `config.json`; they live in your dashboard workspace (`~/.spectoflow/dashboard/projects/<id>/prefs.json`). `update` moves
-yours. Navigation: a new project shows the six tabs of the loop (Board, Chat, Workflow, Files, Costs, Personalize) plus what its modules
-call for; **a project that already saved its tab list keeps it exactly**. *Personalize → Navigation tabs → Use the suggested tabs*
+yours. Navigation: a new project shows every tab except the opt-in Notes and Daily meeting (D95a; D84 had hidden the pages outside the loop); **a project that already saved its tab list keeps it exactly**. *Personalize → Navigation tabs → Use the suggested tabs*
 forgets your choice.
 
 ### Things that went away

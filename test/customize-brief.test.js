@@ -162,11 +162,13 @@ test('the dashboard\'s own run path expands too: runner.startRun hands the agent
 
 // ---- the tabs ---------------------------------------------------------------------------------------------------------------------
 
-test('a new project hides the Backlog; `spectoflow tab enable backlog` (or "task list") turns it on — the whole list is saved, like the dashboard does', () => {
+test('a new project shows the Backlog (D95a); once switched off, `spectoflow tab enable backlog` (or "task list") turns it on — the whole list is saved, like the dashboard does', () => {
   const d = project();
   const before = nav.current(d, store.readConfig(d));
-  assert.strictEqual(before.find((t) => t.id === 'backlog').enabled, false);
-  assert.strictEqual(before.filter((t) => t.enabled).length, 6, 'the six of the loop');
+  assert.strictEqual(before.find((t) => t.id === 'backlog').enabled, true);
+  assert.strictEqual(before.filter((t) => t.enabled).length, 13, 'every tab but Notes and Daily meeting');
+  assert.strictEqual(tab(d, ['disable', 'backlog']).code, 0);
+  assert.strictEqual(nav.current(d, store.readConfig(d)).find((t) => t.id === 'backlog').enabled, false);
   const r = tab(d, ['enable', 'task list']);
   assert.strictEqual(r.code, 0, r.out);
   assert.match(r.out, /Backlog tab is on/);
@@ -174,7 +176,7 @@ test('a new project hides the Backlog; `spectoflow tab enable backlog` (or "task
   assert.deepStrictEqual(saved.map((t) => t.id), nav.NATIVE_TABS.slice().sort((a, b) => saved.findIndex((t) => t.id === a) - saved.findIndex((t) => t.id === b)));
   assert.strictEqual(saved.length, nav.NATIVE_TABS.length, 'every tab once, as the dashboard\'s own save');
   assert.strictEqual(saved.find((t) => t.id === 'backlog').enabled, true);
-  assert.deepStrictEqual(saved.filter((t) => t.enabled).map((t) => t.id).sort(), ['backlog', 'board', 'chat', 'costs', 'files', 'personalize', 'workflow']);
+  assert.deepStrictEqual(saved.filter((t) => t.enabled).map((t) => t.id).sort(), nav.NATIVE_TABS.filter((id) => id !== 'notes' && id !== 'meeting').sort());
   assert.match(tab(d, ['backlog']).out, /already was/, 'a bare name enables; again is a no-op');
 });
 

@@ -123,11 +123,11 @@ before activating it. The same table, with your own install status, is the dashb
 dependencies. It answers **this machine only**: it listens on loopback and refuses a foreign `Host` or a cross-site request, because it can launch
 agents and write your files. To reach a project from another device, use the [team server](#for-a-team-the-server).
 
-A new project shows the six tabs of the loop — **Board** (KPIs, a scope-vs-delivered curve, phases as a list or a Kanban), **Chat** (the group
+A new project shows every page (Notes and Daily meeting are opt-in, in Personalize). The main ones: **Board** (KPIs, a scope-vs-delivered curve, phases as a list or a Kanban), **Chat** (the group
 chat of the agents' messages; the question cards; slash commands; Summarize / Clear), **Workflow** (the pipeline with the **run drawn on it
 live**: done, running, asks you, skipped and why, loops, cost per step; click a step to switch it on or off), **Files**, **Costs** (what agents
-*reported* — Claude Code both tokens and cost, Codex tokens, the others "not reported", never a made-up zero) and **Personalize** — plus the tabs
-its installed modules call for (Attention, Agents & Skills, Info). Reorder or hide any of them in Personalize; six designs, each light and dark.
+*reported* — Claude Code both tokens and cost, Codex tokens, the others "not reported", never a made-up zero) and **Personalize** — and the rest: Attention, Requests, Backlog, Agents & Skills, Info, Documentation, Second brain.
+Reorder or hide any of them in Personalize; six designs, each light and dark.
 
 - **Questions with choices.** An agent the dashboard started puts a question as one line, `::spectoflow ask {"question":…,"options":[…]}`; you
   get a card with its recommendation preselected, several choices when it asks for them, a field of your own, or *You decide*. Your answer
