@@ -95,7 +95,7 @@ test('a project installed BEFORE this release (Brainstorm off, skill:brainstorm,
   // review done: the agent is told to ask, like for any step the user switched off
   const e = empty();
   fs.writeFileSync(path.join(e, '.spectoflow', 'workflow.md'), fs.readFileSync(path.join(e, '.spectoflow', 'workflow.md'), 'utf8').replace('- [x] Brainstorm', '- [ ] Brainstorm'));
-  fs.writeFileSync(path.join(e, '.spectoflow', 'config.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(e, '.spectoflow', 'config.json'), 'utf8')), workflowReview: 'done' }, null, 2));
+  fs.writeFileSync(path.join(e, '.spectoflow', 'config.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(e, '.spectoflow', 'config.json'), 'utf8')), workflowReview: 'done', workflowAutoEnable: false }, null, 2));
   const k = await next(e, 'I want a budget app', 'type=new,size=standard');
   assert.deepStrictEqual(k.offButWanted, ['Brainstorm']);
 });

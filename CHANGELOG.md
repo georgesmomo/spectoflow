@@ -7,7 +7,19 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
-## 1.0.0-rc.2 — after the first real run of the release candidate (D91, D92)
+## 1.0.0-rc.2 — after the first real run of the release candidate (D91, D92, D93)
+
+### Questions you pick, in any agent; the terminal and the dashboard agree (D93)
+
+### Added
+- **Selectable questions in every agent that has the tool.** The brain, the `clarify` skill, the `/sf*` commands and each agent's own root file tell it to put a question as a choice — Claude Code `AskUserQuestion`, Codex `request_user_input` (Plan mode), Kimi `AskUserQuestion`, OpenCode `question`, Gemini `ask_user`, Copilot `ask_user`, Cursor `AskQuestion` (model-dependent) — one at a time, 2–4 options, recommended first with its reason; numbered options when there is no tool. `spectoflow ask --how` names yours.
+- **`spectoflow ask`**: a question asked in a terminal session shows in the dashboard (a card that says "asked in your terminal"), and its answer is recorded — also in the spec's decision ledger. `--wait` lets the user answer in the dashboard instead (a browser click on that machine only).
+- A step that waits at a gate while the agent asks about it in its terminal is one card, with the Approve button; `flow approve` after a click in the dashboard says "already approved".
+
+### Changed
+- A terminal session no longer prints `::spectoflow …` lines (the dashboard's own runs still do): `next` says which surface the agent is on (`SPECTOFLOW_DASHBOARD_RUN=1` marks a run the dashboard started).
+- "Let the agent switch workflow steps on and off" is **on by default** (a project whose config.json says `false` keeps it; never disables a step alone).
+- A chat run started by the dashboard is told never to use its own question tool, and reminded on every message of a resumed session to put questions through the `::spectoflow ask` line.
 
 ### Engine, brain, init (D91)
 

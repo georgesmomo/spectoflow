@@ -38,7 +38,7 @@ format — behavior contract, not implementation plan:
 ## Output contract
 Write `specs/<feature>.md` with exactly these sections, in order: Purpose, Requirements, Scenarios,
 Out-of-scope, Open questions — then a `## Decisions` ledger when clarification produced one (keep its lines as they are; see the `clarify` skill). Use granular writes (one line/section at a time, not one giant dump).
-Report via the `::spectoflow` sentinel:
+In a dashboard run only, report via the `::spectoflow` sentinel:
 
 ```
 ::spectoflow role=analysis kind=progress msg=spec draft written: specs/<feature>.md

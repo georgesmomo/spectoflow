@@ -486,6 +486,11 @@ function flowCli() {
   require('../lib/flow/cli').main(argv, { c }).then((code) => { process.exitCode = code; });
 }
 
+// ---- ask: a question put to the user in a terminal is also shown in the dashboard (D93) ----
+function askCli() {
+  require('../lib/ask-cli').main(argv.slice(1), { c }).then((code) => { process.exitCode = code; });
+}
+
 // ---- task: move a plan task (start / finish / done...), one line edit (D91) ----
 function taskCli() {
   process.exitCode = require('../lib/task-cli').main(argv.slice(1), { c });
@@ -849,6 +854,8 @@ ${c.bold('Flow')} ${c.dim('— the workflow graph, step by step, for an agent in
   ${c.g('done')} ${c.dim('<step> [--summary "…"] [--artifact <path>] [--reject "…"]')}  report a step
   ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | skip <step> | log')}  look at, continue or end the run
 
+  ${c.g('ask')} ${c.dim('"<question>" --option "Label|why" … | --answer "<their choice>" | --wait | --how')}  show a terminal question in the dashboard (then ask it with your own selectable-question tool)
+
 ${c.bold('Tasks')} ${c.dim('— keep the dashboard\'s statuses true')}
   ${c.g('task')} ${c.dim('start|finish|done|block|todo <T-001 …|T-001..T-005> [--note "…"]')}  move plan tasks (finish = "to validate", or done in autopilot / yolo)
   ${c.g('task')} ${c.dim('[list] [--json]')}  the tasks and their statuses
@@ -953,6 +960,12 @@ const HELP = {
     ${c.g('--task')}    a task of plans/ (its title is the request, its ~level the size)
     ${c.g('--from')}    start at a step: what it depends on counts as done ${c.dim('(/sf-build starts at develop)')}
   Report each step with ${c.g('spectoflow done <step>')}, then call ${c.g('next')} again until the run is complete.`,
+  ask: `${c.bold('spectoflow ask')} ${c.dim('"<question>" --option "Label|why" … [--multi] [--ledger "<topic>"] [--kind approval] [--wait] | --answer "<choice>" | --decided | --status | --cancel | --how')}\n
+  For an agent in a TERMINAL session: record the question you are about to put to the user, so the dashboard shows it ${c.dim('("asked in your terminal")')},
+  then ask it with your agent's own selectable-question tool (${c.g('spectoflow ask --how')} names it) and, once they answered, record the
+  answer with ${c.g('--answer')} — also written to the spec's decision ledger when you gave ${c.g('--ledger')}. The first ${c.g('--option')} is the recommended one.
+  ${c.g('--kind approval')} is a yes/no on something you finished (the spec, the plan). ${c.g('--wait')} blocks until the user answers in the DASHBOARD instead
+  (only for a user who prefers it; exit 3 on timeout). A run the dashboard started prints an ${c.dim('::spectoflow ask')} line instead.`,
   done: `${c.bold('spectoflow done')} ${c.dim('<step> [--summary "<text>"] [--artifact <path>]… [--reject "<reason>"] [--json]')}\n
   Report a step as finished. ${c.g('--summary')} is what the next steps are briefed with; ${c.g('--artifact')} names a file it
   produced. A step declaring ${c.dim('check:test')} is verified by running the project's tests (the Test line of the project card)
@@ -1024,6 +1037,7 @@ const fns = {
   import: importCmd,
   policy: policyCli,
   task: taskCli,
+  ask: askCli,
   tab: tabCli,
   agents: () => { console.log(wordmark()); printAgents(false); },
   skills: () => { console.log(wordmark()); printSkills(false); },

@@ -1354,6 +1354,10 @@ body.is-offline .btn.primary, body.is-offline .wf-step2, body.is-offline .wf-min
 .ask-opt input { margin:3px 0 0; flex:0 0 auto; accent-color:var(--signal); width:15px; height:15px; cursor:pointer; }
 .ask-opt:has(input:checked) { border-color:var(--signal); background:color-mix(in srgb,var(--signal) 10%,var(--bg)); }
 .ask-opt:has(input:focus-visible) { outline:2px solid var(--signal); outline-offset:2px; }
+.ask-readonly { list-style:none; margin:0; padding:0; }
+.ask-readonly .ask-opt { cursor:default; background:transparent; }
+.ask-readonly .ask-opt:hover { border-color:var(--line); }
+.ask-card.is-terminal { border-style:dashed; }
 .ask-opt-body { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .ask-opt-title { font-size:13px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
 .ask-opt-desc { font-size:12px; color:var(--muted); line-height:1.4; overflow-wrap:anywhere; }

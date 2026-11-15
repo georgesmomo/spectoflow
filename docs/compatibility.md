@@ -65,7 +65,7 @@ with `profile: core` (the light install) or modules stays as installed — `upda
 Every command in `spectoflow help` and every flag listed there is stable: `init`, `update`, `modules`, `add`, `remove`, `status`,
 `config`, `dashboard` (+ `init`, `status`, `stop`, `restart`, `login`, `logout`, `publish`, `unpublish`, `create`, `validate`),
 `projects`, `brain` (+ `setup`), `skill|agent create`, `list`, `agents`, `skills`, `workflow` (+ `suggest`, `enable`), `context`,
-`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `log`), `task` (`start`, `finish`, `done`, `block`, `todo`, `list`), `tab` (`list`, `enable`, `disable`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
+`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `log`), `task` (`start`, `finish`, `done`, `block`, `todo`, `list`), `tab` (`list`, `enable`, `disable`), `ask` (question, `--option`, `--answer`, `--wait`, `--status`, `--cancel`, `--how`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
 A flag may be added; none is removed or changes meaning within 1.x. `init` makes ONE initial commit of spectoflow's own files when the folder is a git
 repository with no commit yet, or no repository at all (`--no-commit` skips it; a repository that has commits is never touched, and your own
 files are never committed).
@@ -82,7 +82,7 @@ files are never committed).
 
 Keys read by 1.x, each stable: `mode` (`manual`, `semi`, `autopilot`, `yolo`; `guided`, `assisted`, `autonomous` are accepted as
 aliases), `language`, `agent`, `agents`, `projectType`, `profile`, `modules`, `plansDir`, `specsDir`, `dashboard.autostart`, `runners`,
-`runnerOutput`, `remoteRuns`, `workflowAutoEnable`, `workflowReview`, `workflowStrict`, `rigor`, `flowParallel`, `memoryAutoAdd`,
+`runnerOutput`, `remoteRuns`, `workflowAutoEnable` (on when absent, since rc.2), `workflowReview`, `workflowStrict`, `rigor`, `flowParallel`, `memoryAutoAdd`,
 `budgets`, `sandbox`, `sandboxNetwork`, `sandboxAllowDomains`, `sandboxDocker`, `environments`, `jira.statusMap`, `kanbanColumns`,
 `kanbanPageSize`, `navTabs`, `commands`. An unknown key is left alone. A key that is retired is migrated by `update` (never silently
 dropped) and announced one minor ahead.
@@ -101,6 +101,8 @@ Lines an agent prints, which spectoflow reads from its output. They are the same
   `description`, `recommended`), `multi`, `allowOther`, `ledger` (the decision it records), `spec`, `role`. Option ids are assigned by
   spectoflow (`o1…`) and answers are built from them only. The user's answer comes back through the dashboard (`ask.answer`) and the
   decision is written into the spec's `## Decisions` ledger. A plain last line ending in `?` stays a free-text fallback.
+- **`spectoflow ask`** (D93) — the same question from a TERMINAL session, shown in the dashboard: `spectoflow ask "<question>" --option "Label|why" …` before the agent's own selectable-question tool, `--answer` after (it also writes the ledger). A run the dashboard
+  started is recognised by the environment variable `SPECTOFLOW_DASHBOARD_RUN=1` (set by the launcher); `next --json` carries `surface` (`terminal` | `dashboard`). A terminal session prints no `::spectoflow …` line.
 - The flow commands an agent calls — `spectoflow next`, `done`, `flow …` — and the MCP tools of `spectoflow mcp`
   (`brain_read`, `brain_learn`).
 

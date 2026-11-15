@@ -52,7 +52,7 @@ xUnit Test Patterns:
 ## Output contract
 Test files committed alongside the code, one file per unit under test following the project's test
 naming convention, red commit(s) allowed only transiently before the corresponding green commit. Report
-progress with granular, one-line-at-a-time writes and the `::spectoflow` sentinel:
+progress with granular, one-line-at-a-time writes and, in a dashboard run only, the `::spectoflow` sentinel:
 
 ```
 ::spectoflow role=testing kind=progress msg=<behaviour> red
