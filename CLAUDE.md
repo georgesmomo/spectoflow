@@ -32,6 +32,8 @@ Gemini `ask_user`, Copilot `ask_user`, Cursor `AskQuestion` — sources in the c
 `terminalAskNow`) says "asked in your terminal", read-only; with a gate waiting, ONE card with the Approve button; `flow approve` after a click = "already approved". **No `::spectoflow` lines in a terminal** (`lib/surface.js`: the launcher sets `SPECTOFLOW_DASHBOARD_RUN=1`; `next` prints the surface;
 `next --json` → `surface`). `workflowAutoEnable` on by default (absent = on). Caps: `SPECTOFLOW.md` 11,959 / 12,000, core install 79,935 / 80,000. **Not two-way**: a question the agent asked without `spectoflow ask`; a Claude Code `PreToolUse` hook could answer or record (researched, ROADMAP). Not verified with real agents' native tools.
 
+**D95a — the owner's third real test.** `workflow.toggle` ON installs the step's module (`modules.enableSteps`; remote callers refused; the drawer says "Enable step (installs <module>)"); a run follows `workflow.md` for steps not started yet (`engine.syncWorkflow`, `flow.sync` at each `next`, `workflow-synced` event, the dashboard shows the synced view); `flow.replan` runs `prepareSteps` (Deliver after `next --facts target=local`); `spectoflow next "<text>"` = the request; every tab is on by default but `notes` / `meeting` (D84's reduced nav is gone).
+
 ## What exists (v1.0.0-rc.1 — see DECISIONS D90)
 
 **Phase 8b, stabilisation: the release candidate.** Root and server are both `1.0.0-rc.1`; nothing is published (npm would take it as `@next`, no tag, no GitHub release).
@@ -287,8 +289,7 @@ default (`runtime.sessions.chat`; Clear/Summarize reset it); a step resumes afte
 reports the session's CUMULATIVE `total_cost_usd`, so its own cost is the difference. Costs: `runtime.usage` gains
 `byModel/byStep/unreported/costRuns`, steps keep books (`engine.recordRun`), `lib/costs.js` → `project.read.costs` → the **Costs**
 tab (honest "not reported", never an estimate). Workflow tab: live run bar, `?` on the asking step, `↺ n/max`, skip reasons on the
-step, per-step cost. Nav: `lib/nav.js` (→ `P.nav`) — a new project shows Board, Chat, Workflow, Files, Costs, Personalize + what
-its modules call for; `templates/config.json` no longer carries `navTabs`, a saved list is kept (new tabs are inserted after
+step, per-step cost. Nav: `lib/nav.js` (→ `P.nav`) — a new project shows every tab but the opt-in Notes and Daily meeting (D95a; D84 had reduced it to six); `templates/config.json` no longer carries `navTabs`, a saved list is kept (new tabs are inserted after
 their predecessor), `settings.save {navTabs:null}` resets. `NATIVE_TABS` is now 15 (`ops.js` + `app.js` + `ROUTES`).
 Verified with a real `claude -p` (same session id after the answer) and a real headless Chrome; not with a full Codex turn.
 

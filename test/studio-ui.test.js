@@ -70,10 +70,10 @@ const IDS = clientNav({}).NATIVE;
 const enabled = (l) => l.filter((e) => e.enabled).map((e) => e.id);
 const server = (cfg) => nav.defaults('/nonexistent', cfg, IDS);
 
-test('a project with no saved tab list gets the suggested ones — the six of the loop for a core project', () => {
+test('a project with no saved tab list gets the suggested ones — every tab but the opt-in Notes and Daily meeting (D95a), core project or not', () => {
   const P = { config: {}, nav: server({ profile: 'core', modules: [] }) };
   const { list } = clientNav(P);
-  assert.deepStrictEqual(enabled(list), ['board', 'chat', 'workflow', 'files', 'costs', 'personalize']);
+  assert.deepStrictEqual(enabled(list), IDS.filter((id) => id !== 'notes' && id !== 'meeting'));
   assert.deepStrictEqual(list.map((e) => e.id), IDS, 'in the standard order');
   const withModules = clientNav({ config: {}, nav: server({ modules: ['governance', 'devops'] }) }).list;
   assert.ok(['attention', 'team', 'info'].every((t) => enabled(withModules).includes(t)));

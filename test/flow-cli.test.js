@@ -50,7 +50,7 @@ test('next: no run and no request → how to start one; an unknown command print
   const d = project();
   const r = (await sf(d, 'next'));
   assert.strictEqual(r.code, 1);
-  assert.match(r.out, /no run in progress — start one with spectoflow next --request/);
+  assert.match(r.out, /no run in progress — start one with spectoflow next "<what the user asked>"/);
   assert.match((await sf(d, 'flow', 'wat')).out, /Usage: spectoflow next/);
   assert.match((await sf(os.tmpdir(), 'next')).out, /No spectoflow project here/);
 });

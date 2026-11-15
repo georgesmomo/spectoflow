@@ -91,40 +91,31 @@ const IDS = ['board', 'chat', 'requests', 'attention', 'backlog', 'workflow', 't
 const on = (r) => r.defaults.filter((d) => d.enabled).map((d) => d.id);
 const empty = tmpDir('stf-nav-');
 
-test('nav: a core project starts with the six tabs of the loop — Personalize can always switch the rest on', () => {
-  const r = nav.defaults(empty, { profile: 'core', modules: [] }, IDS);
-  assert.deepStrictEqual(on(r), ['board', 'chat', 'workflow', 'files', 'costs', 'personalize']);
-  assert.strictEqual(r.legacy, false);
-  assert.ok(r.defaults.find((d) => d.id === 'personalize').enabled, 'never locked out');
-  assert.strictEqual(r.defaults.find((d) => d.id === 'brain').why, 'opt-in');
-  assert.deepStrictEqual(r.defaults.map((d) => d.id), IDS, 'one entry per tab, in order');
+const EVERY_BUT_OPT_IN = IDS.filter((id) => id !== 'notes' && id !== 'meeting');
+
+test('nav (D95a): every tab is on by default except the opt-in Notes and Daily meeting — whatever is installed', () => {
+  for (const cfg of [{ profile: 'core', modules: [] }, { profile: 'standard' }, { profile: 'full' }, { modules: ['security'] }, { mode: 'semi' }]) {
+    const r = nav.defaults(empty, cfg, IDS);
+    assert.deepStrictEqual(on(r), EVERY_BUT_OPT_IN, JSON.stringify(cfg));
+    assert.deepStrictEqual(r.defaults.map((d) => d.id), IDS, 'one entry per tab, in order');
+  }
+  const core = nav.defaults(empty, { profile: 'core', modules: [] }, IDS);
+  assert.strictEqual(core.legacy, false);
+  assert.ok(core.defaults.find((d) => d.id === 'personalize').enabled, 'never locked out');
+  for (const id of ['team', 'backlog', 'requests', 'info', 'docs', 'brain', 'attention']) assert.strictEqual(core.defaults.find((d) => d.id === id).enabled, true, id + ' is back');
+  assert.strictEqual(core.defaults.find((d) => d.id === 'notes').why, 'opt-in');
 });
 
-test('nav: tabs follow the modules — governance brings Attention, any module brings Agents & Skills, devops brings Info', () => {
-  assert.deepStrictEqual(on(nav.defaults(empty, { profile: 'custom', modules: ['governance'] }, IDS)), ['board', 'chat', 'attention', 'workflow', 'team', 'files', 'costs', 'personalize']);
-  assert.deepStrictEqual(on(nav.defaults(empty, { modules: ['security'] }, IDS)), ['board', 'chat', 'workflow', 'team', 'files', 'costs', 'personalize']);
-  const dev = nav.defaults(empty, { modules: ['devops'] }, IDS);
-  assert.ok(on(dev).includes('info') && dev.defaults.find((d) => d.id === 'info').why === 'module:devops');
-  assert.ok(!on(nav.defaults(empty, { profile: 'standard' }, IDS)).includes('info'), 'standard has no devops');
-  const full = nav.defaults(empty, { profile: 'full' }, IDS);
-  assert.ok(['attention', 'team', 'info'].every((t) => on(full).includes(t)));
-  assert.ok(['requests', 'backlog', 'notes', 'meeting', 'docs', 'brain'].every((t) => !on(full).includes(t)), 'nothing installs these: they are opt in');
-});
-
-test('nav: a delivery environment shows Info; open attention points show Attention — what needs the user is never hidden', () => {
-  const d = tmpDir('stf-nav-env-');
-  fs.writeFileSync(path.join(d, 'docker-compose.yml'), 'services: {}\n');
-  const core = { profile: 'core', modules: [] };
-  assert.ok(on(nav.defaults(d, core, IDS)).includes('info'));
-  assert.strictEqual(nav.defaults(d, core, IDS).defaults.find((x) => x.id === 'info').why, 'delivery');
-  assert.ok(!on(nav.defaults(empty, core, IDS)).includes('info'));
-  assert.ok(!on(nav.defaults(empty, core, IDS)).includes('attention'));
-  const open = nav.defaults(empty, core, IDS, { attentionOpen: 2 });
-  assert.ok(on(open).includes('attention') && open.defaults.find((x) => x.id === 'attention').why === 'attention');
-});
-
-test('nav: a project from before profiles keeps what it always had — everything but Notes and Daily meeting', () => {
+test('nav: a project from before profiles gets the same list and says it is legacy', () => {
   const r = nav.defaults(empty, { mode: 'semi' }, IDS);
   assert.strictEqual(r.legacy, true);
   assert.deepStrictEqual(IDS.filter((id) => !on(r).includes(id)), ['notes', 'meeting']);
 });
+
+test('nav: a saved config.json navTabs is still respected over the defaults', () => {
+  const cur = nav.current(empty, { profile: 'core', modules: [], navTabs: [{ id: 'board', enabled: true }, { id: 'backlog', enabled: false }] });
+  assert.strictEqual(cur.find((t) => t.id === 'backlog').enabled, false, 'the owner turned it off');
+  assert.strictEqual(cur.find((t) => t.id === 'team').enabled, true, 'a tab added since comes in at its default');
+  assert.strictEqual(cur.find((t) => t.id === 'notes').enabled, false);
+});
+
