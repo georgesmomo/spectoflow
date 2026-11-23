@@ -271,3 +271,87 @@ test('worktree.listAll reads git worktree list --porcelain: main first, branch n
   assert.strictEqual(worktree.listAll(top)[1].locked, true);
   git(top, 'worktree', 'unlock', wt);
 });
+
+// D96c — the dashboard leaves its preferences uncommitted in the checkout's config.json; the agent's branch changed the same file.
+const cfgPath = (root) => path.join(root, '.spectoflow', 'config.json');
+const readCfg = (root) => JSON.parse(fs.readFileSync(cfgPath(root), 'utf8'));
+function editCfg(root, fn) { const c = readCfg(root); fn(c); fs.writeFileSync(cfgPath(root), JSON.stringify(c, null, 2) + '\n'); }
+function branchConfig(wt, fn) { work(wt); editCfg(wt, fn); git(wt, 'add', '-A'); git(wt, 'commit', '-q', '-m', 'config on the branch'); }
+
+test('bring the work in with the checkout\'s config.json changed by the dashboard and by the branch: both kept, the person\'s keys win, still uncommitted', async () => {
+  const { top, wt, branch } = project();
+  branchConfig(wt, (c) => { c.profile = 'standard'; c.modules = ['devops']; c.language = 'fr'; });
+  follow.forget(top);
+  editCfg(top, (c) => { c.mode = 'autopilot'; c.language = 'de'; });   // the dashboard: mode, and the same key `language` as the branch
+  const r = await ops['follow.bring'](top, { branch }, browser());
+  assert.strictEqual(r.into, 'main');
+  const merged = readCfg(top);
+  assert.strictEqual(merged.mode, 'autopilot', 'the person\'s setting');
+  assert.strictEqual(merged.profile, 'standard', 'the branch\'s keys came in');
+  assert.deepStrictEqual(merged.modules, ['devops']);
+  assert.strictEqual(merged.language, 'de', 'same key on both sides: the checkout wins');
+  assert.ok(fs.readFileSync(cfgPath(top), 'utf8').endsWith('}\n'));
+  assert.strictEqual(git(top, 'status', '--porcelain', '--', '.spectoflow/config.json'), 'M .spectoflow/config.json', 'left uncommitted like before');
+  assert.strictEqual(JSON.parse(git(top, 'show', 'HEAD:.spectoflow/config.json')).language, 'fr', 'the commit itself carries the branch\'s value');
+  assert.ok(fs.existsSync(path.join(top, 'src', 'app.js')));
+});
+
+test('a key the checkout removed stays removed after the bring', async () => {
+  const { top, wt, branch } = project();
+  branchConfig(wt, (c) => { c.profile = 'standard'; });
+  follow.forget(top);
+  const had = Object.keys(readCfg(top)).find((k) => k !== 'profile');
+  editCfg(top, (c) => { delete c[had]; });
+  await ops['follow.bring'](top, { branch }, browser());
+  assert.ok(!(had in readCfg(top)));
+  assert.strictEqual(readCfg(top).profile, 'standard');
+});
+
+test('a merge that fails for another reason puts the person\'s config.json back byte for byte', async () => {
+  const { top, wt, branch } = project();
+  fs.writeFileSync(path.join(top, 'shared.txt'), 'one\n'); git(top, 'add', '-A'); git(top, 'commit', '-q', '-m', 'shared');
+  git(wt, 'merge', '-q', 'main');
+  work(wt);
+  editCfg(wt, (c) => { c.profile = 'standard'; });
+  fs.writeFileSync(path.join(wt, 'shared.txt'), 'from the worktree\n'); git(wt, 'add', '-A'); git(wt, 'commit', '-q', '-m', 'wt edit');
+  fs.writeFileSync(path.join(top, 'shared.txt'), 'from the checkout\n'); git(top, 'add', '-A'); git(top, 'commit', '-q', '-m', 'checkout edit');
+  follow.forget(top);
+  fs.writeFileSync(cfgPath(top), '{\n    "mode":   "autopilot",\n  "language": "en"\n}');   // odd formatting, no trailing newline
+  const before = fs.readFileSync(cfgPath(top));
+  const head = git(top, 'rev-parse', 'HEAD');
+  await assert.rejects(ops['follow.bring'](top, { branch }, browser()), (e) => e.status === 409 && /nothing was changed/.test(e.message));
+  assert.ok(fs.readFileSync(cfgPath(top)).equals(before), 'byte for byte');
+  assert.strictEqual(git(top, 'rev-parse', 'HEAD'), head);
+  assert.strictEqual(git(top, 'status', '--porcelain', '--', '.', ':!.claude'), 'M .spectoflow/config.json');
+});
+
+test('a config.json that cannot be read, changed on both sides: a clear message, not git\'s', async () => {
+  const { top, wt, branch } = project();
+  branchConfig(wt, (c) => { c.profile = 'standard'; });
+  follow.forget(top);
+  fs.writeFileSync(cfgPath(top), '{ "mode": "autopilot", \n');
+  const before = fs.readFileSync(cfgPath(top));
+  await assert.rejects(ops['follow.bring'](top, { branch }, browser()), (e) => e.status === 409 && /settings file \.spectoflow\/config\.json has changes that are not saved and could not be read/.test(e.message) && !/Git said/.test(e.message));
+  assert.ok(fs.readFileSync(cfgPath(top)).equals(before));
+});
+
+test('git\'s "would be overwritten by merge" for another file becomes plain words listing the files, git\'s text kept in detail', () => {
+  const { top, wt } = project();
+  fs.writeFileSync(path.join(top, 'notes.txt'), 'one\n'); git(top, 'add', '-A'); git(top, 'commit', '-q', '-m', 'notes');
+  git(wt, 'merge', '-q', 'main');
+  fs.writeFileSync(path.join(wt, 'notes.txt'), 'two\n'); git(wt, 'add', '-A'); git(wt, 'commit', '-q', '-m', 'notes on the branch');
+  fs.writeFileSync(path.join(top, 'notes.txt'), 'unsaved\n');
+  assert.throws(() => worktree.mergeBranch(top, 'worktree-work', 'm'), (e) => e instanceof worktree.GitError && e.status === 409 && /notes\.txt/.test(e.message) && /not saved yet/.test(e.message) && !/Git said/.test(e.message) && typeof e.detail === 'string' && e.detail.length > 0 && e.files[0] === 'notes.txt');
+  assert.strictEqual(fs.readFileSync(path.join(top, 'notes.txt'), 'utf8'), 'unsaved\n');
+});
+
+test('spectoflow bring, run from the worktree, keeps the checkout\'s settings too', () => {
+  const { top, wt } = project();
+  branchConfig(wt, (c) => { c.profile = 'standard'; });
+  follow.forget(top);
+  editCfg(top, (c) => { c.mode = 'autopilot'; });
+  const r = spawnSync(process.execPath, [BIN, 'bring'], { cwd: wt, encoding: 'utf8', env: { ...process.env } });
+  assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+  assert.strictEqual(readCfg(top).mode, 'autopilot');
+  assert.strictEqual(readCfg(top).profile, 'standard');
+});
