@@ -43,7 +43,6 @@ written by code; `spectoflow context --refresh` rewrites only the lines marked `
   left as they are. If `config.json` → `memoryAutoAdd` is `false`, put it under `## To confirm` as `- [conventions] the fact`.
 - **Code reads the card's commands** (`spectoflow done` runs the test command): when you set up tests or a way to
   run the app and the card shows none, add under **Project** `- Test: <command>` and `- Run: <command>` (plain, no pipes).
-- **Which memory?** The user → second brain; the project → this file; never secrets.
 
 ## Where things live
 
@@ -106,6 +105,7 @@ written by code; `spectoflow context --refresh` rewrites only the lines marked `
    refused): say what `next` tells you to say, wait, then `next`. Blocked or interrupted: tell the user, then `flow resume|abort`. A step the user turns down: `flow skip <step>`.
 6. **Policy** binds every mode: `done` refuses forbidden paths / too many files, `next` a spent budget.
 7. **In a git worktree** (yours, or `next` says so)? Tell the user in one line; before Deliver and at the end `spectoflow bring` the work back (autopilot/yolo; else ask first) — never leave their project empty.
+8. **A request needs work no step covers** (a real research phase)? Only then `spectoflow flow add-step "<Name>" --reason "<why>"` (`--keep`: workflow.md too); tell the user — `next` gives the words.
 
 ## New / empty project → Intake
 
@@ -136,8 +136,7 @@ Switch a step on with `spectoflow workflow enable "<step>"` (it installs the mod
 - **Later** — a request needs a step the user switched off: enable it and say so (`workflowAutoEnable`, on by default); if
   it is `false`, tell them which and why, and ask first. **Disabling** a step always goes through the user.
 - **A step is off because its module isn't installed** (`module-missing`): when the request needs it, run `spectoflow add <module>` yourself and say
-  so in one line. Never ask the user about modules, never write around a missing skill.
-- `spectoflow workflow suggest` re-runs the file analysis.
+  so in one line; never ask about modules.
 
 ## Policy
 
