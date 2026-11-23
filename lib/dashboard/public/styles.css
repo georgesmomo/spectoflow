@@ -48,8 +48,11 @@ body { background:var(--bg); color:var(--ink); font-family:var(--sans); font-siz
 .brand-agent-select { font-weight:700; }
 .brand-agent-select.is-empty { color:var(--s-blocked); pointer-events:none; }
 .brand-agent-select.is-empty:hover { color:var(--s-blocked); border-color:transparent; background-color:transparent; }
-.progress-meter { width:76px; height:5px; border-radius:999px; background:var(--surface-2); overflow:hidden; flex-shrink:0; margin-left:4px; }
+.progress-meter { position:relative; width:76px; height:5px; border-radius:999px; background:var(--surface-2); overflow:hidden; flex-shrink:0; margin-left:4px; }
 .progress-meter-fill { height:100%; width:0%; background:var(--signal); border-radius:999px; transition:width .5s ease; }
+/* D96a: the meter's fill is what is BUILT (done + to validate), flat and lighter; the validated share is drawn solid on top of it. */
+.progress-meter-fill { background:color-mix(in srgb,var(--s-to_validate) 55%,var(--surface-2)); }
+.progress-meter-done { position:absolute; left:0; top:0; height:100%; width:0%; background:var(--s-done); border-radius:999px; transition:width .5s ease; }
 .tabs { justify-self:center; display:flex; gap:2px; min-width:0; max-width:100%; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
 .tabs::-webkit-scrollbar { display:none; }
 .tab { display:flex; align-items:center; gap:6px; font:inherit; font-size:12.5px; padding:7px 11px; border:0; background:transparent; color:var(--muted); cursor:pointer; border-radius:7px; white-space:nowrap; }
@@ -169,7 +172,12 @@ body { background:var(--bg); color:var(--ink); font-family:var(--sans); font-siz
 .bar-head .bar-label { font-weight:600; color:var(--ink); }
 .bar-head .bar-sub { margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--muted); }
 .bar-track { height:8px; background:var(--surface-2); border-radius:999px; overflow:hidden; }
-.bar-fill { height:100%; background:var(--signal); border-radius:999px; transition:width .5s ease; }
+.bar-track { position:relative; }
+.bar-fill { position:relative; z-index:1; height:100%; background:var(--signal); border-radius:999px; transition:width .5s ease; }
+/* D96a: the lighter, flat segment behind a solid one = built, not yet validated (it spans the whole built share, the solid fill covers the validated part). */
+.bar-wait, .phase-bar-wait { position:absolute; left:0; top:0; height:100%; background:color-mix(in srgb,var(--s-to_validate) 55%,var(--surface-2)); border-radius:999px; transition:width .5s ease; }
+.phase-bar { position:relative; }
+.phase-bar-fill { position:relative; z-index:1; }
 
 /* filters (status chips + search) */
 .filters { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:0 24px 14px; }
@@ -1158,7 +1166,6 @@ body.booting .wf-step2 { opacity:0; animation:rise .4s cubic-bezier(.2,.8,.2,1) 
 }
 /* signature touches: a filled active tab pill + solid-indigo progress bars */
 :root[data-design="mission"] .tab.is-active { background:var(--signal); color:var(--on-accent); box-shadow:none; }
-:root[data-design="mission"] .progress-meter-fill,
 :root[data-design="mission"] .phase-bar-fill,
 :root[data-design="mission"] .bar-fill { background:var(--signal); }
 :root[data-design="mission"] .fchip.active[data-status="all"] { background:var(--signal); }

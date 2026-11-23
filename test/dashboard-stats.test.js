@@ -32,7 +32,7 @@ test('stats aggregates totals, pct and byStatus', () => {
 test('stats computes per-phase progress', () => {
   const s = stats(project);
   assert.strictEqual(s.phases.length, 2);
-  assert.deepStrictEqual(s.phases[0], { title: 'Phase 1', file: 'login.md', done: 1, total: 3, pct: 33 });
+  assert.deepStrictEqual(s.phases[0], { title: 'Phase 1', file: 'login.md', done: 1, total: 3, pct: 33, built: 2, builtPct: 67 });
   assert.strictEqual(s.phases[1].pct, 50);
 });
 test('stats lists to_validate + to_analyze under toAsk', () => {
