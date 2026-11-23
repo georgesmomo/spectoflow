@@ -65,7 +65,7 @@ with `profile: core` (the light install) or modules stays as installed — `upda
 Every command in `spectoflow help` and every flag listed there is stable: `init`, `update`, `modules`, `add`, `remove`, `status`,
 `config`, `dashboard` (+ `init`, `status`, `stop`, `restart`, `login`, `logout`, `publish`, `unpublish`, `create`, `validate`),
 `projects`, `brain` (+ `setup`), `skill|agent create`, `list`, `agents`, `skills`, `workflow` (+ `suggest`, `enable`), `context`,
-`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `log`), `task` (`start`, `finish`, `done`, `block`, `todo`, `list`; `--note`, `--by`), `bring`, `tab` (`list`, `enable`, `disable`), `ask` (question, `--option`, `--answer`, `--wait`, `--status`, `--cancel`, `--how`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
+`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `add-step` — `"<Name>" --reason "…" [--after|--before <step>] [--cap <capability>] [--skill <skill>] [--keep] [--json]`, added in rc.5 —, `log`), `task` (`start`, `finish`, `done`, `block`, `todo`, `list`; `--note`, `--by`), `bring`, `tab` (`list`, `enable`, `disable`), `ask` (question, `--option`, `--answer`, `--wait`, `--status`, `--cancel`, `--how`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
 A flag may be added; none is removed or changes meaning within 1.x. `init` makes ONE initial commit of spectoflow's own files when the folder is a git
 repository with no commit yet, or no repository at all (`--no-commit` skips it; a repository that has commits is never touched, and your own
 files are never committed).
@@ -74,7 +74,7 @@ files are never committed).
   the message says why); `2` what was named does not exist (no such step or run). An agent can branch on them.
 - **`--json` output** (`next`, `done`, `flow status`, `deliver`, `policy`, `context`) is for scripts: keys are only ever **added**.
   `next --json` carries, among others: `run`, `ready`, `awaiting`, `done`, `status`, `announce`, `announcement`, `briefs`, `refused`
-  (with `approve` and `say` for a policy gate), `assumed` (the facts nobody gave, with the value assumed and why), `hints`, `tasksStarted`, `by` (who the agent said it is, `next --by <agent> --model <id>`) and `worktree` (when run inside an agent's own git worktree).
+  (with `approve` and `say` for a policy gate), `assumed` (the facts nobody gave, with the value assumed and why), `hints`, `tasksStarted`, `by` (who the agent said it is, `next --by <agent> --model <id>`), `worktree` (when run inside an agent's own git worktree) and `addedSteps` (rc.5: the steps added to the run that the agent has not told the user about yet, each with `step`, `name`, `reason`, `by` and the sentence to relay in `say`; absent when there is none). `flow add-step --json` answers `{ ok: true, step, name, reason, before, needs, gate, say, kept? }`, or `{ ok: false, refused: <code>, reason }` with exit 1 — codes `no-run`, `bad-step`, `dynamic-steps-off`, `added-steps-limit`, `step-exists`, `too-late`, `no-such-step`, `run-finished`, `unknown-capability`, `unknown-skill`. The steps of `flow status --json` and of `next --json` → `run.steps[]` gain `added: { by, reason, at }` for an added step.
 - **The text output** of `next`, `done` and the other commands is written for an agent or a person to read. Its **wording is not a
   contract** — parse `--json`, not the prose.
 
@@ -82,12 +82,12 @@ files are never committed).
 
 Keys read by 1.x, each stable: `mode` (`manual`, `semi`, `autopilot`, `yolo`; `guided`, `assisted`, `autonomous` are accepted as
 aliases), `language`, `agent`, `agents`, `projectType`, `profile`, `modules`, `plansDir`, `specsDir`, `dashboard.autostart`, `runners`,
-`runnerOutput`, `remoteRuns`, `workflowAutoEnable` (on when absent, since rc.2), `workflowReview`, `workflowStrict`, `rigor`, `flowParallel`, `maxParallelTasks` (an integer 1–50, how many plan tasks are "in progress" at once; absent = 1, added in rc.3), `memoryAutoAdd`,
+`runnerOutput`, `remoteRuns`, `workflowAutoEnable` (on when absent, since rc.2), `workflowReview`, `workflowStrict`, `rigor`, `flowParallel`, `maxParallelTasks` (an integer 1–50, how many plan tasks are "in progress" at once; absent = 1, added in rc.3), `dynamicSteps` (`false` forbids `flow add-step`; absent = allowed, added in rc.5), `maxAddedSteps` (an integer 0–10, how many steps one run may gain; absent or invalid = 2, added in rc.5), `memoryAutoAdd`,
 `budgets`, `sandbox`, `sandboxNetwork`, `sandboxAllowDomains`, `sandboxDocker`, `environments`, `jira.statusMap`, `kanbanColumns`,
 `kanbanPageSize`, `navTabs`, `commands`. An unknown key is left alone. A key that is retired is migrated by `update` (never silently
 dropped) and announced one minor ahead.
 
-The governance keys — `budgets`, `sandbox*`, `remoteRuns`, `runners`, `environments` — are guarded: an agent that changes one during a
+The governance keys — `budgets`, `sandbox*`, `remoteRuns`, `runners`, `environments`, and since rc.5 `dynamicSteps` and `maxAddedSteps` (an agent must not raise its own limit) — are guarded: an agent that changes one during a
 step is refused by `done`, and a remote caller cannot change them at all. That is part of the contract.
 
 ## 5. The agent protocol

@@ -857,7 +857,7 @@ ${c.bold('Explore')}
 ${c.bold('Flow')} ${c.dim('— the workflow graph, step by step, for an agent in its own session')}
   ${c.g('next')} ${c.dim('[--task T-012] [--facts size=quick,…] [--json]')}  start or continue a run: the steps to do now
   ${c.g('done')} ${c.dim('<step> [--summary "…"] [--artifact <path>] [--reject "…"]')}  report a step
-  ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | skip <step> | log')}  look at, continue or end the run
+  ${c.g('flow')} ${c.dim('status | resume | abort | approve <step> | skip <step> | add-step "<Name>" --reason "…" | log')}  look at, continue or end the run
 
   ${c.g('ask')} ${c.dim('"<question>" --option "Label|why" … | --answer "<their choice>" | --wait | --how')}  show a terminal question in the dashboard (then ask it with your own selectable-question tool)
 
@@ -977,12 +977,17 @@ const HELP = {
   produced. A step declaring ${c.dim('check:test')} is verified by running the project's tests (the Test line of the project card)
   — if they fail, the step is not done. ${c.g('--reject')} is a negative verdict (a review that found a defect): the work goes
   back to the step named by ${c.dim('on-reject:')}, at most ${c.dim('max:')} times, then the step is blocked.`,
-  flow: `${c.bold('spectoflow flow')} ${c.dim('status | resume | abort | approve <step> [--deny] | skip <step> | log')}\n
+  flow: `${c.bold('spectoflow flow')} ${c.dim('status | resume | abort | approve <step> [--deny] | skip <step> | add-step "<Name>" --reason "…" | log')}\n
     ${c.g('status')}          every step of the run: state, why skipped, loop counters
     ${c.g('resume')}          continue a run that is paused, failed, blocked or interrupted — done steps are never repeated
     ${c.g('abort')}           end the run
     ${c.g('approve <step>')}  the user said yes to a gate (${c.g('--deny')} cancels the run)
     ${c.g('skip <step>')}     the user turned one step down for this run (${c.g('--note')} says why): it is skipped, the run goes on
+    ${c.g('add-step "<Name>" --reason "<why>"')}  add a step this run needs and the workflow does not have (a real research phase, say) — NOT lightly:
+                    the reason is required and told to the user; at most ${c.dim('maxAddedSteps')} per run (default 2), off with ${c.dim('dynamicSteps: false')}
+                    ${c.g('--after <step>')} / ${c.g('--before <step>')}  where (default: right before the next step not started)
+                    ${c.g('--cap <capability> --skill <skill>')}  a persona and a procedure of the kit (its module is installed if needed); none = a free step
+                    ${c.g('--keep')}  also write it into workflow.md, for future runs
     ${c.g('log')}             the run's transitions, one per line`,
   deliver: `${c.bold('spectoflow deliver')} ${c.dim('[--env=<name>] [--json]')}\n
   Take the project from "the code is written" to "it runs, is healthy and answers" in one environment (default:

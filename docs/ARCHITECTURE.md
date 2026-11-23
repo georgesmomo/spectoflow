@@ -117,6 +117,12 @@ without any is a straight line.
 - `runs.js` persists a run (locked, atomic) with its JSONL log; `checks.js` verifies `check:test|health|artifact`; `index.js` is the service
   every driver goes through (`startRun`, `prepareSteps` — which switches on the steps the *facts* call for and installs their module —,
   `finish`, `view`, `overview`).
+- **A step added to a run (D96b).** `spectoflow flow add-step "<Name>" --reason "…"` (`engine.addStep`, pure; `flow.addStep` is the service) inserts a step into the run in progress when the request needs
+  work no step covers (a research phase). It goes before a step that has not started (default: the next one), rewires `needs` (what followed the anchor now follows the new step), never touches
+  the past (`too-late`), and joins the plan like any other: the run's facts, mode, rigor and policy rules apply (a `gate` / `signoff` rule that matches it holds it). The node carries
+  `added: { by, reason, at }`, the log a `step-added` event, `syncWorkflow` / `replan` leave it alone (it is not in `workflow.md` unless `--keep` wrote its line there, in place, rewired like the run).
+  Guardrails: `config.json → dynamicSteps` (default on), `maxAddedSteps` (default 2, 0–10), a reason of a few words, no twin of an existing step (`step-exists`: enable it instead). `next` says it once
+  (`addedSteps` in `--json`); the Workflow tab, the Board strip and the step drawer show it with an "Added" badge and the reason (`fvStripSteps` in `flow-view.js`).
 - **Two drivers.** `cli.js` — `spectoflow next | done | flow …` for an agent in its own session; and `lib/dashboard/orchestrator.js`. A run is the same
   run whoever advances it. `announce.js` makes the one-sentence "Skipping …" the agent relays; `agent-guard.js` is the governance of the
   first driver (below).

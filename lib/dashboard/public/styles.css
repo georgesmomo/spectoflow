@@ -1594,6 +1594,9 @@ body[data-tab] .follow-slot:not([hidden]) { display:block; }
 .mi-tag { font-family:var(--mono); font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:1px 6px; border-radius:999px; background:var(--s-in_progress); color:#fff; }
 .mi-tag.is-wait { background:var(--s-to_analyze); }
 .mi-tag.is-bad { background:var(--s-blocked); }
+.mi-tag.is-added { background:transparent; color:var(--signal); border:1px solid var(--signal); }
+.wf-opt.is-added { color:var(--signal); border-color:var(--signal); }
+.rv-added-why { font-style:italic; }
 @keyframes wf-mini-pulse { 0%,100% { box-shadow:0 0 0 0 color-mix(in srgb,var(--s-in_progress) 40%,transparent); } 50% { box-shadow:0 0 0 6px color-mix(in srgb,var(--s-in_progress) 0%,transparent); } }
 .wf-strip .wf-arrow.is-done { background:var(--s-done); }
 .wf-strip .wf-arrow.is-done::after { display:none; }
