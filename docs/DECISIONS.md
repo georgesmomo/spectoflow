@@ -3422,7 +3422,7 @@
 
 **Tests.** `test/dashboard-built-progress.test.js` (stats, phases, graphiques, câblage de `app.js`, six langues) ; `dashboard-stats` adapté (les phases portent `built` / `builtPct`).
 
-### D96b — le moteur peut ajouter une étape au run en cours, quand c'est vraiment nécessaire (rc.5)
+## D96b — le moteur peut ajouter une étape au run en cours, quand c'est vraiment nécessaire (rc.5)
 
 **Demande du propriétaire.** Un run ne contenait que les étapes de `.spectoflow/workflow.md` (celles du kit et celles que l'utilisateur a ajoutées) ; le moteur savait seulement les activer ou les ignorer selon les faits (`when`, `FACT_DRIVEN`, `syncWorkflow`). Il faut que, **quand c'est réellement nécessaire — pas à la légère —**, l'agent puisse ajouter une étape au run : par exemple une vraie phase de recherche (une bibliothèque, une API, l'existant) que le workflow n'a pas, entre Brainstorm et Spec.
 
@@ -3443,7 +3443,7 @@
 **Tests.** `test/flow-add-step.test.js` (moteur : position par défaut, `--after` / `--before` avec `needs`, passé refusé, refus (run terminé, limite, jumeau, étape inconnue, raison, deux positions), politique, `syncWorkflow` / `replan` ; CLI : sans run, sans raison, étape libre jusqu'à la fin du run, dit une seule fois, capacité / skill inconnus, `dynamicSteps`, `maxAddedSteps`, `--keep` en place et recâblé, `--keep` refusé sur un fichier cassé, vues du tableau de bord, clés de gouvernance, six langues, bandeau). Vérifié de bout en bout avec le vrai binaire dans un projet git neuf (`next` → `flow add-step --keep` → `done` → `next` → `flow status` → `done`, doublon et limite refusés).
 **Non vérifié.** Un vrai agent qui n'ajoute une étape que quand il le faut (c'est une consigne, les garde-fous bornent le dégât : raison, limite, `dynamicSteps`) ; le rendu dans Chrome du badge « Ajoutée » (le code client est vérifié par des tests de texte et de `fvStripSteps`, pas par un navigateur) ; une étape libre gardée avec `--keep` redevient, dans un run futur, une étape de fichier sans capacité (affichée comme telle, avertissement de résolution habituel) ; un run piloté par le tableau de bord (l'orchestrateur) n'a pas de commande pour ajouter une étape.
 
-### D96c — « Ramener le travail » garde les réglages de la personne (config.json du checkout)
+## D96c — « Ramener le travail » garde les réglages de la personne (config.json du checkout)
 
 **Le bug (test du propriétaire, carnet-prets-5).** Passer le mode en autopilot dans le tableau de bord écrit `"mode": "autopilot"` dans le `.spectoflow/config.json` du **checkout** (la config reste dans le checkout, D94) et le laisse non commité. La branche de l'agent avait aussi changé ce fichier (profil, modules, environnements : d'autres lignes). `checkoutProblem` ignore volontairement un `config.json` modifié (le tableau de bord y écrit des préférences, ce n'est pas le travail de l'utilisateur), mais `git merge --no-ff` refusait ensuite (« would be overwritten by merge ») et le bandeau affichait le texte brut de git : impossible de ramener le travail.
 

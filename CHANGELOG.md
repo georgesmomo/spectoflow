@@ -7,6 +7,12 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
+## 1.0.0-rc.5 — after the owner's fourth real run (D96a, D96b, D96c)
+
+- Global progress shows what is built (done + waiting for your validation) as the headline, with the validated share beside it (ring, top meter, phase bars, Info); `stats()` adds `built` / `builtPct`, `pct` unchanged.
+- A step can be added to the run in progress when the request really needs work no existing step covers: `spectoflow flow add-step "<Name>" --reason "<why>" [--after|--before <step>] [--cap] [--skill] [--keep] [--json]`; a reason is required, at most `maxAddedSteps` per run (default 2), `dynamicSteps: false` turns it off, an existing step is refused; `next` tells the agent to say so; the dashboard shows an "Added" badge and the reason.
+- "Bring the work into my project" no longer fails when the dashboard left unsaved settings in `.spectoflow/config.json`: they are set aside, the merge runs, and they are laid back on top (yours win); a merge that would overwrite other edited files says which, in plain words.
+
 ## 1.0.0-rc.4 — after the owner's third real run (D95a, D95b)
 
 - A step switched on in the dashboard installs its module; a step switched on or off before it starts joins or leaves the run in progress; a re-plan (`next --facts`) prepares FACT_DRIVEN steps too.
