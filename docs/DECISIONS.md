@@ -3409,3 +3409,15 @@
 
 **Tests.** `test/task-limit-validate.test.js` (limite : valeurs, `settings.save`, refus et `--json`, tout ou rien, `Next:`, dépendances, `worktree.start` 409 ; validation : spec / carte, tâche sans REQ, spec hors projet, `task.validate` dans les deux sens et ses refus, tâche renvoyée dans `next`, rappel « en attente de votre vérification », voie terminal, route + relais, six langues, cerveau / skill / octets) ; `task-status` adapté (une tâche à la fois par défaut, parallèle explicite dans les cas qui en ont besoin).
 **Non vérifié.** Un vrai agent qui suit « tâche par tâche » sur plusieurs runs (c'est une consigne, pas une contrainte : le filet et `task start` tiennent la limite, rien n'empêche un agent de tout faire d'un coup puis de tout finir) ; un `Spec:` écrit autrement qu'en début de ligne ; des spécifications dont les exigences n'ont pas d'identifiant `REQ-nnn`.
+
+## D96a — la progression montre ce qui est construit, pas seulement ce qui est validé
+
+**Contexte.** Avec D95b, toute tâche terminée reste en `%to_validate` jusqu’au clic de la personne. L’anneau « Progression globale » calculait `done / total` : 4 tâches construites sur 9 affichaient 0 %, alors que les cartes disaient « à valider 4 ». Faux aux yeux de l’utilisateur.
+
+**Décision.** `stats()` garde `done` / `pct` (la part VALIDÉE ; les tableaux de bord personnalisés les lient par `resolveBind`) et ajoute `built` = done + to_validate, `builtPct`, et par phase `built` / `builtPct`. Le chiffre principal partout est la part construite, la part validée reste visible à côté : anneau du Board = `builtPct` avec « 4/9 construites · 0 validées par vous » (deux arcs plats : validé en `--s-done`, en attente en `--s-to_validate`), mesure de la barre du haut (`#globalMeterFill` = construit, clair ; `#globalMeterDone` = validé, plein ; Orbit continue de lire la largeur de `#globalMeterFill`, donc le construit) avec le titre « Progression globale : 44 % construit, 0 % validé (4/9 tâches) », barres de phase du Board et barre d’en-tête de phase en deux tons, tuile Info « {pct}% construit · {done} validées ». Le deuxième ton est un aplat plus clair (pas de dégradé : `test/dashboard-no-gradients.test.js` tient). `charts.js` : `bars` accepte `solid`, `ring` accepte `solid` / `stroke3` ; sans eux, rendu inchangé.
+
+**Clés i18n** (six langues) : `kpi.builtSub`, `kpi.globalTitle`, `info.builtSub`, `phase.sub`.
+
+**Hors périmètre.** La carte projet de la page d’accueil du hub (`hub.js`, `done / total`) a le même défaut ; elle n’est pas traduite et n’a pas été touchée.
+
+**Tests.** `test/dashboard-built-progress.test.js` (stats, phases, graphiques, câblage de `app.js`, six langues) ; `dashboard-stats` adapté (les phases portent `built` / `builtPct`).
