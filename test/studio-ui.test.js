@@ -47,7 +47,7 @@ test('the tab lists agree: ops.js, app.js (NATIVE_TABS and ROUTES), the markup, 
   const client = list(app, 'const NATIVE_TABS');
   assert.deepStrictEqual(client, server, 'the same native tabs, in the same order');
   assert.deepStrictEqual([...list(app, 'const ROUTES')].sort(), [...server].sort(), 'every native tab has a route');
-  assert.ok(server.includes('costs') && server.length === 15);
+  assert.ok(server.includes('costs') && server.length === 16);
   for (const id of server) assert.match(html, new RegExp(`<button class="tab[^"]*" data-tab="${id}"`), `${id} has a tab button`);
   assert.match(html, /data-panel="costs"/);
   assert.match(html, /id="costsBody"/);
@@ -83,11 +83,14 @@ test('a saved tab list is kept exactly — order and choices — and only a tab 
   const old14 = ['board', 'chat', 'requests', 'attention', 'backlog', 'workflow', 'team', 'files', 'notes', 'meeting', 'info', 'docs', 'brain', 'personalize'].map((id) => ({ id, enabled: id !== 'notes' && id !== 'meeting' }));
   const mine = old14.slice(); [mine[0], mine[1]] = [mine[1], mine[0]]; mine.find((e) => e.id === 'docs').enabled = false; mine.find((e) => e.id === 'backlog').enabled = false;
   const { list } = clientNav({ config: { navTabs: mine }, nav: server({ profile: 'core', modules: [] }) });
-  assert.deepStrictEqual(list.filter((e) => e.id !== 'costs'), mine, 'every entry the user had, as they had it — even with a core profile that would suggest less');
+  assert.deepStrictEqual(list.filter((e) => e.id !== 'costs' && e.id !== 'connections'), mine, 'every entry the user had, as they had it — even with a core profile that would suggest less');
   const at = list.findIndex((e) => e.id === 'costs');
   assert.strictEqual(list[at - 1].id, 'files', 'Costs lands right after Files, not past Personalize');
   assert.strictEqual(list[at].enabled, true, 'a new core tab starts on');
   assert.strictEqual(list.at(-1).id, 'personalize');
+  const cn = list.findIndex((e) => e.id === 'connections');
+  assert.strictEqual(list[cn - 1].id, 'info', 'Connections (D98c) lands right after Info');
+  assert.strictEqual(list[cn].enabled, true);
 });
 
 test('Personalize can never be switched off, whatever is saved or suggested', () => {

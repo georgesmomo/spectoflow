@@ -14,6 +14,8 @@ const LOCAL_ONLY = [
   'meeting.generate',                       // not offered online
   'flow.approve',                           // the gate of a run the owner's own agent started (D90): approved at this machine, by a click in its dashboard
   'costs.refresh',                          // read this machine's agent transcripts for the Costs tab's terminal sessions (D97c): files outside the project, never from the relay
+  'command.offer', 'command.run', 'command.escalate', // the Run button (D98c): run a catalog command on the owner's computer, by a click in the page
+  'connections.status',                     // which CLIs / accounts this computer is signed in to (D98c)
   'follow.bring',                           // merge the branch the agent worked on in its own worktree into the owner's branch (D94): local, by a click
   'project.update', 'runners.trust',       // write framework files / trust a command on this machine
   'brain.read', 'brain.add', 'brain.settings', 'brain.confirm', 'brain.update', 'brain.remove', 'memory.move', // the owner's personal second brain
