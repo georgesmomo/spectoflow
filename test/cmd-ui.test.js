@@ -73,7 +73,8 @@ test('the markup: a Connections tab button, its panel and body, its icon; the sc
 
 test('app.js: the hooks are small and in place — SSE events, the suggest bubble, the tab tick, the delivery help, and the tab is hidden online', () => {
   assert.match(app, /if\(m\.type==='command-line'\|\|m\.type==='command-end'\) return cmdOnEvent\(m\)/);
-  assert.match(app, /if\(m\.kind==='suggest'\)\{ const sn=suggestBubble\(m\); if\(sn\) return sn; \}/);
+  // the chat's bubbles moved to chat-ui.js (D98a): the suggest hook lives there now
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'dashboard', 'public', 'chat-ui.js'), 'utf8'), /if \(m\.kind === 'suggest' && typeof suggestBubble === 'function'\) \{ const sn = suggestBubble\(m\);/);
   assert.match(app, /cmdTick\(activeTab==='connections'\)/);
   assert.match(app, /const dh=deliveryHelp\(d\); if\(dh\) box\.append\(dh\)/);
   assert.match(app, /const LOCAL_ONLY_TABS = \['connections'\]/);

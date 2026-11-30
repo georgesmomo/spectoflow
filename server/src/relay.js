@@ -22,7 +22,7 @@ const OP_PERMISSIONS = {
   'project.read': 'project.read', 'agentfile.read': 'project.read', 'files.tree': 'project.read', 'files.read': 'project.read',
   'files.write': 'project.write', 'files.mkdir': 'project.write', 'task.add': 'project.write', 'task.update': 'project.write',
   'task.comment': 'project.write', 'task.validate': 'project.write', 'workflow.toggle': 'project.write', 'workflow.suggest': 'project.read', 'models.list': 'project.read', 'workflow.apply': 'project.write', 'run.stop': 'project.write',
-  'chat.clear': 'project.write',
+  'chat.clear': 'project.write', 'chat.history': 'project.read',
   // Everything that starts an agent needs project.run_agents (D85) — separate from project.write, so a role can edit tasks and files
   // without being able to spend an agent account.
   'run.start': 'project.run_agents', 'chat.summarize': 'project.run_agents',
