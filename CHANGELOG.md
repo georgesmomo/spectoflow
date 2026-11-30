@@ -7,6 +7,13 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
+## 1.0.0-rc.7 — fixes from the real end-to-end test of rc.6
+
+- A dashboard chat run gets the `deliver` permission profile while the agent's flow run still has Deliver ahead (docker, `spectoflow env`, `spectoflow deliver` no longer refused).
+- Approving a gate in the dashboard during a chat run tells the agent to carry on (no more typing "continue").
+- `spectoflow env add` uses the compose file that is really in the project; the Start Docker card uses `systemctl --user start docker-desktop` on a Docker Desktop machine; `npx playwright install` is allowed in the build profile.
+- After a catch-up run the Board shows the run it completed; the Costs "no earlier cost" notice clears once a cost is reported; `flow skip` names the tasks still in progress.
+
 ## 1.0.0-rc.6 — after the owner's fifth real run (D97a–d, D98a–c)
 
 - **Models**: `config.json → models` (`default` per agent, `byPersona`, `byStep`); applied to dashboard runs (`--model` / `-m`), written into the agent's own project file for terminal sessions (`.claude/settings.local.json`…), `spectoflow model show|list|set|unset`, a Personalize card with dynamic lists (aliases, `codex debug models`, `opencode models`, models seen, the API when a key is there) and a custom id, a model chip in the chat. `models` is a governance key.

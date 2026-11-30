@@ -1,6 +1,6 @@
 {
   "name": "spectoflow-server",
-  "version": "1.0.0-rc.6",
+  "version": "1.0.0-rc.7",
   "private": true,
   "description": "Hosted relay for spectoflow's online dashboard (sub-project C1) — not published, deployed alongside a checkout of the spectoflow repo.",
   "main": "src/index.js",
