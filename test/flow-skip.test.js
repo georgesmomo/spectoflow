@@ -108,3 +108,15 @@ test('the kit: Spec and Plan run for a new app whatever size the agent guessed; 
   const quickFix = (await sf(d, ['next', '--request', 'fix the total', '--facts', 'size=quick,type=bugfix', '--json'])).json();
   assert.ok(quickFix.announce.some((l) => /^Spec/.test(l)) && quickFix.announce.some((l) => /^Plan/.test(l)));
 });
+
+test('flow skip: a task still marked in progress is named, with the command to put it back (the delivery task stayed "in progress" after Deliver was skipped)', async () => {
+  const d = project();
+  fs.mkdirSync(path.join(d, 'plans'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'plans', 'p.md'), '# Plan\n\n## Delivery\n\n- [ ] T-001 Deliver the app @devops %in_progress\n');
+  await sf(d, ['next', '--request', 'a tool', '--facts', 'size=quick,type=bugfix,target=local']);
+  const r = await sf(d, ['flow', 'skip', 'deliver']);
+  assert.match(r.out, /T-001 is still marked in progress/);
+  assert.match(r.out, /spectoflow task todo T-001/);
+  const j = (await sf(d, ['flow', 'skip', 'develop', '--json'])).json();
+  assert.deepStrictEqual(j.tasksInProgress, ['T-001']);
+});

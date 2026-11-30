@@ -113,6 +113,8 @@ test('docker-start: systemctl (administrator rights) on Linux, open -a on macOS,
   const l = catalog.build('docker-start', {}, FULL);
   assert.strictEqual(l.display, 'systemctl start docker'); assert.strictEqual(l.root, true);
   assert.strictEqual(catalog.build('docker-start', {}, linux()).available, false);
+  const d = catalog.build('docker-start', {}, { ...FULL, dockerDesktop: true });
+  assert.strictEqual(d.display, 'systemctl --user start docker-desktop', 'Docker Desktop on Linux is a user service'); assert.strictEqual(d.root, false);
   const m = catalog.build('docker-start', {}, { platform: 'darwin', home: '/Users/u', has: () => true });
   assert.strictEqual(m.display, 'open -a Docker'); assert.strictEqual(m.root, false);
   assert.strictEqual(catalog.build('docker-start', {}, { platform: 'win32', home: 'C:/u', has: () => true }).available, false);
