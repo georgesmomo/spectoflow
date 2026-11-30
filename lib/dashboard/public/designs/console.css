@@ -72,12 +72,13 @@ html[data-design="console"] nav.tabs#tabs .tab.is-active {
   color:var(--signal); background:var(--surface-2);
   box-shadow:inset 3px 0 0 var(--signal);
 }
-html[data-design="console"] nav.tabs#tabs .tab-ico { width:19px; height:19px; flex-shrink:0; }
+html[data-design="console"] nav.tabs#tabs .tab-ico { width:21px; height:21px; flex-shrink:0; }
+html[data-design="console"] nav.tabs#tabs .tab:focus-visible { outline:2px solid var(--signal); outline-offset:-2px; }
 html[data-design="console"] nav.tabs#tabs .tab-label {
   position:absolute; left:60px; top:50%; transform:translateY(-50%) translateX(-4px);
   background:var(--surface-3); color:var(--ink); padding:5px 9px; border-radius:7px;
   font-size:12px; font-weight:500; white-space:nowrap; border:1px solid var(--line-2);
-  opacity:0; pointer-events:none; transition:opacity .15s,transform .15s; z-index:5;
+  opacity:0; pointer-events:none; transition:none; z-index:5; /* the name appears at once: no delay, no fade */
   display:block !important; box-shadow:var(--shadow);
 }
 html[data-design="console"] nav.tabs#tabs .tab:hover .tab-label,
@@ -87,6 +88,14 @@ html[data-design="console"] nav.tabs#tabs .tab:focus-visible .tab-label {
 html[data-design="console"] nav.tabs#tabs .tab-badge {
   position:absolute; top:2px; right:4px; margin-left:0; min-width:15px; height:15px; font-size:9.5px;
 }
+
+/* ---- sections (nav-groups.js): a hairline between them when the rail is icon-only, a small caption when it is open ---- */
+html[data-design="console"] nav.tabs#tabs .cx-group { width:28px; height:1px; margin:8px 0 6px; background:var(--line-2); flex-shrink:0; }
+html[data-design="console"] nav.tabs#tabs .cx-group.is-first { margin-top:0; background:transparent; height:0; margin-bottom:2px; }
+html[data-design="console"] nav.tabs#tabs .cx-group span { display:none; }
+html[data-design="console"][data-rail="expanded"] nav.tabs#tabs .cx-group { width:auto; height:auto; margin:14px 0 4px; padding:0 12px; background:none; }
+html[data-design="console"][data-rail="expanded"] nav.tabs#tabs .cx-group.is-first { margin-top:0; height:auto; }
+html[data-design="console"][data-rail="expanded"] nav.tabs#tabs .cx-group span { display:block; font:700 10.5px var(--sans); letter-spacing:.09em; text-transform:uppercase; color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 /* ---- rail expand/collapse toggle — icon-only stays the default; expanded shows menu names ---- */
 html[data-design="console"] #cxRailToggle {
@@ -104,12 +113,13 @@ html[data-design="console"][data-rail="expanded"] { --cx-rail-w:208px; }
 html[data-design="console"][data-rail="expanded"] nav.tabs#tabs { align-items:stretch; }
 html[data-design="console"][data-rail="expanded"] nav.tabs#tabs .tab {
   flex-direction:row; justify-content:flex-start; align-items:center; gap:12px;
-  width:100%; height:42px; padding:0 12px;
+  width:100%; height:40px; padding:0 12px;
 }
 html[data-design="console"][data-rail="expanded"] nav.tabs#tabs .tab-label {
   position:static; opacity:1; pointer-events:none; transform:none; background:none; color:inherit;
-  border:0; box-shadow:none; padding:0; font-weight:500;
+  border:0; box-shadow:none; padding:0; font-weight:500; font-size:13px; overflow:hidden; text-overflow:ellipsis;
 }
+html[data-design="console"][data-rail="expanded"] nav.tabs#tabs .tab-badge { position:static; margin-left:auto; }
 html[data-design="console"][data-rail="expanded"] #cxRailToggle { justify-content:flex-start; padding:0 15px; }
 html[data-design="console"][data-rail="expanded"] #cxRailToggle svg { transform:rotate(180deg); }
 html[data-design="console"][data-rail="expanded"] #cxRailToggle .cx-rail-toggle-label { display:inline; }
@@ -205,6 +215,7 @@ html[data-design="console"][data-theme="light"] .cx-cmdk { background:rgba(15,23
   html[data-design="console"] .stage { margin-left:0; margin-bottom:64px; }
   html[data-design="console"] .app-footer { margin-left:0; }
   html[data-design="console"] nav.tabs#tabs .tab-label { display:none !important; }
+  html[data-design="console"] nav.tabs#tabs .cx-group { display:none; }
   html[data-design="console"] #cxRailToggle { display:none; } /* the bottom bar has no room for it, and there's no rail width left to expand */
 }
 

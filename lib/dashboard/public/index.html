@@ -54,22 +54,22 @@
         <div class="progress-meter-done" id="globalMeterDone"></div>
       </div>
     </div>
-    <nav class="tabs" id="tabs">
+    <nav class="tabs" id="tabs" data-i18n-aria="nav.aria" aria-label="Main navigation">
       <button class="tab is-active" data-tab="board" data-i18n-title="nav.board" title="Board"><span class="tab-ico" data-icon="board"></span><span class="tab-label" data-i18n="nav.board">Board</span></button>
       <button class="tab" data-tab="chat" data-i18n-title="nav.chat" title="Chat"><span class="tab-ico" data-icon="chat"></span><span class="tab-label" data-i18n="nav.chat">Chat</span></button>
       <button class="tab" data-tab="requests" data-i18n-title="nav.requests" title="Requests"><span class="tab-ico" data-icon="requests"></span><span class="tab-label" data-i18n="nav.requests">Requests</span></button>
       <button class="tab" data-tab="attention" data-i18n-title="nav.attention" title="Attention"><span class="tab-ico" data-icon="attention"></span><span class="tab-label" data-i18n="nav.attention">Attention</span><span class="tab-badge" id="attnBadge" hidden>0</span></button>
       <button class="tab" data-tab="backlog" data-i18n-title="nav.backlog" title="Backlog"><span class="tab-ico" data-icon="backlog"></span><span class="tab-label" data-i18n="nav.backlog">Backlog</span></button>
       <button class="tab" data-tab="workflow" data-i18n-title="nav.workflow" title="Workflow"><span class="tab-ico" data-icon="workflow"></span><span class="tab-label" data-i18n="nav.workflow">Workflow</span></button>
-      <button class="tab" data-tab="team" data-i18n-title="nav.team" title="Agents &amp; Skills"><span class="tab-ico" data-icon="agents"></span><span class="tab-label" data-i18n="nav.team">Agents &amp; Skills</span></button>
+      <button class="tab" data-tab="team" data-i18n-title="nav.team" title="Agents &amp; Skills"><span class="tab-ico" data-icon="team"></span><span class="tab-label" data-i18n="nav.team">Agents &amp; Skills</span></button>
       <button class="tab" data-tab="files" data-i18n-title="nav.files" title="Files"><span class="tab-ico" data-icon="files"></span><span class="tab-label" data-i18n="nav.files">Files</span></button>
       <button class="tab" data-tab="costs" data-i18n-title="nav.costs" title="Costs"><span class="tab-ico" data-icon="costs"></span><span class="tab-label" data-i18n="nav.costs">Costs</span></button>
-      <button class="tab" data-tab="notes" data-i18n-title="nav.notes" title="Notes"><span class="tab-ico" data-icon="backlog"></span><span class="tab-label" data-i18n="nav.notes">Notes</span></button>
+      <button class="tab" data-tab="notes" data-i18n-title="nav.notes" title="Notes"><span class="tab-ico" data-icon="notes"></span><span class="tab-label" data-i18n="nav.notes">Notes</span></button>
       <button class="tab" data-tab="meeting" data-i18n-title="nav.meeting" title="Daily meeting"><span class="tab-ico" data-icon="meeting"></span><span class="tab-label" data-i18n="nav.meeting">Daily meeting</span></button>
       <button class="tab" data-tab="info" data-i18n-title="nav.info" title="Info"><span class="tab-ico" data-icon="info"></span><span class="tab-label" data-i18n="nav.info">Info</span></button>
       <button class="tab" data-tab="docs" data-i18n-title="nav.docs" title="Documentation"><span class="tab-ico" data-icon="docs"></span><span class="tab-label" data-i18n="nav.docs">Documentation</span></button>
       <button class="tab" data-tab="brain" data-i18n-title="nav.brain" title="Second brain"><span class="tab-ico" data-icon="brain"></span><span class="tab-label" data-i18n="nav.brain">Second brain</span><span class="tab-badge" id="brainBadge" hidden>0</span></button>
-      <button class="tab" data-tab="personalize" data-i18n-title="nav.settings" title="Personalize"><span class="tab-ico" data-icon="settings"></span><span class="tab-label" data-i18n="nav.settings">Personalize</span></button>
+      <button class="tab" data-tab="personalize" data-i18n-title="nav.settings" title="Personalize"><span class="tab-ico" data-icon="personalize"></span><span class="tab-label" data-i18n="nav.settings">Personalize</span></button>
     </nav>
     <div class="top-right">
       <span class="sync" id="sync"><span class="sync-dot"></span><span id="syncLabel">live</span></span>
@@ -590,9 +590,30 @@
   <!-- Slash-command autocomplete popover, reused by both #runPrompt and #tabRunPrompt (app.js) -->
   <div id="cmdMenu" class="cmd-menu" role="listbox" aria-label="Commands" hidden></div>
 
-  <div class="drawer" id="drawer" aria-hidden="true">
+  <!-- The one detail panel (drawer.js, D98b): a task, a workflow step, an agent or skill file. Side panel (resizable) | large window | phone sheet. -->
+  <div class="drawer" id="drawer" aria-hidden="true" data-mode="side" inert>
     <div class="drawer-scrim" id="drawerScrim"></div>
-    <div class="drawer-panel" role="dialog"><button class="drawer-close" id="drawerClose">×</button><div id="drawerBody"></div></div>
+    <div class="drawer-panel" id="drawerPanel" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" tabindex="-1">
+      <div class="drawer-resize" id="drawerResize" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-aria="drawer.resize" aria-label="Resize the panel" data-i18n-title="drawer.resize.hint" title="Drag to resize — double-click to reset"></div>
+      <header class="drawer-head">
+        <div class="drawer-headtext">
+          <div class="d-id" id="drawerEyebrow"></div>
+          <h2 class="d-title" id="drawerTitle"></h2>
+          <div class="drawer-chips" id="drawerChips" hidden></div>
+        </div>
+        <div class="drawer-tools">
+          <button class="drawer-btn drawer-expand" id="drawerExpand" type="button" data-label-expand="Expand to a large window" data-label-collapse="Back to the side panel" aria-label="Expand to a large window" title="Expand to a large window">
+            <svg class="ic-expand" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6"/><path d="M10 20H4v-6"/><path d="M20 4l-7 7"/><path d="M4 20l7-7"/></svg>
+            <svg class="ic-collapse" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10h-6V4"/><path d="M4 14h6v6"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/></svg>
+          </button>
+          <button class="drawer-btn drawer-close" id="drawerClose" type="button" data-i18n-aria="drawer.close" data-i18n-title="drawer.close" aria-label="Close" title="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="drawer-body" id="drawerBody"></div>
+      <footer class="drawer-foot" id="drawerFoot" hidden></footer>
+    </div>
   </div>
 
   <!-- floating chart tooltip layer — positioned on mousemove over [data-tip] hit targets -->
@@ -610,6 +631,8 @@
   <script src="/models-ui.js"></script>
   <script src="/chat-logic.js"></script>
   <script src="/chat-ui.js"></script>
+  <script src="/drawer.js"></script>
+  <script src="/nav-groups.js"></script>
   <script src="/flow-view.js"></script>
   <!-- Vendored Prism.js (1.29.0, self-hosted, zero-npm-dependency — see lib/dashboard/public/vendor/prism/).
        Prism.manual disables its own automatic DOMContentLoaded highlighting: app.js's Files tab calls
