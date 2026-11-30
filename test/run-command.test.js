@@ -267,3 +267,15 @@ test('the audit keeps the last 50 commands', async () => {
   for (let i = 0; i < 55; i++) { const o = runner.offer(root, { id: 'spectoflow-version' }); const ctx = events(); runner.run(root, { offerId: o.offerId }, ctx); await settled(ctx); }
   assert.strictEqual(history(root).length, 50);
 });
+
+test('docker-start on a Linux machine with Docker Desktop is its user service — no administrator rights, not `systemctl start docker`', () => {
+  const root = project();
+  const home = tmpDir('stf-runcmd-home-');
+  fs.mkdirSync(path.join(home, '.docker', 'desktop'), { recursive: true });
+  const f = fakes(() => {});
+  const mk = (h) => createRunner({ spawn: f.spawn, find: finder('systemctl', 'pkexec'), platform: 'linux', env: { PATH: '/usr/bin', HOME: h }, home: h, now: () => 1000 });
+  const d = mk(home).offer(root, { id: 'docker-start', params: {} });
+  assert.strictEqual(d.display, 'systemctl --user start docker-desktop'); assert.strictEqual(d.root, false);
+  const plain = mk(tmpDir('stf-runcmd-home-')).offer(root, { id: 'docker-start', params: {} });
+  assert.strictEqual(plain.display, 'systemctl start docker'); assert.strictEqual(plain.root, true);
+});

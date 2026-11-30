@@ -103,3 +103,12 @@ test('a flow run takes its `target` fact from the environments unless told other
   assert.strictEqual(flow.startRun(withEnv, { request: 'x', facts: 'target=none' }).state.facts.target, 'none');
   assert.strictEqual(flow.startRun(mk({}, { 'docker-compose.yml': '' }), { request: 'x' }).state.facts.target, 'local');
 });
+
+test('read: an environment that names no compose file uses the one that is in the project (compose.yaml), not a guessed docker-compose.yml', () => {
+  const d = project({ environments: { local: { type: 'compose', url: 'http://localhost:3000', health: '/health' }, other: { type: 'compose', file: 'deploy/x.yml' } } }, { 'compose.yaml': 'services: {}\n' });
+  const { envs } = environments.read(d);
+  assert.strictEqual(envs.local.file, 'compose.yaml');
+  assert.strictEqual(envs.other.file, 'deploy/x.yml', 'a file named in config.json is kept');
+  const none = project({ environments: { local: { type: 'compose' } } });
+  assert.strictEqual(environments.read(none).envs.local.file, 'docker-compose.yml', 'no compose file at all: the old default');
+});
