@@ -67,3 +67,9 @@ test('startRun: a chat run inside an agent-driven flow run with Deliver to come 
   await runToEnd(root, { prompt: 'review', agent: 'claude', profile: 'read' });
   assert.ok(!argvOf(out).includes('Bash(docker *)'), 'an explicit profile is kept');
 }));
+
+test('build profile: the E2E step can install its browsers (`npx playwright install`) — its own skill says to, and the agent used to ask the person to type it', () => {
+  const permissions = require('../lib/permissions');
+  assert.ok(permissions.BUILD_COMMANDS.includes('npx playwright install') && permissions.BUILD_COMMANDS.includes('npx playwright test'));
+  assert.ok(!permissions.BUILD_COMMANDS.some((c) => /sudo|--with-deps/.test(c)), 'nothing that needs administrator rights');
+});

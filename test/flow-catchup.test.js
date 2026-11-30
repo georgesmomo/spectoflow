@@ -211,6 +211,11 @@ test('a run finished with E2E off, E2E switched on after: `next` (no request) st
   assert.strictEqual((await sf(d, 'next')).code, 1);
   assert.strictEqual(catchup.pending(d), null);
   assert.strictEqual(flow.overview(d).run.catchUpPending, undefined);
+  // the Board's view of the finished catch-up is the whole pipeline with the catch-up step ticked — not "1 of 1 steps done" with everything else dim
+  const shown = flow.overview(d).run;
+  assert.strictEqual(shown.nodes.review.state, 'done');
+  assert.strictEqual(shown.nodes['end-to-end-tests'].state, 'done');
+  assert.ok(shown.order.length > 1 && shown.catchUpRun === true);
 });
 
 test('`spectoflow workflow enable` after a finished run does the same as the toggle: the next `next` starts the catch-up', async () => {
