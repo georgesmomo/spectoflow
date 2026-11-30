@@ -19,7 +19,7 @@ test('knownAgents() is REGISTRY flattened to the dashboard shape, same order, ev
   assert.strictEqual(known.length, adapters.REGISTRY.length);
   adapters.REGISTRY.forEach((a, i) => {
     const k = known[i];
-    assert.deepStrictEqual(k, { id: a.id, label: a.label, bin: a.detect.bin, dirs: a.detect.dirs || [], runner: a.runner, output: a.output || 'text', headless: a.headless, docsUrl: a.docsUrl });
+    assert.deepStrictEqual(k, { id: a.id, label: a.label, bin: a.detect.bin, dirs: a.detect.dirs || [], runner: a.runner, output: a.output || 'text', headless: a.headless, docsUrl: a.docsUrl, model: typeof a.modelArgs === 'function' });
     assert.ok(require('../lib/agent-output').isOutputKind(k.output), `${a.id} has a known output format`);
     assert.match(k.docsUrl || '', /^https:\/\//, `${a.id} has a docs URL`);
     assert.strictEqual(typeof k.headless, 'boolean', `${a.id} declares headless explicitly`);

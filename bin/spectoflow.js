@@ -506,6 +506,11 @@ function tabCli() {
   process.exitCode = require('../lib/tab-cli').main(argv.slice(1), { c });
 }
 
+// ---- model: which model an agent runs (D97a) ----
+function modelCli() {
+  require('../lib/model-cli').main(argv.slice(1), { c }).then((code) => { process.exitCode = code; });
+}
+
 // ---- policy: what the engine reads from .spectoflow/policy.md (D87) ----
 function policyCli() {
   process.exitCode = require('../lib/policy-cli').main(argv.slice(1), { c });
@@ -866,6 +871,7 @@ ${c.bold('Tasks')} ${c.dim('— keep the dashboard\'s statuses true')}
   ${c.g('task')} ${c.dim('[list] [--json]')}  the tasks and their statuses
   ${c.g('bring')} ${c.dim('[--json]')}  merge the work done in the agent's own git worktree back into the user's project
   ${c.g('tab')} ${c.dim('[list | enable <tab> | disable <tab>]')}  switch a dashboard tab on or off (e.g. the Backlog: every task with its status)
+  ${c.g('model')} ${c.dim('[show | list [--agent a] [--refresh] | set <agent> <id> [--persona X | --step Y] | unset <agent> …]')}  pick the model an agent runs (the project default, per persona or per step)
 
 ${c.bold('Deliver')} ${c.dim('— from "the code is written" to "it runs, is healthy and answers"')}
   ${c.g('deliver')} ${c.dim('[--env=<name>] [--json]')}  build, bring up (Docker), health-check, smoke-test — locally or on a VPS over ssh
@@ -1023,6 +1029,15 @@ const HELP = {
     ${c.g('import jira projects')} / ${c.g('filters')}   what this account can see (the JQL picker); ${c.dim('--pick')} chooses from a numbered list
     ${c.g('import jira --project=PROJ')}    open issues of a project → tasks in ${c.dim('plans/jira.md')}; an Epic parent → the plan phase; the description → ${c.dim('specs/jira/<KEY>.md')}; a note ${c.dim('source: PROJ-12 <url>')} links back
   Run it again any time: an issue already imported is never duplicated (${c.dim('--update')} refreshes its title and status, forward only). ${c.dim('--as=request')} files not-started issues in the Requests tab.`,
+  model: `${c.bold('spectoflow model')} ${c.dim('[show | list [--agent <a>] [--refresh] | set <agent> <id> [--persona <name> | --step <id>] | unset <agent> [--persona <name> | --step <id>]]')}\n
+  Nothing used to pick a model: an agent ran on the account's default, which can be the most expensive one. ${c.g('config.json → models')} sets one:
+    ${c.g('model set claude sonnet')}                    the project default — for every run the dashboard starts, and (for Claude Code, Gemini, OpenCode) the agent's own
+                                           project file, so a terminal session follows it (Claude: ${c.dim('.claude/settings.local.json')}, personal; Codex: the line to add is printed)
+    ${c.g('model set claude haiku --step develop')}      one workflow step (its id, as ${c.dim('spectoflow flow status')} shows it)
+    ${c.g('model set claude opus --persona security-engineer')}   one persona (an agent of ${c.dim('.spectoflow/agents/')})
+  For a dashboard run: the model chosen for that message > step > persona > default > the agent's own default. Only the agent's own registry command takes it
+  (a custom runner string is run as written). Agents that can be given one: claude, codex, cursor, gemini, opencode, copilot. ${c.g('model list')} shows what to pick from — a
+  custom id works too. Online dashboard callers cannot change it (it decides what a run costs).`,
   modules: `${c.bold('spectoflow modules')}\n  List the optional modules (analysis, architecture, security, e2e, governance, customization, devops, coolify, dokploy, vercel, ux): installed ● or not ○.`,
   add: `${c.bold('spectoflow add')} ${c.dim('<module> [<module>…]')}\n  Install an optional module: its agents and skills, the Playwright MCP wiring for ${c.bold('e2e')}; workflow steps it\n  unlocks are switched on when the project fits them. Idempotent; a file of yours that differs is kept.`,
   remove: `${c.bold('spectoflow remove')} ${c.dim('<module> [<module>…]')}\n  Uninstall a module. A file you modified is never deleted (reported as kept); workflow steps that needed the\n  module are switched off.`,
@@ -1051,6 +1066,7 @@ const fns = {
   bring: bringCli,
   ask: askCli,
   tab: tabCli,
+  model: modelCli,
   agents: () => { console.log(wordmark()); printAgents(false); },
   skills: () => { console.log(wordmark()); printSkills(false); },
   workflow: workflowCmd,

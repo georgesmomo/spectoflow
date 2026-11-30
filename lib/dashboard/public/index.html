@@ -389,6 +389,7 @@
         <div class="chat-tab-toolbar">
           <button id="tabSummarizeBtn" class="mini-btn" data-i18n-title="chat.summarizeTitle" data-i18n="action.summarize" title="Condense the recent activity into a summary">Summarize</button>
           <button id="tabClearBtn" class="mini-btn" data-i18n-title="chat.clearTitle" data-i18n="action.clear" title="Clear the chat log">Clear</button>
+          <select id="tabRunModel" class="chat-agent chat-model" hidden></select>
           <select id="tabRunAgent" class="chat-agent" title="Agent"></select>
         </div>
         <div class="chat-tab-input">
@@ -475,6 +476,11 @@
               </select>
             </label>
           </div>
+          <div class="settings-card settings-card--wide" id="modelsCard">
+            <h3 class="settings-card-title" data-i18n="settings.models.title">Models</h3>
+            <p class="settings-card-note" data-i18n="settings.models.note">Which model each agent runs. Nothing chosen = the agent's own default (often the most expensive one). It applies to every run the dashboard starts.</p>
+            <div class="md-root" id="modelsRoot"></div>
+          </div>
           <div class="settings-card settings-card--wide">
             <h3 class="settings-card-title" data-i18n="settings.group.navTabs">Navigation tabs</h3>
             <p class="settings-card-note" data-i18n="settings.navTabs.note">A new project starts with the tabs its modules call for. Switch on any other here — what you choose is saved with the project.</p>
@@ -540,6 +546,7 @@
     <div class="chat-toolbar">
       <button id="widgetSummarizeBtn" class="mini-btn" data-i18n-title="chat.summarizeTitle" data-i18n="action.summarize" title="Condense the recent activity into a summary">Summarize</button>
       <button id="widgetClearBtn" class="mini-btn" data-i18n-title="chat.clearTitle" data-i18n="action.clear" title="Clear the chat log">Clear</button>
+      <select id="runModel" class="chat-agent chat-model" hidden></select>
       <select id="runAgent" class="chat-agent" title="Agent"></select>
     </div>
     <div class="chat-input">
@@ -571,6 +578,7 @@
   <script src="/i18n.js"></script>
   <script src="/caps.js"></script>
   <script src="/dom-patch.js"></script>
+  <script src="/models-ui.js"></script>
   <script src="/flow-view.js"></script>
   <!-- Vendored Prism.js (1.29.0, self-hosted, zero-npm-dependency — see lib/dashboard/public/vendor/prism/).
        Prism.manual disables its own automatic DOMContentLoaded highlighting: app.js's Files tab calls
