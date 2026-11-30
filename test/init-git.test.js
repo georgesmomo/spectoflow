@@ -131,3 +131,20 @@ test('inside another repository (a sub-folder): no nested repository, no commit'
   assert.strictEqual(r.git.committed, false);
   assert.ok(!fs.existsSync(path.join(sub, '.git')));
 });
+
+// ---- D100c: what a Playwright run writes is git-ignored by init and update -----------------------------------------------------------
+test('the project .gitignore carries test-results/ and playwright-report/ — from init, and added by update to a project that lacks them', () => {
+  const d = tmpDir('stf-ign-');
+  const r = spawnSync('node', [BIN, 'init', d, '--agent=claude', '--no-commit'], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const gi = path.join(d, '.gitignore');
+  const lines = () => fs.readFileSync(gi, 'utf8').split('\n');
+  for (const l of ['.spectoflow/runs/', 'test-results/', 'playwright-report/']) assert.ok(lines().includes(l), `init: ${l}`);
+  // a project from before: the new lines are missing, the user's own are kept
+  fs.writeFileSync(gi, 'node_modules\n.spectoflow/runtime.json\n.spectoflow/runs/\n.claude/worktrees/\n');
+  const u = spawnSync('node', [BIN, 'update'], { cwd: d, encoding: 'utf8' });
+  assert.strictEqual(u.status, 0, u.stderr);
+  assert.deepStrictEqual(lines().filter(Boolean), ['node_modules', '.spectoflow/runtime.json', '.spectoflow/runs/', '.claude/worktrees/', 'test-results/', 'playwright-report/']);
+  spawnSync('node', [BIN, 'update'], { cwd: d, encoding: 'utf8' });
+  assert.strictEqual(lines().filter((l) => l === 'test-results/').length, 1, 'once');
+});
