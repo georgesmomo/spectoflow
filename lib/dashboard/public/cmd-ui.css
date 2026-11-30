@@ -22,7 +22,7 @@
 .cmd-out { margin:0; max-height:220px; overflow:auto; font-family:var(--mono); font-size:11.5px; line-height:1.45; padding:8px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--muted); white-space:pre-wrap; word-break:break-word; scrollbar-width:thin; }
 .cmd-out:empty { display:none; }
 .cmd-link { color:var(--signal); font-size:12.5px; }
-.k-suggest .bubble { padding:8px 10px; }
+.k-suggest .bubble { padding:8px 10px; max-width:100%; min-width:0; box-sizing:border-box; } /* a long command scrolls inside its own box instead of widening the chat */
 
 .conn-body { display:flex; flex-direction:column; gap:14px; }
 .conn-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
