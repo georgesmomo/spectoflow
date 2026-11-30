@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" href="/logo-dark.png" />
   <link rel="icon" type="image/png" media="(prefers-color-scheme: dark)" href="/logo-white.png" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/cmd-ui.css" />
   <link rel="stylesheet" href="/designs/console.css" />
   <link rel="stylesheet" href="/designs/orbit.css" />
 </head>
@@ -67,6 +68,7 @@
       <button class="tab" data-tab="notes" data-i18n-title="nav.notes" title="Notes"><span class="tab-ico" data-icon="notes"></span><span class="tab-label" data-i18n="nav.notes">Notes</span></button>
       <button class="tab" data-tab="meeting" data-i18n-title="nav.meeting" title="Daily meeting"><span class="tab-ico" data-icon="meeting"></span><span class="tab-label" data-i18n="nav.meeting">Daily meeting</span></button>
       <button class="tab" data-tab="info" data-i18n-title="nav.info" title="Info"><span class="tab-ico" data-icon="info"></span><span class="tab-label" data-i18n="nav.info">Info</span></button>
+      <button class="tab" data-tab="connections" data-i18n-title="nav.connections" title="Connections"><span class="tab-ico" data-icon="connections"></span><span class="tab-label" data-i18n="nav.connections">Connections</span></button>
       <button class="tab" data-tab="docs" data-i18n-title="nav.docs" title="Documentation"><span class="tab-ico" data-icon="docs"></span><span class="tab-label" data-i18n="nav.docs">Documentation</span></button>
       <button class="tab" data-tab="brain" data-i18n-title="nav.brain" title="Second brain"><span class="tab-ico" data-icon="brain"></span><span class="tab-label" data-i18n="nav.brain">Second brain</span><span class="tab-badge" id="brainBadge" hidden>0</span></button>
       <button class="tab" data-tab="personalize" data-i18n-title="nav.settings" title="Personalize"><span class="tab-ico" data-icon="personalize"></span><span class="tab-label" data-i18n="nav.settings">Personalize</span></button>
@@ -413,6 +415,15 @@
       </div>
     </section>
 
+    <!-- CONNECTIONS (D98c — what this computer is signed in to, one-click install / connect commands; filled by cmd-ui.js, local only) -->
+    <section class="panel" data-panel="connections">
+      <div class="info-wrap">
+        <h2 class="panel-title" data-i18n="conn.title">Connections</h2>
+        <p class="panel-sub" data-i18n="conn.sub">The accounts this computer is signed in to. spectoflow never keeps a password or a token: each tool keeps its own login.</p>
+        <div class="conn-body" id="connBody"></div>
+      </div>
+    </section>
+
     <!-- DOCUMENTATION (agent compatibility + CLI command reference — filled by renderDocs() in app.js) -->
     <section class="panel" data-panel="docs">
       <div class="info-wrap">
@@ -602,6 +613,7 @@
   <script src="/models-ui.js"></script>
   <script src="/drawer.js"></script>
   <script src="/nav-groups.js"></script>
+  <script src="/cmd-ui.js"></script>
   <script src="/flow-view.js"></script>
   <!-- Vendored Prism.js (1.29.0, self-hosted, zero-npm-dependency — see lib/dashboard/public/vendor/prism/).
        Prism.manual disables its own automatic DOMContentLoaded highlighting: app.js's Files tab calls

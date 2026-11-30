@@ -81,13 +81,13 @@ test('project.read carries costs and the suggested tabs', async () => {
   assert.strictEqual(spawnSync('node', [BIN, 'init', d, '--agent=claude'], { encoding: 'utf8' }).status, 0);
   const p = await ops['project.read'](d);
   assert.strictEqual(p.costs.hasData, false);
-  assert.ok(Array.isArray(p.nav.defaults) && p.nav.defaults.length === 15);
+  assert.ok(Array.isArray(p.nav.defaults) && p.nav.defaults.length === 16);
   assert.ok(!('navTabs' in p.config), 'a fresh project saves no tab list');
 });
 
 // ---- nav ---------------------------------------------------------------------------------------------------------------
 
-const IDS = ['board', 'chat', 'requests', 'attention', 'backlog', 'workflow', 'team', 'files', 'costs', 'notes', 'meeting', 'info', 'docs', 'brain', 'personalize'];
+const IDS = ['board', 'chat', 'requests', 'attention', 'backlog', 'workflow', 'team', 'files', 'costs', 'notes', 'meeting', 'info', 'connections', 'docs', 'brain', 'personalize'];
 const on = (r) => r.defaults.filter((d) => d.enabled).map((d) => d.id);
 const empty = tmpDir('stf-nav-');
 

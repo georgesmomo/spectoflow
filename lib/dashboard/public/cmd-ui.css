@@ -1,0 +1,45 @@
+/* The command card and the Connections tab (D98c). Flat fills only (no gradients); colours come from the design's own variables so every skin matches. */
+.cmd-card { border:1px solid var(--line); border-radius:10px; background:var(--surface-2); padding:10px 12px; margin:8px 0; display:flex; flex-direction:column; gap:8px; max-width:100%; }
+.cmd-card.is-done { border-color:var(--s-done); }
+.cmd-card.is-failed { border-color:var(--s-blocked); }
+.cmd-card.is-running, .cmd-card.is-launching { border-color:var(--signal); }
+.cmd-head { display:flex; align-items:center; gap:8px; }
+.cmd-title { font-weight:600; font-size:13px; }
+.cmd-suggested { font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--faint); margin-bottom:2px; }
+.cmd-line { display:flex; align-items:center; gap:8px; min-width:0; }
+.cmd-code { display:block; flex:1 1 auto; min-width:0; font-family:var(--mono); font-size:12px; padding:5px 8px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--ink); overflow-x:auto; white-space:pre; scrollbar-width:thin; }
+.cmd-code-sub { margin-top:4px; }
+.cmd-copy { flex:0 0 auto; }
+.cmd-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.cmd-actions:empty { display:none; }
+.cmd-status { font-size:12.5px; color:var(--muted); line-height:1.45; }
+.cmd-status.is-bad { color:var(--s-blocked); }
+.cmd-status.is-good { color:var(--s-done); }
+.cmd-status.is-running { color:var(--signal); }
+.cmd-status.is-note { color:var(--s-in_progress); }
+.cmd-confirm { border:1px solid var(--signal); border-radius:8px; padding:8px 10px; background:var(--surface); display:flex; flex-direction:column; gap:6px; }
+.cmd-confirm-q { font-size:13px; font-weight:600; }
+.cmd-out { margin:0; max-height:220px; overflow:auto; font-family:var(--mono); font-size:11.5px; line-height:1.45; padding:8px; border-radius:6px; background:var(--bg); border:1px solid var(--line); color:var(--muted); white-space:pre-wrap; word-break:break-word; scrollbar-width:thin; }
+.cmd-out:empty { display:none; }
+.cmd-link { color:var(--signal); font-size:12.5px; }
+.k-suggest .bubble { padding:8px 10px; }
+
+.conn-body { display:flex; flex-direction:column; gap:14px; }
+.conn-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.conn-when { color:var(--faint); font-size:12px; }
+.conn-list { display:flex; flex-direction:column; gap:10px; }
+.conn-row { border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+.conn-top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.conn-name { display:flex; flex-direction:column; min-width:0; }
+.conn-title { font-weight:700; font-size:14px; }
+.conn-sub { color:var(--muted); font-size:12px; }
+.conn-chip { margin-left:0; white-space:normal; text-transform:none; letter-spacing:0; font-family:var(--sans); font-size:11.5px; }
+.conn-more summary { cursor:pointer; color:var(--muted); font-size:12.5px; margin-bottom:6px; }
+.conn-section { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+.conn-h { margin:0; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+.conn-recent { width:100%; }
+.conn-recent-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:4px 0; }
+.conn-recent-row .cmd-code { flex:0 1 auto; }
+.conn-recent-meta { color:var(--faint); font-size:12px; }
+.deliver-help { margin-top:8px; display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+@media (max-width:640px) { .cmd-line { flex-direction:column; align-items:stretch; } .cmd-card { padding:9px 10px; } }

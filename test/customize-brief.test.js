@@ -166,7 +166,7 @@ test('a new project shows the Backlog (D95a); once switched off, `spectoflow tab
   const d = project();
   const before = nav.current(d, store.readConfig(d));
   assert.strictEqual(before.find((t) => t.id === 'backlog').enabled, true);
-  assert.strictEqual(before.filter((t) => t.enabled).length, 13, 'every tab but Notes and Daily meeting');
+  assert.strictEqual(before.filter((t) => t.enabled).length, 14, 'every tab but Notes and Daily meeting');
   assert.strictEqual(tab(d, ['disable', 'backlog']).code, 0);
   assert.strictEqual(nav.current(d, store.readConfig(d)).find((t) => t.id === 'backlog').enabled, false);
   const r = tab(d, ['enable', 'task list']);
@@ -193,7 +193,7 @@ test('tab disable, the names people use, personalize stays, unknown tabs, list -
   assert.match(p.out, /Personalize stays on/);
   assert.strictEqual(tab(d, ['enable', 'warp drive']).code, 1);
   const j = JSON.parse(tab(d, ['list', '--json']).out);
-  assert.strictEqual(j.tabs.length, 15);
+  assert.strictEqual(j.tabs.length, 16);
   assert.ok(j.tabs.every((t) => t.label && t.shows));
   assert.strictEqual(tab(d, ['enable']).code, 1, 'which tab?');
 });
