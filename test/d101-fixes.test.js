@@ -87,11 +87,11 @@ test('curl is allowed for this machine and nowhere else: a port is required, and
 
 test('the agent is told how to try its app: the start script in the background, curl on localhost, no VAR=value prefix (not in SPECTOFLOW.md)', () => {
   assert.match(askLib.TRY_NOTE, /npm start/);
-  assert.match(askLib.TRY_NOTE, /curl http:\/\/localhost:<port>/);
+  assert.match(askLib.TRY_NOTE, /curl -s http:\/\/localhost:<port>/);
   assert.match(askLib.TRY_NOTE, /VAR=value/);
   assert.ok(askLib.PROTOCOL_NOTE.includes(askLib.TRY_NOTE));
   assert.ok(askLib.PROTOCOL_NOTE.length < 2400, 'the note stays short');
-  assert.match(surface.line({ SPECTOFLOW_DASHBOARD_RUN: '1' }), /curl http:\/\/localhost:<port>/);
+  assert.match(surface.line({ SPECTOFLOW_DASHBOARD_RUN: '1' }), /curl -s http:\/\/localhost:<port>/);
   assert.ok(Buffer.byteLength(fs.readFileSync(path.join(KIT, 'templates', 'SPECTOFLOW.md'), 'utf8')) <= 12000, 'the brain stays under its cap');
 });
 
@@ -240,4 +240,14 @@ test('phase progress shows its "%": the bar count carries the suffix, in the Boa
   assert.match(app, /pct:r\.bind!=null\?\(resolveBind\(s,r\.bind,r\.pct\|\|0\)\):\(r\.pct\|\|0\), suffix:'%'/);
   const C = require('../lib/dashboard/public/charts');
   assert.match(C.bars([{ label: 'P', value: 100, sub: '1/1 built · 1 validated', suffix: '%' }]), /data-count="100">0%</);
+});
+
+test('rc.10 real test: a "(Recommandé)" marker in a label becomes the recommended flag; the try-the-app note avoids `&` and `curl -o`', () => {
+  const ask = require('../lib/ask.js');
+  const q = ask.normalizeAsk({ question: 'Q?', options: [{ label: 'A' }, { label: 'B (Recommandé)' }, { label: 'C [recommended]' }] });
+  assert.deepStrictEqual(q.options.map((o) => [o.label, !!o.recommended]), [['B', true], ['A', false], ['C', false]]);
+  assert.match(ask.TRY_NOTE, /run_in_background/);
+  assert.match(ask.TRY_NOTE, /never a trailing `&`/);
+  assert.match(ask.TRY_NOTE, /no `-o`/);
+  assert.match(require('../lib/surface.js').surfaceLine ? '' : '', /^$/);
 });

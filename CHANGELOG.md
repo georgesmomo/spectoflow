@@ -14,6 +14,7 @@ The command-line package (`spectoflow`) and the team server (`spectoflow-server`
 - Repository status refreshes on its own; a Commit action for a project that already has a remote (secret-looking files never committed).
 - Build/deliver runs may start the project's own start scripts and probe them with curl on loopback only; harmless version probes (`node -v`, `docker --version`…) allowed, so compound lines pass.
 - Phase progress shows "%".
+- From the rc.10 retest: the agent is told to start the app with its shell tool's background option (a trailing `&` is refused by Claude Code) and to probe without `curl -o`; an option labelled "(Recommended)" / "(Recommandé)"… becomes the recommended one; repository creation takes its lock before anything is awaited.
 
 ## 1.0.0-rc.9 — repository, CI and three deploy targets from the dashboard; small fixes (D100a–c)
 
