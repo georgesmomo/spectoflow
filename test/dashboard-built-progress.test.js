@@ -57,7 +57,7 @@ test('the headline reads the built share: meter, ring, phase bars, Info tile', (
   assert.match(app, /meterFill\.style\.width=\(s\.builtPct/);
   assert.match(app, /globalMeterDone/);
   assert.match(app, /ring\(s\.builtPct,52/);
-  assert.match(app, /pct:ph\.builtPct,solid:ph\.pct/);
+  assert.match(app, /pct:ph\.builtPct,suffix:'%',solid:ph\.pct/);
   assert.match(app, /t\('info\.builtSub'/);
   assert.match(read('index.html'), /id="globalMeterDone"/);
 });

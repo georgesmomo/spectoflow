@@ -53,7 +53,7 @@ test('build and deliver: the whole spectoflow agent CLI, local git, no push, and
 
 test('read: still reads only — no spectoflow command, no git that writes', () => {
   const parts = claudeParts({ profile: 'read' });
-  assert.deepStrictEqual(allowed(parts), ['Bash(git diff *)', 'Bash(git log *)', 'Bash(git status *)', 'Bash(git show *)']);
+  assert.deepStrictEqual(allowed(parts).filter((x) => !permissions.VERSION_PROBES.includes(x.slice(5, -1))), ['Bash(git diff *)', 'Bash(git log *)', 'Bash(git status *)', 'Bash(git show *)']); // the version probes (D101) are the only other thing
 });
 
 test('a remote caller\'s agent gets the CLI, but not the commands that install a module', () => {

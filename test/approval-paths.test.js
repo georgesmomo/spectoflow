@@ -256,7 +256,7 @@ test('over HTTP, against a real hub: a script (curl, an agent\'s shell) is refus
 test('the dashboard page offers Approve / Cancel for an agent run at a gate (chat card + Workflow run bar), local only, in all 6 languages', () => {
   const pub = path.join(KIT, 'lib', 'dashboard', 'public');
   const app = fs.readFileSync(path.join(pub, 'app.js'), 'utf8');
-  assert.match(app, /function agentGate\(\)\{\s*if\(REMOTE\) return null;/, 'never offered online: the relay does not carry this op');
+  assert.match(app, /function agentGateRaw\(\)\{\s*if\(REMOTE\) return null;/, 'never offered online: the relay does not carry this op');
   assert.match(app, /r\.driver!=='agent'/);
   assert.match(app, /'\/api\/flow\/approve'/);
   assert.match(app, /else if\(ag\)\{ row=flowGateCard\(ag,cur0&&cur0\.terminal\?cur0:null\); \}/, 'the chat card');

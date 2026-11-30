@@ -16,7 +16,7 @@ const LOCAL_ONLY = [
   'costs.refresh',                          // read this machine's agent transcripts for the Costs tab's terminal sessions (D97c): files outside the project, never from the relay
   'command.offer', 'command.run', 'command.escalate', // the Run button (D98c): run a catalog command on the owner's computer, by a click in the page
   'connections.status',                     // which CLIs / accounts this computer is signed in to (D98c)
-  'repo.status', 'repo.create',             // the project's git remote, and creating + pushing the GitHub / GitLab repository with this computer's own gh / glab login (D100a)
+  'repo.status', 'repo.create', 'repo.commit', // the project's git remote, and creating + pushing the GitHub / GitLab repository with this computer's own gh / glab login (D100a)
   'ci.detect', 'ci.write',                  // the CI file written into the project from a click (D100a)
   'secret.set',                             // a CI secret typed in the page, sent to gh / glab on stdin on this computer (D100a): never through a server
   'follow.bring',                           // merge the branch the agent worked on in its own worktree into the owner's branch (D94): local, by a click
