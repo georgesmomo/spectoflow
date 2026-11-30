@@ -71,7 +71,7 @@ down in `docs/DECISIONS.md` (D84–D90) — nothing here is new ambition.
 - Scheduled runs — nightly tests, weekly drift audit (S–M).
 - Windows: agent CLIs installed as `.cmd` shims, and a Windows CI job (M). `cmd.exe` would expose the prompt to shell interpretation, so
   this needs a real design, not a flag.
-- Real accounts for the deploy platforms (Coolify, Dokploy, Vercel) in a smoke test (S): they are tested against a fake platform and a
+- Real accounts for the deploy platforms (Coolify, Dokploy, Vercel, Netlify, Cloudflare Pages, Render) in a smoke test (S): they are tested against a fake platform and a
   fake CLI.
 
 ## What we deliberately don't do

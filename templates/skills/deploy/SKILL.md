@@ -14,7 +14,7 @@ the user's VPS — and prove it with `spectoflow deliver`, never with your own w
 ## When to use
 When the workflow reaches the **Deliver** step, or the user asks to run the app locally, "put it online", "deploy
 it" or "ship it". The target comes from the run's `target` fact (`local` or `vps`) or from the request. Platforms have
-their own skills (modules `coolify`, `dokploy`, `vercel` — `spectoflow add vercel`): use that one. Any other platform (Fly, a
+their own skills (modules `coolify`, `dokploy`, `vercel`, `netlify`, `cloudflare-pages`, `render` — `spectoflow add vercel`): use that one. Any other platform (Fly, a
 cloud): say it is not supported yet and stop.
 
 ## Method

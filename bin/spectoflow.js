@@ -882,7 +882,7 @@ ${c.bold('Tasks')} ${c.dim('— keep the dashboard\'s statuses true')}
 
 ${c.bold('Deliver')} ${c.dim('— from "the code is written" to "it runs, is healthy and answers"')}
   ${c.g('deliver')} ${c.dim('[--env=<name>] [--json]')}  build, bring up (Docker), health-check, smoke-test — locally or on a VPS over ssh
-  ${c.g('env')} ${c.dim('[list | add <name> … | trust <name> | remove <name>]')}  the environments a project is delivered to (compose, ssh, Coolify, Dokploy, Vercel)
+  ${c.g('env')} ${c.dim('[list | add <name> … | trust <name> | remove <name>]')}  the environments a project is delivered to (compose, ssh, Coolify, Dokploy, Vercel, Netlify, Cloudflare Pages, Render)
 
 ${c.bold('Import')} ${c.dim('— tasks from Jira Cloud, written here as markdown')}
   ${c.g('import jira')} ${c.dim('[login | projects | filters | --project=KEY | --epic=KEY | --filter=ID | --jql="…"] [--dry-run] [--update]')}  issues → tasks, epics → phases
@@ -1026,6 +1026,9 @@ const HELP = {
     ${c.g('env add prod')}  ${c.dim('--api=https://coolify.example.com --uuid=<resource uuid>')}                 ${c.dim('Coolify — token in $COOLIFY_TOKEN')}
     ${c.g('env add prod')}  ${c.dim('--api=https://dokploy.example.com --application=<id> | --compose=<id>')}      ${c.dim('Dokploy — key in $DOKPLOY_API_KEY')}
     ${c.g('env add web')}   ${c.dim('--type=vercel [--prod] [--org=team_… --project=prj_…]')}                      ${c.dim('Vercel — token in $VERCEL_TOKEN')}
+    ${c.g('env add site')}  ${c.dim('--type=netlify [--prod] [--site=<name|id>] [--dir=<folder>] [--no-build]')}      ${c.dim('Netlify — its own login, or $NETLIFY_AUTH_TOKEN')}
+    ${c.g('env add pages')} ${c.dim('--type=cloudflare-pages --project=<name> [--prod] [--branch=<b>] [--account=<id>]')} ${c.dim('Cloudflare — wrangler login, or $CLOUDFLARE_API_TOKEN')}
+    ${c.g('env add api')}   ${c.dim('--type=render --service=srv-… [--clear-cache]')}                              ${c.dim('Render — key in $RENDER_API_KEY')}
     ${c.g('env trust <name>')}        allow a platform environment to use its token on this machine (${c.g('env add')} does it; a clone's does not)
     ${c.g('env remove <name>')}
   A name is lowercase letters, digits, - and _. Every value is checked before it is written (a host cannot be an ssh option,
@@ -1045,7 +1048,7 @@ const HELP = {
   For a dashboard run: the model chosen for that message > step > persona > default > the agent's own default. Only the agent's own registry command takes it
   (a custom runner string is run as written). Agents that can be given one: claude, codex, cursor, gemini, opencode, copilot. ${c.g('model list')} shows what to pick from — a
   custom id works too. Online dashboard callers cannot change it (it decides what a run costs).`,
-  modules: `${c.bold('spectoflow modules')}\n  List the optional modules (analysis, architecture, security, e2e, governance, customization, devops, coolify, dokploy, vercel, ux): installed ● or not ○.`,
+  modules: `${c.bold('spectoflow modules')}\n  List the optional modules (analysis, architecture, security, e2e, governance, customization, devops, coolify, dokploy, vercel, netlify, cloudflare-pages, render, ux): installed ● or not ○.`,
   add: `${c.bold('spectoflow add')} ${c.dim('<module> [<module>…]')}\n  Install an optional module: its agents and skills, the Playwright MCP wiring for ${c.bold('e2e')}; workflow steps it\n  unlocks are switched on when the project fits them. Idempotent; a file of yours that differs is kept.`,
   remove: `${c.bold('spectoflow remove')} ${c.dim('<module> [<module>…]')}\n  Uninstall a module. A file you modified is never deleted (reported as kept); workflow steps that needed the\n  module are switched off.`,
   stop: `${c.bold('spectoflow stop')}\n  Stop the running dashboard (alias for ${c.g('spectoflow dashboard stop')}).`,
