@@ -1655,3 +1655,10 @@ body[data-tab] .follow-slot:not([hidden]) { display:block; }
 .val-actions { gap:8px; }
 .settings-number { width:110px; }
 @media (max-width:640px) { .validate-slot { margin:0 0 10px; } }
+
+/* Costs: the dashboard's runs and the terminal sessions are two sections (D97c) */
+.costs-section { margin-top:6px; }
+.costs-section-title { margin:0 0 2px; font-size:14px; font-weight:700; color:var(--ink); }
+.costs-section-sub { margin:0 0 4px; max-width:80ch; color:var(--faint); font-size:12px; line-height:1.5; }
+.costs-term-foot { display:flex; flex-direction:column; gap:2px; }
+.costs-term-foot .btn { margin-left:6px; vertical-align:baseline; }

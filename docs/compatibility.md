@@ -115,6 +115,11 @@ New line kinds and new fields may be added; existing ones keep their meaning.
   (`project.read`, `project.write`, `project.run_agents`, `project.deliver`, …) are the vocabulary between a browser, the server and a
   machine. Operations are added; none is renamed or changes the permission it needs within 1.x. Operations that never leave the machine
   (`brain.*`, `worktree.merge`, `worktree.pr`, `flow.approve`, `project.update`, `runners.trust`) stay local.
+- **Costs (D97c).** `project.read → costs` only ever gains keys: `costs.terminal` (the sessions you ran in a terminal, read from the agents' own
+  transcripts on the machine — tokens per day / model / agent, **never a path, a session id or a text**; `null` before the first read, `{available:false,
+  pending}` while the first read runs), `costs.grand` (dashboard + terminal, with `includes`), `costs.total.newTokens`, `partialRuns`, `costs.dashboardHasData`,
+  `costs.runs[].steps`. `costs.refresh` (`POST /api/costs/refresh`) reads the transcripts now and is local-only, like the other operations that read files
+  outside the project. A remote caller never starts a read; the aggregate in `project.read` is what a published project shows online.
 - **Frames.** A machine and the server exchange `auth`, `hello`, `event`, `snapshot`, `reply`, `op`, `provision`, `pong` over one
   WebSocket. Fields are added; a machine and a server of different 1.x releases keep talking.
 - **The server (`server/`).** Its database migrations only go forward and are additive; an applied migration is never edited, and
@@ -129,7 +134,7 @@ New line kinds and new fields may be added; existing ones keep their meaning.
 - The **dashboard's markup, CSS and client code**, the look of any design.
 - **`lib/*` as a JavaScript API.** The package ships its code, it does not export a library: only the command line and the formats above
   are public.
-- **Volatile state**: `.spectoflow/runtime.json`, `.spectoflow/runs/`, the dashboard workspace. They are gitignored, machine-local, and may be
+- **Volatile state**: `.spectoflow/runtime.json` (D97c adds `usage.fit`, `usage.sessionIds`, `usage.*.partialRuns`, a run record's `flowAt`), `.spectoflow/runs/`, the dashboard workspace (`projects/<id>/terminal-usage.json`: where each agent transcript was read up to, rebuilt from the transcripts when missing). They are gitignored, machine-local, and may be
   reshaped between releases (a run in progress across an upgrade may need `spectoflow flow abort` — nothing else is lost).
 - `eval/` (the reference scenarios and their scoring) and the test helpers.
 - **A hard guarantee against a hostile agent.** The governance checks (policy, budgets, sandbox, approval) stop honest mistakes and leave a
