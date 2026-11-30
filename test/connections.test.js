@@ -94,7 +94,7 @@ test('a probe that hangs or throws does not break the others', async () => {
   assert.strictEqual(by(r, 'github').connected, false);
 });
 
-test('hosting environments set up in the project are listed (coolify / dokploy / vercel only)', async () => {
+test('hosting environments set up in the project are listed (the platforms only: not ssh / compose)', async () => {
   const fs = require('node:fs'); const path = require('node:path');
   const root = tmpDir('stf-conn-env-'); fs.mkdirSync(path.join(root, '.spectoflow'));
   fs.writeFileSync(path.join(root, '.spectoflow', 'config.json'), JSON.stringify({ environments: { prod: { type: 'vercel', tokenEnv: 'VERCEL_TOKEN' }, staging: { type: 'ssh', host: 'h.example.com', user: 'u', path: '/srv/app' } } }));
