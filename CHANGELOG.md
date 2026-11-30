@@ -7,6 +7,12 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
+## 1.0.0-rc.8 — help on every screen, layout QA (D99a, D99b)
+
+- **Contextual help**: a "?" button next to section titles and settings opens a popover (what it is, why it matters, examples, what to do) — 85 topics in six languages, on every tab including each Second brain category; keyboard accessible, stays inside the viewport.
+- **Costs**: the run history is paginated (20 per page, Prev/Next, "21–40 of 87"); `project.read` carries the newest 20 + `runsTotal`, op `costs.runs {offset, limit}` (relayed with `project.read`) serves older pages.
+- **Layout**: banners and the fullscreen chat no longer slide under the Console rail; clicking a page while the chat is fullscreen leaves fullscreen; long words, code blocks, tables and the per-day cost bars no longer widen the page on narrow windows and phones.
+
 ## 1.0.0-rc.7 — fixes from the real end-to-end test of rc.6
 
 - A dashboard chat run gets the `deliver` permission profile while the agent's flow run still has Deliver ahead (docker, `spectoflow env`, `spectoflow deliver` no longer refused).
