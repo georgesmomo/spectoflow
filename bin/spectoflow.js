@@ -533,6 +533,11 @@ function deliverCli() {
   require('../lib/deliver-cli').main(argv, { c }).then((code) => { process.exitCode = code; });
 }
 
+// ---- repo / ci: publish the project to GitHub or GitLab, write its CI (D100a) ----
+function repoCli() {
+  require('../lib/repo-cli').main(argv, { c }).then((code) => { process.exitCode = code; });
+}
+
 // ---- runners: the commands that launch agents, and which custom ones are allowed on this machine (D76) ----
 function runnersCmd() {
   const root = process.cwd();
@@ -884,6 +889,10 @@ ${c.bold('Deliver')} ${c.dim('— from "the code is written" to "it runs, is hea
   ${c.g('deliver')} ${c.dim('[--env=<name>] [--json]')}  build, bring up (Docker), health-check, smoke-test — locally or on a VPS over ssh
   ${c.g('env')} ${c.dim('[list | add <name> … | trust <name> | remove <name>]')}  the environments a project is delivered to (compose, ssh, Coolify, Dokploy, Vercel)
 
+${c.bold('Repository and CI')} ${c.dim('— on GitHub or GitLab, without leaving the terminal')}
+  ${c.g('repo')} ${c.dim('[status] | create [--provider github|gitlab] [--name N] [--public] [--commit] [--dry-run]')}  create the GitHub / GitLab repository (private by default) and push — a person at a terminal
+  ${c.g('ci init')} ${c.dim('[--provider github|gitlab] [--dry-run] [--new]')}  write the CI file from what the project has (never overwrites)
+
 ${c.bold('Import')} ${c.dim('— tasks from Jira Cloud, written here as markdown')}
   ${c.g('import jira')} ${c.dim('[login | projects | filters | --project=KEY | --epic=KEY | --filter=ID | --jql="…"] [--dry-run] [--update]')}  issues → tasks, epics → phases
 
@@ -1012,6 +1021,22 @@ const HELP = {
   Each failure has a code: ${c.dim('docker-missing docker-daemon compose-missing no-compose-file build-failed up-failed health-failed smoke-failed ssh-failed sync-failed no-environment bad-config')}.
   The result is kept for the dashboard (${c.dim('Info → Delivery')}); ${c.g('--json')} prints it for scripts. Exit code 0 only when delivered.
   ${c.dim('Environments:')} ${c.g('spectoflow env')}. A project with a compose file and nothing configured has an implicit ${c.dim('local')}.`,
+  repo: `${c.bold('spectoflow repo')} ${c.dim('[status] | create [options]')}\n
+  Put the project on GitHub or GitLab with their own command-line tools (${c.dim('gh')}, ${c.dim('glab')}): the login stays in them, spectoflow never sees a token.
+    ${c.g('repo')}                       the branch, the remote, what is not pushed yet, what is not committed
+    ${c.g('repo create')}                create the repository (${c.bold('private')} unless ${c.g('--public')}) from this project and push the current branch
+      ${c.g('--provider github|gitlab')}  default: the only one you are signed in to
+      ${c.g('--name <name>')}             default: the folder's name (or owner/name)
+      ${c.g('--commit')} ${c.dim('[--message "…"]')}   commit your uncommitted work first (a generated message unless you give one); without it, uncommitted work stops the command
+      ${c.g('--dry-run')}                 show what would be run, change nothing (works anywhere)
+      ${c.g('--yes')}                     do not ask for the final yes (a terminal is still needed)
+  Never a force push, never a second remote, and files that look like secrets (${c.dim('.env')}, keys) are never committed for you.
+  Creating needs a ${c.bold('person at a terminal')}: an agent's shell has none and is refused. Later work: ${c.dim('git push')}, or the dashboard's Push button.`,
+  ci: `${c.bold('spectoflow ci init')} ${c.dim('[--provider github|gitlab] [--dry-run] [--new] [--json]')}\n
+  Write ${c.dim('.github/workflows/ci.yml')} or ${c.dim('.gitlab-ci.yml')} from what the project has: Node (npm / pnpm / yarn: install, lint, build, test), Python (pytest),
+  Go, Rust, and a Playwright end-to-end job (browsers installed) when the tests do not already run it. Minimal, parallel jobs, actions pinned to a major version.
+  The provider defaults to the one the git remote points at. ${c.bold('It never overwrites')}: an existing file is refused (${c.g('--new')} writes ${c.dim('<file>.new')} beside it);
+  ${c.g('--dry-run')} prints the file and writes nothing. Add secrets the CI needs from the dashboard's Connections tab (the value never shows on screen or in a log).`,
   policy: `${c.bold('spectoflow policy')} ${c.dim('[--json]')}\n
   What the engine reads from ${c.dim('.spectoflow/policy.md')}: the fenced ${c.dim('```policy')} block next to the prose. Its rules are enforced in
   every mode, ${c.bold('yolo included')}: ${c.g('gate')} (approval before a step), ${c.g('require')} (a step that cannot be skipped), ${c.g('signoff')} (a person signs
@@ -1067,6 +1092,7 @@ const fns = {
   brain: brainCmd,
   runners: runnersCmd,
   deliver: deliverCli, env: deliverCli,
+  repo: repoCli, ci: repoCli,
   import: importCmd,
   policy: policyCli,
   task: taskCli,

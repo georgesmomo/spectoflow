@@ -59,7 +59,7 @@ test('an unknown id is refused, and so is a prototype key', () => {
 });
 
 test('the catalog is the whole vocabulary: entries are plain, flagged and bounded', () => {
-  assert.deepStrictEqual(catalog.ids().sort(), ['connect', 'deliver', 'disconnect', 'docker-start', 'install-cli', 'install-cli-user', 'spectoflow-update', 'spectoflow-version']);
+  assert.deepStrictEqual(catalog.ids().sort(), ['connect', 'deliver', 'disconnect', 'docker-start', 'git-push', 'install-cli', 'install-cli-user', 'spectoflow-update', 'spectoflow-version']);
   for (const id of catalog.ids()) {
     const e = catalog.get(id);
     assert.ok(['low', 'medium'].includes(e.risk), id);
@@ -131,4 +131,15 @@ test('our own spectoflow runs through this node, and is shown as `spectoflow …
 
 test('display quotes for the eye only', () => {
   assert.strictEqual(catalog.display(['a', 'b c', '$x']), 'a "b c" "\\$x"');
+});
+
+test('git-push (D100a): the current branch to origin, set as upstream, never forced, no parameter, no administrator rights, no terminal', () => {
+  for (const env of [FULL, linux(), { platform: 'win32', home: 'C:/u', has: () => false }, { platform: 'darwin', home: '/Users/u', has: () => false }]) {
+    const b = catalog.build('git-push', {}, env);
+    assert.deepStrictEqual(b.argv, ['git', 'push', '--set-upstream', 'origin', 'HEAD']);
+    assert.strictEqual(b.display, 'git push --set-upstream origin HEAD');
+    assert.deepStrictEqual({ root: b.root, tty: b.tty, available: b.available }, { root: false, tty: false, available: true });
+    assert.ok(!b.argv.some((w) => /force|^-f$|delete|mirror|^\+/.test(w)), 'never a force or a delete');
+  }
+  assert.throws(() => catalog.validate('git-push', { branch: 'main' }), (e) => e.code === 'bad-params', 'no free parameter: the branch is whatever HEAD is');
 });
