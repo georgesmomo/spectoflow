@@ -113,13 +113,14 @@ async function buildApp({ db, insecureDev, publicDir, trustProxy, onFrame, regis
   // nonexistent/unregistered project id (D65 fixed this exact bug class — full content leaking past
   // an unpublish — as Critical; this is the same class, scoped to a theme id).
   app.get('/p/:id/*', async (req, reply) => {
-    let design;
+    let design, theme;
     try {
       const cfg = await relay.getVisibleConfig(req.user.id, req.params.id);
       design = cfg && cfg.design;
+      theme = cfg && cfg.theme; // D100c: stamped too, so a viewer who chose light does not see the page paint dark first
     } catch (_) { /* fall through to the shared default */ }
     const html = await fs.readFile(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
-    reply.type('text/html; charset=utf-8').send(injectDesign(html, design));
+    reply.type('text/html; charset=utf-8').send(injectDesign(html, design, theme));
   });
   app.setNotFoundHandler((req, reply) => {
     if (req.raw.method === 'GET' && !path.extname(req.raw.url.split('?')[0])) return reply.sendFile('index.html');

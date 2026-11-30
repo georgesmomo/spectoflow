@@ -27,3 +27,14 @@ test('polar returns [x,y] on the circle', () => {
   const [x, y] = C.polar(50, 50, 40, 0);
   assert.ok(Math.abs(x - 50) < 1 && Math.abs(y - 10) < 1); // 0° = top
 });
+
+test('area: the first and last date labels stay inside the svg (the last one used to stick out and lose its final character)', () => {
+  const W = 420;
+  const svg = C.area([{ name: 's', color: '#a', data: [1, 2, 3, 4] }], ['11-27', '11-28', '11-29', '11-30'], { width: W, height: 160 });
+  const xs = [...svg.matchAll(/<text x="([\d.]+)"[^>]*class="area-xlabel"[^>]*>([^<]*)</g)].map((m) => ({ x: Number(m[1]), len: m[2].length }));
+  assert.strictEqual(xs.length, 4);
+  for (const { x, len } of xs) { assert.ok(x - (len * 3.2 + 1) >= 0 && x + (len * 3.2 + 1) <= W, `label at ${x} fits`); }
+  // a label that already fits is not moved: the middle ones stay under their points
+  const inner = C.area([{ name: 's', color: '#a', data: [1, 2, 3, 4] }], ['a', 'b', 'c', 'd'], { width: W, height: 160 });
+  assert.ok(/<text x="32"[^>]*class="area-xlabel"/.test(inner), 'the first label of one character is still on its point');
+});
