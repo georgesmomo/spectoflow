@@ -7,6 +7,15 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
+## 1.0.0-rc.9 — repository, CI and three deploy targets from the dashboard; small fixes (D100a–c)
+
+- **Repository**: `spectoflow repo [status|create]` and a Repository block in Connections — create a private GitHub (`gh repo create --push`) or GitLab repository and push, commit first if asked (secret-looking files never committed), commands shown before they run; later pushes through a `git-push` Run-button card (the agent still cannot push). Info tab shows the remote, branch and push state.
+- **CI**: `spectoflow ci init [--provider github|gitlab] [--dry-run] [--new]` and a dashboard button write `.github/workflows/ci.yml` / `.gitlab-ci.yml` from the detected stack (Node, Python, Go, Rust, Playwright); an existing file is never overwritten.
+- **CI secrets**: a password field runs `gh secret set` / `glab variable set --masked` with the value on stdin — never shown, logged or stored.
+- **Deploy targets**: `netlify`, `cloudflare-pages`, `render` environments (opt-in modules, trusted once per machine, preview by default, static build detection, health check).
+- **Fixes**: Playwright output gitignored; the project's Playwright MCP server allowed in build/deliver runs; a sign-off asked with `"kind":"approval"` also opens the waiting Plan gate (one Approve, not two); `data-theme` stamped server-side; help on the floating chat and the popover keeps off the rail; clearer Integration / End-to-end step labels; the four other designs reviewed at 1440 and 390.
+- **CI of spectoflow itself**: a prerelease is published under the `next` dist-tag; the eval harness keeps the test totals (Node 24).
+
 ## 1.0.0-rc.8 — help on every screen, layout QA (D99a, D99b)
 
 - **Contextual help**: a "?" button next to section titles and settings opens a popover (what it is, why it matters, examples, what to do) — 85 topics in six languages, on every tab including each Second brain category; keyboard accessible, stays inside the viewport.
