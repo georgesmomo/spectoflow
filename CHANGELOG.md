@@ -7,6 +7,14 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
+## 1.0.0-rc.10 — fixes from the real end-to-end test of rc.9 (D101)
+
+- One thing to click at the spec sign-off: while an approval question is pending, the gate's own Approve/Cancel (chat card, banner, Workflow run bar) point to the question instead; no gate card flashes while the chat agent is still working.
+- "Show them" and the gate buttons read the current state when clicked (no stale task after a validation); the To-validate filter clears when nothing is left.
+- Repository status refreshes on its own; a Commit action for a project that already has a remote (secret-looking files never committed).
+- Build/deliver runs may start the project's own start scripts and probe them with curl on loopback only; harmless version probes (`node -v`, `docker --version`…) allowed, so compound lines pass.
+- Phase progress shows "%".
+
 ## 1.0.0-rc.9 — repository, CI and three deploy targets from the dashboard; small fixes (D100a–c)
 
 - **Repository**: `spectoflow repo [status|create]` and a Repository block in Connections — create a private GitHub (`gh repo create --push`) or GitLab repository and push, commit first if asked (secret-looking files never committed), commands shown before they run; later pushes through a `git-push` Run-button card (the agent still cannot push). Info tab shows the remote, branch and push state.
