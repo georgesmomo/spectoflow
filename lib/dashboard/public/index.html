@@ -371,19 +371,30 @@
       </div>
     </section>
 
-    <!-- CHAT (full-width chat tab — shares renderChatLog + doRun/doOrchestrate/approve with the floating widget) -->
+    <!-- CHAT (full-width chat tab — shares renderChatLog + doRun/doOrchestrate/approve with the floating widget; chat-ui.js draws both, D98a) -->
     <section class="panel" data-panel="chat">
-      <div class="chat-tab-wrap">
+      <div class="chat-tab-wrap chat-page">
         <div class="chat-tab-head">
-          <div>
+          <div class="chat-tab-title">
             <h2 class="panel-title" data-i18n="nav.chat">Chat</h2>
             <p class="panel-sub" data-i18n="chat.tabSub">Full conversation with the runner — the same run as the widget, more room to read it.</p>
           </div>
+          <div class="chat-chips" data-chat-chips></div>
+          <div class="chat-modes" role="group" data-i18n-aria="chat.modeLabel" aria-label="View">
+            <button type="button" class="chat-mode-btn is-on" data-chat-mode="chat" data-surface="tab" data-i18n="chat.mode.chat">Chat</button>
+            <button type="button" class="chat-mode-btn" data-chat-mode="terminal" data-surface="tab" data-i18n-title="chat.mode.terminalTitle" data-i18n="chat.mode.terminal" title="The raw output of the agent">Terminal</button>
+          </div>
         </div>
-        <div class="chat-tab-log" id="chatTabLog">
-          <div class="chat-idle" data-i18n-html="chat.idle">Type a request — the agent runs headless in this project with full memory
-            (<code>CLAUDE.md / AGENTS.md → .spectoflow/SPECTOFLOW.md</code>) and updates the board live.</div>
+        <div class="chat-body chat-tab-body">
+          <div class="chat-tab-log" id="chatTabLog" role="log" aria-live="polite">
+          </div>
+          <div class="chat-term-wrap" id="chatTabTermWrap" hidden>
+            <pre class="chat-term" id="chatTabTerm" tabindex="0"></pre>
+            <p class="chat-term-hint" data-i18n="chat.term.hint">A view of what the agent prints, not a shell: what you type below still goes to the agent.</p>
+          </div>
+          <button type="button" class="chat-jump" id="chatTabJump" hidden data-i18n-title="chat.jump" title="Jump to the latest"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
         </div>
+        <p class="chat-status" id="tabChatStatus" hidden><span class="spinner" aria-hidden="true"></span><span data-i18n="chat.running">Agent running…</span><span class="chat-phase"></span> <button class="btn btn-xs danger chat-stop" type="button" data-i18n="chat.stop">Stop</button></p>
         <!-- Toolbar right above the input, not up in the header — this is where you're looking
              when you reach for Summarize/Clear or switch which agent the next message runs on. -->
         <div class="chat-tab-toolbar">
@@ -392,15 +403,15 @@
           <select id="tabRunModel" class="chat-agent chat-model" hidden></select>
           <select id="tabRunAgent" class="chat-agent" title="Agent"></select>
         </div>
-        <div class="chat-tab-input">
-          <textarea id="tabRunPrompt" class="chat-ta" data-i18n-ph="chat.inputPlaceholder" placeholder="e.g. Add a login feature with email + password"></textarea>
+        <div class="composer chat-tab-input">
+          <textarea id="tabRunPrompt" class="chat-ta" rows="1" data-i18n-ph="chat.inputPlaceholder" placeholder="Message the agent — Enter to send, Shift+Enter for a new line"></textarea>
           <div class="chat-tab-actions">
+            <button class="mic-btn" type="button" data-mic hidden data-i18n-title="chat.mic" title="Dictate"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
             <button id="tabRunBtn" class="btn primary chat-send" data-i18n="action.send">Send</button>
             <button id="tabOrchBtn" class="btn chat-send" data-i18n-title="chat.orchestrateTitle" data-i18n="action.orchestrate" title="Walk the enabled workflow">Orchestrate</button>
           </div>
         </div>
         <p class="chat-warn" data-i18n-html="chat.warn">⚠ Launches a real agent (<code>config.json → runners</code>) that can modify files &amp; run commands.</p>
-        <p class="chat-status" id="tabChatStatus" hidden><span class="spinner" aria-hidden="true"></span><span data-i18n="chat.running">Agent running…</span> <button class="btn btn-xs chat-stop" type="button" data-i18n="chat.stop">Stop</button></p>
       </div>
     </section>
 
@@ -529,33 +540,51 @@
     </div>
   </footer>
 
-  <!-- CHAT WIDGET (floating agent runner; entry point to the group-chat) -->
-  <button class="chat-fab" id="chatFab" data-i18n-title="chat.widgetTitle" aria-label="Open run chat" title="Run an agent">💬</button>
-  <div class="chat" id="chat" aria-hidden="true" role="dialog" aria-label="Run an agent">
+  <!-- CHAT WIDGET (floating agent runner, on every tab; entry point to the group-chat) -->
+  <button class="chat-fab" id="chatFab" data-i18n-title="chat.widgetTitle" aria-label="Open run chat" title="Run an agent"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button>
+  <div class="chat" id="chat" aria-hidden="true" role="dialog" aria-label="Run an agent" data-size="normal">
     <div class="chat-head">
       <div class="chat-head-text">
         <span class="chat-title" data-i18n="chat.widgetTitle">Run an agent</span>
         <span class="chat-sub" data-i18n="chat.widgetSub">Quick access · full view in the Chat tab</span>
       </div>
-      <button class="chat-close" id="chatClose" aria-label="Close">×</button>
+      <div class="chat-head-actions">
+        <button class="chat-icon-btn" id="chatOpenPage" type="button" data-i18n-title="chat.openPage" title="Open in the Chat page" aria-label="Open in the Chat page"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+        <button class="chat-icon-btn" id="chatExpand" type="button" data-i18n-title="chat.expand" title="Bigger panel" aria-pressed="false" aria-label="Bigger panel"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+        <button class="chat-icon-btn" id="chatFull" type="button" data-i18n-title="chat.fullscreen" title="Fullscreen" aria-pressed="false" aria-label="Fullscreen"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+        <button class="chat-close" id="chatClose" aria-label="Close">×</button>
+      </div>
     </div>
-    <div class="chat-log" id="chatLog">
-      <div class="chat-idle" data-i18n-html="chat.idle">Type a request — the agent runs headless in this project with full memory
-        (<code>CLAUDE.md / AGENTS.md → .spectoflow/SPECTOFLOW.md</code>) and updates the board live.</div>
+    <div class="chat-subhead">
+      <div class="chat-chips" data-chat-chips></div>
+      <div class="chat-modes" role="group" data-i18n-aria="chat.modeLabel" aria-label="View">
+        <button type="button" class="chat-mode-btn is-on" data-chat-mode="chat" data-surface="widget" data-i18n="chat.mode.chat">Chat</button>
+        <button type="button" class="chat-mode-btn" data-chat-mode="terminal" data-surface="widget" data-i18n-title="chat.mode.terminalTitle" data-i18n="chat.mode.terminal" title="The raw output of the agent">Terminal</button>
+      </div>
     </div>
+    <div class="chat-body">
+      <div class="chat-log" id="chatLog" role="log" aria-live="polite">
+      </div>
+      <div class="chat-term-wrap" id="chatTermWrap" hidden>
+        <pre class="chat-term" id="chatTerm" tabindex="0"></pre>
+        <p class="chat-term-hint" data-i18n="chat.term.hint">A view of what the agent prints, not a shell: what you type below still goes to the agent.</p>
+      </div>
+      <button type="button" class="chat-jump" id="chatJump" hidden data-i18n-title="chat.jump" title="Jump to the latest"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+    </div>
+    <p class="chat-status" id="widgetChatStatus" hidden><span class="spinner" aria-hidden="true"></span><span data-i18n="chat.running">Agent running…</span><span class="chat-phase"></span> <button class="btn btn-xs danger chat-stop" type="button" data-i18n="chat.stop">Stop</button></p>
     <div class="chat-toolbar">
       <button id="widgetSummarizeBtn" class="mini-btn" data-i18n-title="chat.summarizeTitle" data-i18n="action.summarize" title="Condense the recent activity into a summary">Summarize</button>
       <button id="widgetClearBtn" class="mini-btn" data-i18n-title="chat.clearTitle" data-i18n="action.clear" title="Clear the chat log">Clear</button>
       <select id="runModel" class="chat-agent chat-model" hidden></select>
       <select id="runAgent" class="chat-agent" title="Agent"></select>
     </div>
-    <div class="chat-input">
-      <textarea id="runPrompt" class="chat-ta" data-i18n-ph="chat.inputPlaceholder" placeholder="e.g. Add a login feature with email + password"></textarea>
+    <div class="chat-input composer">
+      <textarea id="runPrompt" class="chat-ta" rows="1" data-i18n-ph="chat.inputPlaceholder" placeholder="Message the agent — Enter to send, Shift+Enter for a new line"></textarea>
+      <button class="mic-btn" type="button" data-mic hidden data-i18n-title="chat.mic" title="Dictate"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button id="runBtn" class="btn primary chat-send" data-i18n="action.send">Send</button>
       <button id="orchBtn" class="btn chat-send" data-i18n-title="chat.orchestrateTitle" data-i18n="action.orchestrate" title="Walk the enabled workflow">Orchestrate</button>
     </div>
     <p class="chat-warn" data-i18n-html="chat.warn">⚠ Launches a real agent (<code>config.json → runners</code>) that can modify files &amp; run commands.</p>
-    <p class="chat-status" id="widgetChatStatus" hidden><span class="spinner" aria-hidden="true"></span><span data-i18n="chat.running">Agent running…</span> <button class="btn btn-xs chat-stop" type="button" data-i18n="chat.stop">Stop</button></p>
   </div>
 
   <!-- Slash-command autocomplete popover, reused by both #runPrompt and #tabRunPrompt (app.js) -->
@@ -579,6 +608,8 @@
   <script src="/caps.js"></script>
   <script src="/dom-patch.js"></script>
   <script src="/models-ui.js"></script>
+  <script src="/chat-logic.js"></script>
+  <script src="/chat-ui.js"></script>
   <script src="/flow-view.js"></script>
   <!-- Vendored Prism.js (1.29.0, self-hosted, zero-npm-dependency — see lib/dashboard/public/vendor/prism/).
        Prism.manual disables its own automatic DOMContentLoaded highlighting: app.js's Files tab calls
