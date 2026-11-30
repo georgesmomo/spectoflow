@@ -129,11 +129,11 @@ body { background:var(--bg); color:var(--ink); font-family:var(--sans); font-siz
 .ring-wrap .ring-label { position:absolute; font-family:var(--mono); font-size:10.5px; font-weight:700; color:var(--ink); }
 .ring-svg circle { transition:stroke-dashoffset .5s ease; }
 
-.ocard { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; }
+.ocard { min-width:0; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; }
 .ocard-title { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--faint); font-weight:700; margin:0 0 12px; }
 
 .overview-top { display:grid; grid-template-columns:minmax(280px,1fr) minmax(320px,1.4fr); gap:14px; align-items:start; }
-@media (max-width:900px){ .overview-top { grid-template-columns:1fr; } }
+@media (max-width:900px){ .overview-top { grid-template-columns:minmax(0,1fr); } } /* minmax(0,…): 1fr alone is minmax(auto,1fr) — 30 per-day bars (Costs) stretched the cell, then the whole page, to 1550px (D99a) */
 
 .area-wrap { width:100%; overflow-x:auto; }
 .area-wrap .area-svg { width:100%; height:auto; display:block; }
@@ -284,14 +284,14 @@ body { background:var(--bg); color:var(--ink); font-family:var(--sans); font-siz
    leave the 2-item rows with genuinely empty trailing cells — the same dead space this was meant to
    fix, just moved inside the grid. 2 columns always fill completely; the wider .info-wrap above is
    what actually puts the freed width to use, by making each card roomier. */
-.info-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:8px; align-items:start; }
-.info-section { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; }
+.info-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:8px; align-items:start; }
+.info-section { min-width:0; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; }
 .info-section-head { display:flex; align-items:center; gap:8px; margin:0 0 12px; }
 .info-section-ico { width:16px; height:16px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; color:var(--cool); }
 .info-section-ico svg { width:100%; height:100%; display:block; }
 .info-section-title { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--faint); font-weight:700; }
 .info-section:nth-child(3) { grid-column:1 / -1; }
-@media (max-width:760px){ .info-grid { grid-template-columns:1fr; } .info-section:nth-child(3) { grid-column:auto; } }
+@media (max-width:760px){ .info-grid { grid-template-columns:minmax(0,1fr); } .info-section:nth-child(3) { grid-column:auto; } }
 
 .deliver-section { grid-column:1 / -1; }
 .deliver-box { display:flex; flex-direction:column; gap:8px; }
@@ -580,7 +580,7 @@ body { background:var(--bg); color:var(--ink); font-family:var(--sans); font-siz
 .chat-fab { position:fixed; right:20px; bottom:20px; z-index:18; width:54px; height:54px; border-radius:50%; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); font-size:23px; cursor:pointer; box-shadow:var(--shadow); display:grid; place-items:center; transition:transform .15s,border-color .15s; }
 .chat-fab:hover { transform:translateY(-2px); border-color:color-mix(in srgb,var(--signal) 50%,var(--line)); }
 .chat-fab.is-open { box-shadow:inset 0 0 0 2px var(--signal); }
-.chat { position:fixed; right:20px; bottom:88px; z-index:18; width:min(420px,94vw); height:min(600px,78vh); background:var(--surface); border:1px solid var(--line); border-radius:calc(var(--radius) + 2px); box-shadow:var(--shadow); display:flex; flex-direction:column; overflow:hidden; transform-origin:bottom right; transition:opacity .16s,transform .16s; }
+.chat { position:fixed; right:20px; bottom:88px; z-index:18; width:min(420px,calc(100vw - 40px)); max-width:calc(100vw - 40px); height:min(600px,78vh); background:var(--surface); border:1px solid var(--line); border-radius:calc(var(--radius) + 2px); box-shadow:var(--shadow); display:flex; flex-direction:column; overflow:hidden; overflow:clip; transform-origin:bottom right; transition:opacity .16s,transform .16s; }
 .chat[aria-hidden="true"] { opacity:0; transform:scale(.96) translateY(8px); pointer-events:none; }
 .chat-head { display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); background:color-mix(in srgb,var(--surface-2) 40%,transparent); }
 .chat-head-text { display:flex; flex-direction:column; gap:1px; min-width:0; }
@@ -938,7 +938,7 @@ body.booting .ring-svg circle:last-of-type { transform-origin:center; animation:
 .cmd-form textarea.chat-ta { min-height:90px; resize:vertical; }
 .cmd-form-btns { display:flex; gap:8px; }
 .cmd-error { color:var(--s-blocked); font-size:12.5px; min-height:1em; }
-.docs-grid { grid-template-columns:1fr; } /* the built-in tables are wide — full width beats 2-up */
+.docs-grid { grid-template-columns:minmax(0,1fr); } /* the built-in tables are wide — full width beats 2-up */
 .docs-grid .backlog-table a { color:var(--signal); text-decoration:none; }
 .docs-grid .backlog-table a:hover { text-decoration:underline; }
 .docs-grid .backlog-table code { font-family:var(--mono); font-size:12px; }
@@ -1033,7 +1033,7 @@ body.nav-open .nav-toggle span:nth-child(3){ transform:translateY(-6px) rotate(-
 @media (max-width:900px){
   .nav-toggle { display:flex; }
   .brand-text { display:none; }                 /* logo + hamburger carry the brand on mobile */
-  .tabs { position:absolute; top:100%; left:0; right:0; flex-direction:column; align-items:stretch; gap:2px; max-width:none;
+  .tabs { position:absolute; top:100%; left:0; right:0; justify-self:stretch; flex-direction:column; align-items:stretch; gap:2px; max-width:none;
           background:var(--surface); border-bottom:1px solid var(--line); box-shadow:var(--shadow); padding:8px;
           max-height:0; overflow:hidden; opacity:0; pointer-events:none; transition:max-height .22s ease, opacity .18s; }
   body.nav-open .tabs { max-height:82vh; overflow-y:auto; opacity:1; pointer-events:auto; }
@@ -1510,7 +1510,7 @@ body.is-offline .btn.primary, body.is-offline .wf-step2, body.is-offline .wf-min
 .policy-problem { font-family:var(--mono); font-size:12px; color:var(--s-blocked); overflow-wrap:anywhere; }
 
 /* Costs: per-day bars, a run's agent and model on two lines. */
-.costs-days { display:flex; gap:6px; align-items:flex-end; overflow-x:auto; padding-bottom:4px; min-height:170px; }
+.costs-days { display:flex; gap:6px; align-items:flex-end; max-width:100%; overflow-x:auto; padding-bottom:4px; min-height:170px; }
 .costs-day { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1 1 46px; min-width:46px; max-width:90px; }
 .costs-day-track { height:110px; width:100%; display:flex; align-items:flex-end; }
 .costs-bar { width:100%; background:var(--signal); border-radius:4px 4px 0 0; min-height:3px; }
@@ -1730,8 +1730,10 @@ body[data-tab] .follow-slot:not([hidden]) { display:block; }
 /* ---- Chat (D98a): the conversation as it is typed, the steps, the Terminal view, the widget's sizes. No gradients: flat fills only. ---- */
 .chat-log[hidden], .chat-tab-log[hidden], .chat-term-wrap[hidden], .chat-jump[hidden], .mic-btn[hidden] { display:none; }
 body.chat-full .chat-fab { display:none; }
-.chat[data-size="large"] { width:min(720px,96vw); height:min(80vh,calc(100vh - 108px)); }
-.chat[data-size="full"] { right:12px; bottom:12px; top:12px; left:12px; width:auto; height:auto; z-index:30; transform-origin:center; }
+.chat[data-size="large"] { width:min(720px,calc(100vw - 40px)); height:min(80vh,calc(100vh - 108px)); }
+/* Fullscreen leaves room for the way out (D99a): chat-ui.js measures the Console rail / the header / Orbit's button and sets the three
+   custom properties; the fallbacks are the plain 12px margin. Never under the rail: its z-index is the same and it comes later. */
+.chat[data-size="full"] { right:12px; top:var(--chat-full-top,12px); bottom:var(--chat-full-bottom,12px); left:var(--chat-full-left,12px); width:auto; max-width:none; height:auto; z-index:30; transform-origin:center; }
 .chat-head { padding:11px 12px 11px 16px; }
 .chat-head-actions { display:flex; align-items:center; gap:6px; margin-left:auto; flex-shrink:0; }
 .chat-head-actions .chat-close { margin-left:0; }
@@ -1772,7 +1774,8 @@ body.chat-full .chat-fab { display:none; }
 .msg.you { align-self:flex-end; max-width:86%; }
 .you-wrap { display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width:0; max-width:100%; }
 .msg.you .bubble { max-width:100%; white-space:pre-wrap; overflow-wrap:anywhere; border-radius:14px 14px 4px 14px; padding:9px 13px; line-height:1.45; }
-.msg.agentmsg { max-width:100%; }
+.msg.agentmsg { max-width:100%; min-width:0; }
+.msg.agentmsg .bubble { min-width:0; max-width:100%; overflow-wrap:anywhere; } /* a long path or URL wraps instead of widening the log and being cut at the edge (D99a) */
 .msg.agentmsg.cont { margin-top:-8px; }
 .msg.agentmsg.cont > .msg-role { display:none; }
 .msg-actions { display:flex; align-items:center; gap:6px; min-height:22px; opacity:0; transition:opacity .15s; }
@@ -1786,12 +1789,12 @@ body.chat-full .chat-fab { display:none; }
 .turn-avatar { flex:0 0 26px; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:var(--cool); color:#04202a; font-size:12px; font-weight:700; margin-top:1px; }
 .turn.cont .turn-avatar { visibility:hidden; height:0; margin:0; }
 .turn.cont .turn-head { display:none; }
-.turn-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.turn-main { flex:1; min-width:0; max-width:100%; display:flex; flex-direction:column; gap:4px; } /* max-width: .msg.agentmsg makes the turn a column with flex-start, where the width is the content's — a long code line widened the whole answer past the panel (D99a) */
 .turn-head { display:flex; align-items:baseline; gap:8px; }
 .turn-name { font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--cool); }
 .turn-head .msg-time { opacity:0; transition:opacity .15s; }
 .turn:hover .turn-head .msg-time { opacity:1; }
-.turn-body { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.turn-body { display:flex; flex-direction:column; gap:8px; min-width:0; max-width:100%; }
 .turn-text { font-size:13.5px; line-height:1.55; color:var(--ink); overflow-wrap:anywhere; }
 .turn-text > :first-child { margin-top:0; } .turn-text > :last-child { margin-bottom:0; }
 .turn-text p { margin:0 0 .65em; }
@@ -1868,14 +1871,33 @@ body.chat-full .chat-fab { display:none; }
 .chat-page .chat-tab-actions { flex-direction:row; align-items:center; }
 @media (max-width:640px) {
   .chat-tab-wrap.chat-page { padding:12px; }
-  .chat[data-size="large"] { width:96vw; }
   .chat-page .chat-tab-input { flex-direction:column; align-items:stretch; }
   .chat-page .chat-tab-actions { justify-content:flex-end; flex-wrap:wrap; }
 }
 /* The Chat page is as tall as the window (the header taken off; the footer is below the fold): the conversation scrolls inside it, the composer stays under it. */
 .panel[data-panel="chat"].is-active { height:calc(100vh - 64px); height:calc(100dvh - 64px); min-height:460px; }
 .panel[data-panel="chat"].is-active > .chat-tab-wrap { min-height:0; }
+.chat-log, .chat-tab-log { overflow-x:hidden; }
 /* The widget's toolbar stays on one line: the two selects shrink, Summarize / Clear keep their size. */
 .chat-toolbar .chat-agent { flex:1 1 80px; min-width:0; max-width:none; margin-left:0; text-overflow:ellipsis; }
 .chat-toolbar .chat-model { flex-basis:110px; }
 .chat-log, .chat-tab-log, .chat-term, .tool-out, .think-text { scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+
+/* ---- QA pass (D99a): text that was cut on a phone ---- */
+/* Backlog: with the Console rail open the table has ~750px at a 1024px window — the title and the phase wrap instead of pushing Status / Owner / Level
+   out of sight behind a scrollbar nobody sees (it is under the fold of a long table). */
+@media (max-width:1180px) {
+  .bl-title { white-space:normal; overflow-wrap:anywhere; min-width:160px; max-width:none; }
+  .bl-phase { white-space:normal; overflow-wrap:anywhere; min-width:110px; max-width:200px; }
+  .backlog-table .chip { white-space:nowrap; }
+}
+@media (max-width:640px) {
+  .request-title { white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .request-row { align-items:flex-start; }
+  /* the Chat page on a phone: the two selects share one row with Summarize / Clear (a second row slid under the sticky composer), and the
+     composer leaves a column on the right for the round chat button instead of lying under it */
+  .chat-tab-toolbar .chat-agent { flex:1 1 90px; min-width:0; margin-left:0; max-width:none; text-overflow:ellipsis; }
+  body[data-tab="chat"] .chat-page .composer.chat-tab-input { padding-right:68px; }
+  .cmd-row-label { flex-wrap:wrap; gap:2px 8px; }
+  .cmd-row-label .cmd-desc { white-space:normal; overflow-wrap:anywhere; flex-basis:100%; }
+}

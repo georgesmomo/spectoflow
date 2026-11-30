@@ -115,6 +115,9 @@ html[data-design="orbit"] .ob-hub:hover { transform:scale(1.07); box-shadow:0 8p
 
 /* ---- fixed bottom-left FAB on small screens ---- */
 @media (max-width:900px) {
+  /* .topbar has a backdrop-filter, which makes it the containing block of a fixed child: the "fixed" hub sat on the header's own corner,
+     over the menu button, instead of the corner of the window (D99a). */
+  html[data-design="orbit"] .topbar { backdrop-filter:none; }
   html[data-design="orbit"] .ob-hub { position:fixed; left:16px; bottom:18px; z-index:42; width:56px; height:56px; padding:4px; }
   html[data-design="orbit"] .ob-hub .ob-hub-logo { height:25px; }
 }
