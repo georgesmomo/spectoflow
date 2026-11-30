@@ -184,7 +184,11 @@ function runTests(dir, scenario, turns) {
   // `node --test` would run as a child of ours and report success whatever happens.
   const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
   const r = spawnSync(cmd[0], cmd.slice(1), { cwd: dir, encoding: 'utf8', timeout: 120000, env });
-  return { ran: true, code: r.status == null ? 1 : r.status, output: ((r.stdout || '') + (r.stderr || '')).slice(-2000) };
+  const all = (r.stdout || '') + (r.stderr || '');
+  // Node 24's reporter prints the failure details AFTER the totals, so the tail alone can miss them: keep the totals too.
+  const totals = all.split('\n').filter((l) => /^\s*(ℹ|#) (tests|pass|fail)\b/.test(l)).join('\n');
+  const tail = all.slice(-2000);
+  return { ran: true, code: r.status == null ? 1 : r.status, output: totals && !tail.includes(totals) ? totals + '\n…\n' + tail : tail };
 }
 
 // ---- what the agent did, from its own stream -----------------------------------------------------------
