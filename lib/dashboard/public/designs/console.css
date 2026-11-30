@@ -56,7 +56,15 @@ html[data-design="console"] .stage { margin-left:var(--cx-rail-w); transition:ma
 /* .app-footer is a sibling of .stage, not inside it — the rail is fixed to the viewport (not just
    .stage), so without this it clips the footer's left edge (the brand name loses its first letters)
    at every scroll position, not just at the top. */
-html[data-design="console"] .app-footer { margin-left:var(--cx-rail-w); transition:margin-left .18s ease; }
+html[data-design="console"] .app-footer,
+html[data-design="console"] .offline-bar,
+html[data-design="console"] .update-bar,
+html[data-design="console"] .yolo-confirm { margin-left:var(--cx-rail-w); transition:margin-left .18s ease; }
+/* Same for the floating chat (D99a): it is anchored to the right edge, and a wide panel on a narrow window used to slide under the rail
+   (the rail is above it) — it is held to the room that is left. The fullscreen panel leaves the rail free in chat-ui.js. */
+@media (min-width:821px) {
+  html[data-design="console"] .chat:not([data-size="full"]) { max-width:calc(100vw - var(--cx-rail-w) - 32px); }
+}
 /* The header brand mark reads too small at the base 26px against this design's darker, denser
    topbar — give it more presence. The footer's own (deliberately smaller) logo keeps its existing,
    more specific rule and is unaffected. */
@@ -207,13 +215,16 @@ html[data-design="console"][data-theme="light"] .cx-cmdk { background:rgba(15,23
 /* ============ RESPONSIVE — rail collapses to a bottom bar ============ */
 @media (max-width:820px) {
   html[data-design="console"] nav.tabs#tabs {
-    left:0; right:0; top:auto; bottom:0; width:auto; height:auto;
+    left:0; right:0; top:auto; bottom:0; width:auto; justify-self:stretch; height:auto; /* justify-self (styles.css: center) would shrink the bar to its content and centre it past both edges */
     flex-direction:row; justify-content:space-around; overflow-x:auto; overflow-y:hidden;
     border-right:0; border-top:1px solid var(--line); padding:6px 4px;
   }
   html[data-design="console"] .topbar { padding-left:16px; }
   html[data-design="console"] .stage { margin-left:0; margin-bottom:64px; }
-  html[data-design="console"] .app-footer { margin-left:0; }
+  html[data-design="console"] .app-footer,
+  html[data-design="console"] .offline-bar,
+  html[data-design="console"] .update-bar,
+  html[data-design="console"] .yolo-confirm { margin-left:0; }
   html[data-design="console"] nav.tabs#tabs .tab-label { display:none !important; }
   html[data-design="console"] nav.tabs#tabs .cx-group { display:none; }
   html[data-design="console"] #cxRailToggle { display:none; } /* the bottom bar has no room for it, and there's no rail width left to expand */
