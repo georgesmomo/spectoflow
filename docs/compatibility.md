@@ -88,7 +88,7 @@ aliases), `language`, `agent`, `agents`, `projectType`, `profile`, `modules`, `p
 `kanbanPageSize`, `navTabs`, `commands`. An unknown key is left alone. A key that is retired is migrated by `update` (never silently
 dropped) and announced one minor ahead.
 
-The governance keys — `budgets`, `sandbox*`, `remoteRuns`, `runners`, `environments`, and since rc.5 `dynamicSteps` and `maxAddedSteps`, since rc.6 `leanRuns` (an agent must not raise its own limit or load more tools for itself) — are guarded: an agent that changes one during a
+The governance keys — `budgets`, `sandbox*`, `remoteRuns`, `runners`, `environments`, and since rc.5 `dynamicSteps` and `maxAddedSteps`, since rc.6 `leanRuns` and `models` (an agent must not raise its own limit, load more tools or pick a costlier model for itself) — are guarded: an agent that changes one during a
 step is refused by `done`, and a remote caller cannot change them at all. That is part of the contract.
 
 ## 5. The agent protocol
