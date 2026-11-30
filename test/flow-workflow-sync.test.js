@@ -51,7 +51,7 @@ test('workflow.toggle ON for a step whose module is missing installs the module,
   const before = (await ops['project.read'](d)).workflow.find((s) => s.name === E2E);
   assert.strictEqual(before.enabled, false);
   assert.strictEqual(before.moduleMissing, 'e2e', 'the drawer can say "Enable step (installs …)"');
-  assert.match(before.moduleLabel, /End-to-end/);
+  assert.match(before.moduleLabel, /Playwright browser tests/);
   const r = await ops['workflow.toggle'](d, { name: E2E }, ctx());
   assert.strictEqual(r.enabled, true);
   assert.deepStrictEqual(r.installed.map((m) => m.name), ['e2e']);

@@ -235,7 +235,7 @@
         <h2 class="panel-title"><span data-i18n="workflow.title">Active workflow</span><button class="help-btn" type="button" data-help="workflow.overview" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n-html="workflow.sub">The pipeline your requests flow through — from idea to shipped, spec-driven. <strong>Click a step</strong> to see what it does and turn it on or off (this edits <code>.spectoflow/workflow.md</code>). Enabled steps run in order; the orchestrator gates each one by your <em>mode</em> and <em>policy</em>. Optional steps stay off until you switch them on.</p>
         <div class="wf-analyze">
-          <button class="btn" id="wfAnalyzeBtn" type="button" data-i18n="workflow.analyze" data-i18n-title="workflow.analyzeTitle" title="Look at the project and suggest which steps fit it now">Analyze the project</button><button class="help-btn" type="button" data-help="workflow.analyze" aria-haspopup="dialog" aria-expanded="false">?</button>
+          <div class="wf-analyze-row"><button class="btn" id="wfAnalyzeBtn" type="button" data-i18n="workflow.analyze" data-i18n-title="workflow.analyzeTitle" title="Look at the project and suggest which steps fit it now">Analyze the project</button><button class="help-btn" type="button" data-help="workflow.analyze" aria-haspopup="dialog" aria-expanded="false">?</button></div>
           <div class="wf-suggest" id="wfSuggest" hidden></div>
         </div>
         <div class="wf-diagram" id="wfDiagram"></div>
@@ -558,7 +558,7 @@
   <div class="chat" id="chat" aria-hidden="true" role="dialog" aria-label="Run an agent" data-size="normal">
     <div class="chat-head">
       <div class="chat-head-text">
-        <span class="chat-title" data-i18n="chat.widgetTitle">Run an agent</span>
+        <span class="chat-title"><span data-i18n="chat.widgetTitle">Run an agent</span><button class="help-btn is-sm" type="button" data-help="chat" aria-haspopup="dialog" aria-expanded="false">?</button></span>
         <span class="chat-sub" data-i18n="chat.widgetSub">Quick access · full view in the Chat tab</span>
       </div>
       <div class="chat-head-actions">

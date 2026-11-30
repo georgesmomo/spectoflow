@@ -165,3 +165,27 @@ test('help.js: one delegated click handler, Escape closes and gives the focus ba
   assert.match(src, /role', 'dialog'/);
   assert.ok(!/\b(alert|confirm|prompt)\(/.test(src), 'a native dialog would block the live updates');
 });
+
+// ---- D100c: the floating chat has its own "?", and the popover keeps off the Console rail -----------------------------------------------
+test('helpView: a vertical bar pinned to the left edge narrows the area the popover may use; a top / bottom bar, or none, does not', () => {
+  const view = { x: 0, y: 0, w: 1440, h: 900 };
+  const rail = { left: 0, right: 72, top: 0, bottom: 856, width: 72, height: 856 };
+  assert.deepStrictEqual(Help.helpView(view, rail), { x: 72, y: 0, w: 1368, h: 900 });
+  assert.deepStrictEqual(Help.helpView(view, { ...rail, right: 208, width: 208 }), { x: 208, y: 0, w: 1232, h: 900 }, 'the rail opened');
+  assert.strictEqual(Help.helpView(view, null), view);
+  assert.strictEqual(Help.helpView(view, { left: 0, right: 390, top: 800, bottom: 844, width: 390, height: 44 }), view, 'the phone\'s bottom bar');
+  assert.strictEqual(Help.helpView(view, { ...rail, left: 600, right: 672 }), view, 'a bar elsewhere');
+  // a button right next to the rail: the popover stays to the right of it
+  const near = Help.helpPlace({ left: 80, top: 200, width: 18, height: 18 }, { w: 360, h: 200 }, Help.helpView(view, rail));
+  assert.ok(near.left >= 72 + Help.MARGIN, `clear of the rail: ${JSON.stringify(near)}`);
+  // without the rail the same button would have put it over the icons
+  assert.ok(Help.helpPlace({ left: 80, top: 200, width: 18, height: 18 }, { w: 360, h: 200 }, view).left < 72 + Help.MARGIN);
+});
+
+test('the floating chat widget has a "?" of its own (the chat topic), and the code measures the rail before placing the popover', () => {
+  const html = read('index.html');
+  const head = html.slice(html.indexOf('<div class="chat-head">'), html.indexOf('<div class="chat-subhead">'));
+  assert.match(head, /<button class="help-btn is-sm"[^>]*data-help="chat"/);
+  const js = read('help.js');
+  assert.match(js, /view = helpView\(view, railRect\(\)\)/);
+});

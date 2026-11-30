@@ -233,3 +233,25 @@ test('startRun: a custom runner command from config.json is run as written, with
   assert.deepStrictEqual(argvOf(out), ['-p', '--my-flag', 'hello']);
   assert.strictEqual(store.readRuntime(root).agents.at(-1).profile, undefined);
 }));
+
+// ---- the project's own Playwright MCP server (D100c) ---------------------------------------------------------------------------------
+test('build and deliver runs allow the project\'s Playwright MCP server (named in its own .mcp.json) — and nothing else of the file', () => {
+  const root = tmpDir('stf-perm-mcp-');
+  const allowed = (o) => { const p = forRun('claude', { root, ...o }).parts; return p.slice(p.indexOf('--allowedTools'), p.indexOf('--disallowedTools')); };
+  assert.ok(!allowed({ profile: 'build' }).some((x) => x.startsWith('mcp__')), 'no .mcp.json: no MCP rule');
+  fs.writeFileSync(path.join(root, '.mcp.json'), JSON.stringify({ mcpServers: { playwright: { command: 'npx', args: ['@playwright/mcp@latest'] }, other: { command: 'x' } } }));
+  assert.ok(allowed({ profile: 'build' }).includes('mcp__playwright'), 'build');
+  assert.ok(allowed({ profile: 'deliver' }).includes('mcp__playwright'), 'deliver');
+  assert.ok(allowed({ profile: 'build', remote: true }).includes('mcp__playwright'), 'a remote caller cannot write .mcp.json, so it gets the rule too');
+  assert.ok(!allowed({ profile: 'build' }).includes('mcp__other'), 'another server of the file is not allowed');
+  const read = forRun('claude', { root, profile: 'read' }).parts;
+  assert.ok(!read.some((x) => x.startsWith('mcp__')), 'a read step stays read');
+  fs.writeFileSync(path.join(root, '.mcp.json'), JSON.stringify({ mcpServers: { other: { command: 'x' } } }));
+  assert.ok(!allowed({ profile: 'build' }).some((x) => x.startsWith('mcp__')), 'no playwright entry: no rule');
+  fs.writeFileSync(path.join(root, '.mcp.json'), '{ not json');
+  assert.deepStrictEqual(permissions.projectMcpTools(root, root), []);
+  // the folder the agent runs in (a followed worktree) wins over the project root
+  const wt = tmpDir('stf-perm-mcp-wt-');
+  fs.writeFileSync(path.join(wt, '.mcp.json'), JSON.stringify({ mcpServers: { playwright: { command: 'npx' } } }));
+  assert.deepStrictEqual(permissions.projectMcpTools(root, wt), ['mcp__playwright']);
+});

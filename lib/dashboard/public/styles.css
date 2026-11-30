@@ -470,8 +470,9 @@ body { background:var(--bg); color:var(--ink); font-family:var(--sans); font-siz
 .drawer-scrim { position:absolute; inset:0; background:#0007; opacity:0; transition:opacity .2s; }
 .drawer[aria-hidden="false"] .drawer-scrim { opacity:1; }
 .drawer[data-mode="modal"] .drawer-scrim { background:#000b; }
-.drawer-panel { position:absolute; top:0; right:0; height:100%; width:clamp(360px,var(--drawer-w,480px),90vw); max-width:100vw; display:flex; flex-direction:column; background:var(--surface); border-left:1px solid var(--line); overflow:hidden; transform:translateX(100%); transition:transform .22s ease; box-shadow:var(--shadow); outline:none; }
-.drawer[aria-hidden="false"] .drawer-panel { transform:translateX(0); }
+.drawer-panel { position:absolute; top:0; right:0; height:100%; width:clamp(360px,var(--drawer-w,480px),90vw); max-width:100vw; display:flex; flex-direction:column; background:var(--surface); border-left:1px solid var(--line); overflow:hidden; transform:translateX(100%); transition:transform .22s ease, box-shadow .22s ease; box-shadow:none; outline:none; }
+/* D100c: the shadow only while the panel is open — a closed panel sits just off-screen and its shadow showed as a grey strip on the right edge of light themes */
+.drawer[aria-hidden="false"] .drawer-panel { transform:translateX(0); box-shadow:var(--shadow); }
 .drawer.is-resizing .drawer-panel, .drawer.is-resizing .drawer-scrim { transition:none; }
 .drawer.is-resizing { cursor:col-resize; user-select:none; }
 /* the drag handle: a wide invisible strip on the left edge, a thin line shows on hover / focus / drag */
@@ -758,6 +759,7 @@ body.booting .ring-svg circle:last-of-type { transform-origin:center; animation:
 
 /* ---- Workflow → Analyze the project ---- */
 .wf-analyze { display:flex; flex-direction:column; align-items:flex-start; gap:10px; margin:2px 0 16px; }
+.wf-analyze-row { display:flex; align-items:center; flex-wrap:nowrap; } /* D100c: the button and its "?" on one line (the "?" fell under the button) */
 .wf-suggest { align-self:stretch; border:1px solid var(--line); border-left:3px solid var(--signal); border-radius:var(--radius); background:var(--surface); padding:12px 14px; display:flex; flex-direction:column; gap:10px; max-width:820px; }
 .wf-suggest[hidden] { display:none; }
 .wf-suggest-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
@@ -1559,7 +1561,7 @@ body[data-tab="workflow"] .live-slot { display:none; } /* the Workflow tab shows
 .wf-kind { font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; padding:3px 9px; border-radius:6px; flex-shrink:0; }
 .wf-kind.is-run { background:color-mix(in srgb,var(--s-in_progress) 16%,var(--surface)); color:var(--s-in_progress); border:1px solid color-mix(in srgb,var(--s-in_progress) 40%,var(--line)); }
 .wf-kind.is-file { background:var(--surface-2); color:var(--muted); border:1px solid var(--line); }
-.wf-kindtxt { font-size:12.5px; color:var(--muted); flex:1 1 280px; min-width:0; overflow-wrap:anywhere; }
+.wf-kindtxt { font-size:12.5px; color:var(--muted); flex:0 1 auto; min-width:0; max-width:100%; overflow-wrap:anywhere; } /* D100c: not flex-grow — the "?" that follows sat at the far right of the row */
 .wf-viewmeta { display:flex; flex-wrap:wrap; gap:3px 14px; font-size:12px; color:var(--muted); }
 
 .rv-steps { list-style:none; margin:14px 0 0; padding:0; }
@@ -1700,7 +1702,7 @@ body[data-tab] .follow-slot:not([hidden]) { display:block; }
 @media (prefers-reduced-motion: reduce) { .wf-mini.run-running, .follow-live::before { animation:none; } }
 
 /* ---- D95b: "Your turn" - tasks waiting for the user's check, and how many tasks run at once ---- */
-.validate-slot { margin:14px 0; }
+.validate-slot { margin:14px 24px 0; } /* D100c: in line with the overview's own 24px inset (it touched both edges of the column) */
 .validate-slot[hidden] { display:none; }
 .validate-bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 14px; border:1px solid color-mix(in srgb,var(--s-to_validate) 55%,var(--line)); background:color-mix(in srgb,var(--s-to_validate) 9%,var(--surface)); border-radius:var(--radius); }
 .validate-ic { flex:0 0 auto; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font:700 14px var(--mono); color:var(--s-to_validate); border:1.5px solid var(--s-to_validate); background:var(--surface); }
@@ -1718,7 +1720,7 @@ body[data-tab] .follow-slot:not([hidden]) { display:block; }
 .val-reject { margin-top:12px; }
 .val-actions { gap:8px; }
 .settings-number { width:110px; }
-@media (max-width:640px) { .validate-slot { margin:0 0 10px; } }
+@media (max-width:640px) { .validate-slot { margin:12px 16px 0; } }
 
 /* Costs: the dashboard's runs and the terminal sessions are two sections (D97c) */
 .costs-section { margin-top:6px; }
