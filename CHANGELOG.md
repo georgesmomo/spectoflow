@@ -7,6 +7,16 @@ step of the 1.0 redesign is in `docs/DECISIONS.md` (D80–D90, in French) and `d
 The command-line package (`spectoflow`) and the team server (`spectoflow-server`, in `server/`) are versioned separately; both are
 `1.0.0-rc.1` at this release.
 
+## 1.0.0-rc.6 — after the owner's fifth real run (D97a–d, D98a–c)
+
+- **Models**: `config.json → models` (`default` per agent, `byPersona`, `byStep`); applied to dashboard runs (`--model` / `-m`), written into the agent's own project file for terminal sessions (`.claude/settings.local.json`…), `spectoflow model show|list|set|unset`, a Personalize card with dynamic lists (aliases, `codex debug models`, `opencode models`, models seen, the API when a key is there) and a custom id, a model chip in the chat. `models` is a governance key.
+- **The dashboard's agent can work**: the spectoflow agent CLI, local git and test runners are allowed (never `flow approve`, `git push`); the chat runs where the work is (the followed worktree) and gets a short project state; the session survives a failed or stopped run; lean runs (`leanRuns`, default on) skip the person's global MCP servers and settings (≈ −45 % tokens measured).
+- **Costs**: every run counts (stopped / killed ones as partial), terminal sessions imported read-only from Claude Code / Codex transcripts, tokens split by kind, "cost at API list price" with the subscription note, runs attributed to the flow step, learned price ratios.
+- **A step switched on mid-project**: a check step (tests, E2E, review, security, deliver) is caught up — in the run, or in a one-step catch-up run at the next `next`; a design step applies to the next request; Deliver is offered again, never repeated by itself.
+- **Live chat**: streamed answer and visible steps, Enter to send / Shift+Enter for a new line, voice dictation, expand / fullscreen / open in the Chat page, a Terminal view, progressive history (`chat.history`).
+- **One detail panel** (resizable, expandable to a centred modal, phone sheet) for tasks, steps and agent files; new nav icons; the Console rail labelled and grouped.
+- **Run button and Connections tab**: commands spectoflow knows show with a Run button (terminal or administrator prompt on a permission error); the agent may suggest one with `::spectoflow suggest`; the Connections tab shows GitHub, GitLab, Vercel, Netlify, Cloudflare and Docker with Install / Connect.
+
 ## 1.0.0-rc.5 — after the owner's fourth real run (D96a, D96b, D96c)
 
 - Global progress shows what is built (done + waiting for your validation) as the headline, with the validated share beside it (ring, top meter, phase bars, Info); `stats()` adds `built` / `builtPct`, `pct` unchanged.
