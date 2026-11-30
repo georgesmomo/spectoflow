@@ -175,6 +175,13 @@ click from a hub page. `runner.js` spawns agents (one chat run at a time, tracke
 `isolation.js`), turns `::spectoflow` lines into messages / questions / learn lines, and meters usage. The front-end is zero-dependency
 vanilla JS shared byte-identically with the server; per-viewer preferences and tab layout live in the workspace (`prefs.js`, `nav.js`).
 
+**Help on every screen (D99b).** A "?" button next to a title or a label opens one popover (`public/help.js`, styles in `help.css`): what it is, why it matters, one to
+three examples, what to do. The words are `public/help-text.js` — one entry per id (`help.<id>.t|what|why|ex|do`), six languages, merged into `I18N`;
+a button is `<button class="help-btn" data-help="<id>">?</button>` in the markup or `helpAdd(node, '<id>')` in `app.js`. One delegated listener serves them all (a
+re-render that patches the DOM never loses a click), the popover is placed below / above the button and clamped to the viewport, and `test/help.test.js`
+fails when an id a page uses has no words in one of the six languages. The Costs tab's run history is read a page at a time: `project.read` carries the newest 20
+runs and the total, op `costs.runs` (relayed with `project.read`) the others.
+
 **What the page shows of a run an agent drives (D92).** The hub also watches `.spectoflow/runs/` and each run's own folder (ignoring the
 `*.tmp` / lock / swap files of a write-then-rename), so `spectoflow next` / `done` from a terminal reach the tabs live. `project.read` →
 `flow.run` carries the newest run with its plan (order, per-step state, plain skip reason + code, hand-off note, artifacts, times, check) and
