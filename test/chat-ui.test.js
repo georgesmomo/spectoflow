@@ -178,3 +178,14 @@ test('the widget has sizes and a fullscreen, the bubble is always there, and the
   const prefs = require('../lib/prefs');
   assert.ok(prefs.KEYS.includes('chatSize') && prefs.KEYS.includes('chatMode'));
 });
+
+// Found in the integrated browser QA (rc6): the widget's 1-row composer clipped the long placeholder (a stray scrollbar arrow), and a command card with a
+// long command (`gh auth login --hostname …`) made its bubble wider than the log — a horizontal scrollbar on the whole chat.
+test('the widget composer has a short placeholder that fits one line in every language, and a long command never widens the chat', () => {
+  assert.match(read('index.html'), /id="runPrompt"[^>]*data-i18n-ph="chat\.inputPlaceholderShort"/, 'the narrow widget uses the short text; the Chat page keeps the long one');
+  assert.match(read('index.html'), /id="tabRunPrompt"[^>]*data-i18n-ph="chat\.inputPlaceholder"/);
+  for (const lang of LANGS) assert.ok(I[lang]['chat.inputPlaceholderShort'].length <= 44, `${lang}: ${I[lang]['chat.inputPlaceholderShort'].length} characters`);
+  const css = read('cmd-ui.css');
+  const rule = css.split('\n').find((l) => l.startsWith('.k-suggest .bubble'));
+  assert.ok(rule && /max-width:\s*100%/.test(rule) && /min-width:\s*0/.test(rule), 'the bubble of a command card is capped to the chat width');
+});
