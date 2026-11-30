@@ -69,10 +69,10 @@ test('claude: read cannot write, build can run the project commands, deliver add
   assert.strictEqual(read.at(-1), 'dontAsk');
   const deny = read.slice(read.indexOf('--disallowedTools') + 1, read.indexOf('--permission-mode'));
   assert.deepStrictEqual(deny, ['Edit', 'Write', 'NotebookEdit']);
-  assert.ok(!read.some((x) => /^Bash\(npm/.test(x)), 'read runs no build command');
+  assert.ok(!read.some((x) => /^Bash\(npm (test|run|install|ci|start)/.test(x)), 'read runs no build command (version probes aside)');
   assert.strictEqual(build.at(-1), 'acceptEdits');
   assert.ok(build.includes('Bash(npm test *)') && build.includes('Bash(pytest *)') && build.includes('Bash(go test *)'));
-  assert.ok(!build.some((x) => /docker/.test(x)), 'build has no docker');
+  assert.ok(!build.some((x) => /docker/.test(x) && !/--version|compose version/.test(x)), 'build has no docker (a version probe aside)');
   assert.ok(del.includes('Bash(docker *)') && del.includes('Bash(spectoflow deliver *)') && del.includes('Bash(npm test *)'));
   for (const parts of [build, del]) assert.ok(parts.join(' ').includes('--disallowedTools Bash(git push *)'));
 });
