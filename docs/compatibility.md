@@ -65,7 +65,7 @@ with `profile: core` (the light install) or modules stays as installed — `upda
 Every command in `spectoflow help` and every flag listed there is stable: `init`, `update`, `modules`, `add`, `remove`, `status`,
 `config`, `dashboard` (+ `init`, `status`, `stop`, `restart`, `login`, `logout`, `publish`, `unpublish`, `create`, `validate`),
 `projects`, `brain` (+ `setup`), `skill|agent create`, `list`, `agents`, `skills`, `workflow` (+ `suggest`, `enable`), `context`,
-`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `add-step` — `"<Name>" --reason "…" [--after|--before <step>] [--cap <capability>] [--skill <skill>] [--keep] [--json]`, added in rc.5 —, `log`), `task` (`start`, `finish`, `done`, `block`, `todo`, `list`; `--note`, `--by`), `bring`, `tab` (`list`, `enable`, `disable`), `ask` (question, `--option`, `--answer`, `--wait`, `--status`, `--cancel`, `--how`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
+`next`, `done`, `flow` (+ `status`, `resume`, `abort`, `approve`, `skip`, `add-step` — `"<Name>" --reason "…" [--after|--before <step>] [--cap <capability>] [--skill <skill>] [--keep] [--json]`, added in rc.5 —, `log`), `task` (`start`, `finish`, `done`, `block`, `todo`, `list`; `--note`, `--by`), `bring`, `tab` (`list`, `enable`, `disable`), `model` (`show`, `list [--agent] [--refresh]`, `set <agent> <id> [--persona X | --step Y]`, `unset`; added in rc.6), `ask` (question, `--option`, `--answer`, `--wait`, `--status`, `--cancel`, `--how`), `deliver`, `env`, `import jira`, `policy`, `-v`, `-h`.
 A flag may be added; none is removed or changes meaning within 1.x. `init` makes ONE initial commit of spectoflow's own files when the folder is a git
 repository with no commit yet, or no repository at all (`--no-commit` skips it; a repository that has commits is never touched, and your own
 files are never committed).
@@ -84,7 +84,7 @@ files are never committed).
 Keys read by 1.x, each stable: `mode` (`manual`, `semi`, `autopilot`, `yolo`; `guided`, `assisted`, `autonomous` are accepted as
 aliases), `language`, `agent`, `agents`, `projectType`, `profile`, `modules`, `plansDir`, `specsDir`, `dashboard.autostart`, `runners`,
 `runnerOutput`, `remoteRuns`, `workflowAutoEnable` (on when absent, since rc.2), `workflowReview`, `workflowStrict`, `rigor`, `flowParallel`, `maxParallelTasks` (an integer 1–50, how many plan tasks are "in progress" at once; absent = 1, added in rc.3), `dynamicSteps` (`false` forbids `flow add-step`; absent = allowed, added in rc.5), `maxAddedSteps` (an integer 0–10, how many steps one run may gain; absent or invalid = 2, added in rc.5), `leanRuns` (`false` = a dashboard-started Claude Code loads the person's whole global setup as before; absent or anything else = lean, added in rc.6), `memoryAutoAdd`,
-`budgets`, `sandbox`, `sandboxNetwork`, `sandboxAllowDomains`, `sandboxDocker`, `environments`, `jira.statusMap`, `kanbanColumns`,
+`models` (`{ default: { <agent>: <id> }, byPersona: { <persona>: { <agent>: <id> } }, byStep: { <step-id>: { <agent>: <id> } } }`, all optional; an id is `[A-Za-z0-9._:/\[\]#@-]{1,100}` not starting with `-`; applied only to the registry's own command of claude, codex, cursor, gemini, opencode and copilot; set on this machine only — the online dashboard cannot change it; absent = the agent's own default; added in rc.6), `budgets`, `sandbox`, `sandboxNetwork`, `sandboxAllowDomains`, `sandboxDocker`, `environments`, `jira.statusMap`, `kanbanColumns`,
 `kanbanPageSize`, `navTabs`, `commands`. An unknown key is left alone. A key that is retired is migrated by `update` (never silently
 dropped) and announced one minor ahead.
 
@@ -115,7 +115,7 @@ New line kinds and new fields may be added; existing ones keep their meaning.
   `ask.answer`, `deliver.run`, `settings.save`, `attention.*`, `worktree.*`, `memory.*` — and the permission each needs
   (`project.read`, `project.write`, `project.run_agents`, `project.deliver`, …) are the vocabulary between a browser, the server and a
   machine. Operations are added; none is renamed or changes the permission it needs within 1.x. Operations that never leave the machine
-  (`brain.*`, `worktree.merge`, `worktree.pr`, `flow.approve`, `project.update`, `runners.trust`) stay local.
+  (`brain.*`, `worktree.merge`, `worktree.pr`, `flow.approve`, `project.update`, `runners.trust`) stay local. `models.list` (added in rc.6) is relayed read-only: online it answers from the static aliases, the cache and the models seen in runs — it runs nothing and fetches nothing for a remote caller.
 - **Costs (D97c).** `project.read → costs` only ever gains keys: `costs.terminal` (the sessions you ran in a terminal, read from the agents' own
   transcripts on the machine — tokens per day / model / agent, **never a path, a session id or a text**; `null` before the first read, `{available:false,
   pending}` while the first read runs), `costs.grand` (dashboard + terminal, with `includes`), `costs.total.newTokens`, `partialRuns`, `costs.dashboardHasData`,
