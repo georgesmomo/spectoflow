@@ -45,5 +45,12 @@ jobs:
       - name: Test
         run: npm test
 
+      # A prerelease (1.0.0-rc.9) goes to the `next` dist-tag: npm refuses a prerelease without --tag,
+      # and `latest` must stay the last stable release.
       - name: Publish
-        run: npm publish --provenance --access public
+        run: |
+          VER="$(node -p "require('./package.json').version")"
+          case "$VER" in
+            *-*) npm publish --provenance --access public --tag next ;;
+            *)   npm publish --provenance --access public ;;
+          esac
