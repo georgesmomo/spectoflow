@@ -8,6 +8,7 @@
   <link rel="icon" type="image/png" media="(prefers-color-scheme: dark)" href="/logo-white.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/cmd-ui.css" />
+  <link rel="stylesheet" href="/help.css" />
   <link rel="stylesheet" href="/designs/console.css" />
   <link rel="stylesheet" href="/designs/orbit.css" />
 </head>
@@ -133,16 +134,16 @@
           <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="14" height="12" rx="2"/><line x1="11.5" y1="3" x2="11.5" y2="15"/></svg>
         </button>
         <div class="rail-block rail-block-journal">
-          <h2 class="rail-title"><span data-i18n="rail.journal">Journal</span> <span class="count" id="journalCount">0</span></h2>
+          <h2 class="rail-title"><span data-i18n="rail.journal">Journal</span><button class="help-btn" type="button" data-help="board.journal" aria-haspopup="dialog" aria-expanded="false">?</button> <span class="count" id="journalCount">0</span></h2>
           <div class="journal" id="journal"></div>
           <button class="mini-btn journal-more" id="journalMore" hidden></button>
         </div>
         <div class="rail-block">
-          <h2 class="rail-title"><span data-i18n="rail.specs">Specs</span> <span class="count" id="specsCount">0</span></h2>
+          <h2 class="rail-title"><span data-i18n="rail.specs">Specs</span><button class="help-btn" type="button" data-help="board.specs" aria-haspopup="dialog" aria-expanded="false">?</button> <span class="count" id="specsCount">0</span></h2>
           <ul class="flatlist" id="specs"></ul>
         </div>
         <div class="rail-block">
-          <h2 class="rail-title"><span data-i18n="rail.running">Running</span> <span class="count" id="runCount">0</span></h2>
+          <h2 class="rail-title"><span data-i18n="rail.running">Running</span><button class="help-btn" type="button" data-help="board.running" aria-haspopup="dialog" aria-expanded="false">?</button> <span class="count" id="runCount">0</span></h2>
           <ul class="flatlist" id="running"></ul>
         </div>
       </aside>
@@ -151,7 +152,7 @@
     <!-- REQUESTS (tasks awaiting review: to_validate / to_analyze) -->
     <section class="panel" data-panel="requests">
       <div class="requests-wrap">
-        <h2 class="panel-title"><span data-i18n="nav.requests">Requests</span> <span class="count" id="requestsCount">0</span></h2>
+        <h2 class="panel-title"><span data-i18n="nav.requests">Requests</span><button class="help-btn" type="button" data-help="requests" aria-haspopup="dialog" aria-expanded="false">?</button> <span class="count" id="requestsCount">0</span></h2>
         <p class="panel-sub" data-i18n-html="requests.sub">Tasks awaiting your input — status <em>to validate</em> or <em>to analyze</em>.</p>
         <ul class="flatlist requests-list" id="requestsList"></ul>
       </div>
@@ -160,7 +161,7 @@
     <!-- ATTENTION (points raised by the agent or by you; validate → task) -->
     <section class="panel" data-panel="attention">
       <div class="attn-wrap">
-        <h2 class="panel-title"><span data-i18n="attn.title">Points of attention</span> <span class="count" id="attnCount">0</span></h2>
+        <h2 class="panel-title"><span data-i18n="attn.title">Points of attention</span><button class="help-btn" type="button" data-help="attention" aria-haspopup="dialog" aria-expanded="false">?</button> <span class="count" id="attnCount">0</span></h2>
         <p class="panel-sub" data-i18n-html="attn.sub">Things the agent flagged during work — or you noted — that deserve a look. <em>Validate</em> one to turn it into a task.</p>
         <div class="attn-add">
           <textarea id="attnInput" class="chat-ta" data-i18n-ph="attn.inputPlaceholder" placeholder="Note something to keep an eye on…"></textarea>
@@ -178,7 +179,7 @@
     <!-- BACKLOG (flat, sortable, filterable table of every task) -->
     <section class="panel" data-panel="backlog">
       <div class="backlog-wrap">
-        <h2 class="panel-title"><span data-i18n="nav.backlog">Backlog</span> <span class="count" id="backlogCount">0</span></h2>
+        <h2 class="panel-title"><span data-i18n="nav.backlog">Backlog</span><button class="help-btn" type="button" data-help="backlog" aria-haspopup="dialog" aria-expanded="false">?</button> <span class="count" id="backlogCount">0</span></h2>
         <p class="panel-sub" data-i18n="backlog.sub">Every task, across every plan, in one flat table.</p>
         <div class="filters" id="backlogFilters">
           <div class="chip-list" id="backlogStatusChips">
@@ -231,10 +232,10 @@
     <!-- WORKFLOW -->
     <section class="panel" data-panel="workflow">
       <div class="wf-wrap">
-        <h2 class="panel-title" data-i18n="workflow.title">Active workflow</h2>
+        <h2 class="panel-title"><span data-i18n="workflow.title">Active workflow</span><button class="help-btn" type="button" data-help="workflow.overview" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n-html="workflow.sub">The pipeline your requests flow through — from idea to shipped, spec-driven. <strong>Click a step</strong> to see what it does and turn it on or off (this edits <code>.spectoflow/workflow.md</code>). Enabled steps run in order; the orchestrator gates each one by your <em>mode</em> and <em>policy</em>. Optional steps stay off until you switch them on.</p>
         <div class="wf-analyze">
-          <button class="btn" id="wfAnalyzeBtn" type="button" data-i18n="workflow.analyze" data-i18n-title="workflow.analyzeTitle" title="Look at the project and suggest which steps fit it now">Analyze the project</button>
+          <button class="btn" id="wfAnalyzeBtn" type="button" data-i18n="workflow.analyze" data-i18n-title="workflow.analyzeTitle" title="Look at the project and suggest which steps fit it now">Analyze the project</button><button class="help-btn" type="button" data-help="workflow.analyze" aria-haspopup="dialog" aria-expanded="false">?</button>
           <div class="wf-suggest" id="wfSuggest" hidden></div>
         </div>
         <div class="wf-diagram" id="wfDiagram"></div>
@@ -244,10 +245,10 @@
     <!-- AGENTS & SKILLS -->
     <section class="panel" data-panel="team">
       <div class="team-wrap">
-        <h2 class="panel-title"><span data-i18n="team.agentsTitle">Agents</span> <span class="count" id="agentsCount">0</span></h2>
+        <h2 class="panel-title"><span data-i18n="team.agentsTitle">Agents</span><button class="help-btn" type="button" data-help="team.agents" aria-haspopup="dialog" aria-expanded="false">?</button> <span class="count" id="agentsCount">0</span></h2>
         <p class="panel-sub" data-i18n-html="team.agentsSub">Stable team personas — the <em>who</em>.</p>
         <div class="cards" id="agents"></div>
-        <h2 class="panel-title" style="margin-top:28px"><span data-i18n="team.skillsTitle">Skills</span> <span class="count" id="skillsCount">0</span></h2>
+        <h2 class="panel-title" style="margin-top:28px"><span data-i18n="team.skillsTitle">Skills</span><button class="help-btn" type="button" data-help="team.skills" aria-haspopup="dialog" aria-expanded="false">?</button> <span class="count" id="skillsCount">0</span></h2>
         <p class="panel-sub" data-i18n-html="team.skillsSub">Evolving procedures — the <em>how</em>.</p>
         <div class="cards" id="skills"></div>
       </div>
@@ -256,7 +257,7 @@
     <!-- FILES (project file explorer: tree + view/edit Markdown, HTML and any text file) -->
     <section class="panel" data-panel="files">
       <div class="files-wrap">
-        <h2 class="panel-title" data-i18n="files.title">Files</h2>
+        <h2 class="panel-title"><span data-i18n="files.title">Files</span><button class="help-btn" type="button" data-help="files" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n="files.sub">Browse the project's files — view Markdown &amp; HTML, edit any text file, create new ones.</p>
         <div class="files-body">
           <div class="files-tree-col">
@@ -288,7 +289,7 @@
     <!-- COSTS (what the agents reported: tokens and cost per run, step, day, agent, model — filled by renderCosts() in app.js) -->
     <section class="panel" data-panel="costs">
       <div class="info-wrap">
-        <h2 class="panel-title" data-i18n="costs.title">Costs</h2>
+        <h2 class="panel-title"><span data-i18n="costs.title">Costs</span><button class="help-btn" type="button" data-help="costs.overview" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n="costs.sub">What your agents actually used — tokens and cost per run, step, day, agent and model, as each agent reports it.</p>
         <div class="costs-body" id="costsBody"></div>
       </div>
@@ -296,7 +297,7 @@
 
     <section class="panel" data-panel="notes">
       <div class="notes-wrap">
-        <h2 class="panel-title" data-i18n="nav.notes">Notes</h2>
+        <h2 class="panel-title"><span data-i18n="nav.notes">Notes</span><button class="help-btn" type="button" data-help="notes" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n="notes.sub">A freeform scratchpad for this project — Markdown, autosaved as you type. Only you (and whoever else opens this dashboard) can see it.</p>
         <div class="note-card">
           <div class="note-card-bar">
@@ -313,13 +314,13 @@
          committed with it. Both sections share one renderer (app.js, MEMORIES). -->
     <section class="panel" data-panel="brain">
       <div class="brain-wrap">
-        <h2 class="panel-title"><span data-i18n="nav.brain">Second brain</span></h2>
+        <h2 class="panel-title"><span data-i18n="nav.brain">Second brain</span><button class="help-btn" type="button" data-help="brain.overview" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n="brain.sub">What your agent knows: about you, in every project — and about this project, for everyone who works on it. Add or fix anything.</p>
         <div class="brain-section" data-memory="user">
-          <h3 class="brain-section-title"><span data-i18n="brain.you">You</span> <span class="count mem-count">0</span></h3>
+          <h3 class="brain-section-title"><span data-i18n="brain.you">You</span><button class="help-btn" type="button" data-help="brain.you" aria-haspopup="dialog" aria-expanded="false">?</button> <span class="count mem-count">0</span></h3>
           <p class="brain-section-sub" data-i18n="brain.youSub">Private, shared by all your projects: your role, preferences, how you like to work.</p>
           <div class="brain-bar">
-            <label class="brain-auto"><input type="checkbox" class="mem-auto"> <span data-i18n="brain.autoAdd">Add what the agent learns directly</span></label>
+            <label class="brain-auto"><input type="checkbox" class="mem-auto"> <span data-i18n="brain.autoAdd">Add what the agent learns directly</span><button class="help-btn" type="button" data-help="brain.autoadd" aria-haspopup="dialog" aria-expanded="false">?</button></label>
             <span class="brain-auto-hint mem-auto-hint"></span>
           </div>
           <div class="brain-agents mem-agents"></div>
@@ -329,10 +330,10 @@
           <p class="brain-path mem-path"></p>
         </div>
         <div class="brain-section" data-memory="project">
-          <h3 class="brain-section-title"><span data-i18n="brain.project">This project</span> <span class="count mem-count">0</span></h3>
+          <h3 class="brain-section-title"><span data-i18n="brain.project">This project</span><button class="help-btn" type="button" data-help="brain.project" aria-haspopup="dialog" aria-expanded="false">?</button> <span class="count mem-count">0</span></h3>
           <p class="brain-section-sub" data-i18n="brain.projectSub">Committed with the project, so your team and their agents share it. Nothing personal here.</p>
           <div class="brain-bar">
-            <label class="brain-auto"><input type="checkbox" class="mem-auto"> <span data-i18n="brain.autoAdd">Add what the agent learns directly</span></label>
+            <label class="brain-auto"><input type="checkbox" class="mem-auto"> <span data-i18n="brain.autoAdd">Add what the agent learns directly</span><button class="help-btn" type="button" data-help="brain.autoadd" aria-haspopup="dialog" aria-expanded="false">?</button></label>
             <span class="brain-auto-hint mem-auto-hint"></span>
           </div>
           <div class="brain-notice mem-notice" hidden></div>
@@ -348,7 +349,7 @@
          panel, styled like the rest of the dashboard — deliberately NOT the Notes tab's post-it look. -->
     <section class="panel" data-panel="meeting">
       <div class="meeting-wrap">
-        <h2 class="panel-title" data-i18n="nav.meeting">Daily meeting</h2>
+        <h2 class="panel-title"><span data-i18n="nav.meeting">Daily meeting</span><button class="help-btn" type="button" data-help="meeting" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n="meeting.sub">One dated note per day for this project — write it yourself, or have the active agent draft it from recent tasks and chat activity.</p>
         <div class="meeting-body">
           <aside class="meeting-history-col">
@@ -378,7 +379,7 @@
       <div class="chat-tab-wrap chat-page">
         <div class="chat-tab-head">
           <div class="chat-tab-title">
-            <h2 class="panel-title" data-i18n="nav.chat">Chat</h2>
+            <h2 class="panel-title"><span data-i18n="nav.chat">Chat</span><button class="help-btn" type="button" data-help="chat" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
             <p class="panel-sub" data-i18n="chat.tabSub">Full conversation with the runner — the same run as the widget, more room to read it.</p>
           </div>
           <div class="chat-chips" data-chat-chips></div>
@@ -386,6 +387,7 @@
             <button type="button" class="chat-mode-btn is-on" data-chat-mode="chat" data-surface="tab" data-i18n="chat.mode.chat">Chat</button>
             <button type="button" class="chat-mode-btn" data-chat-mode="terminal" data-surface="tab" data-i18n-title="chat.mode.terminalTitle" data-i18n="chat.mode.terminal" title="The raw output of the agent">Terminal</button>
           </div>
+          <button class="help-btn" type="button" data-help="chat.terminal" aria-haspopup="dialog" aria-expanded="false">?</button>
         </div>
         <div class="chat-body chat-tab-body">
           <div class="chat-tab-log" id="chatTabLog" role="log" aria-live="polite">
@@ -420,7 +422,7 @@
     <!-- INFO (project overview — filled by renderInfo() in app.js) -->
     <section class="panel" data-panel="info">
       <div class="info-wrap">
-        <h2 class="panel-title" data-i18n="info.title">Info</h2>
+        <h2 class="panel-title"><span data-i18n="info.title">Info</span><button class="help-btn" type="button" data-help="info" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n="info.sub">Project overview — configuration, counts, specs and active workflow.</p>
         <div class="info-grid" id="infoGrid"></div>
       </div>
@@ -429,7 +431,7 @@
     <!-- CONNECTIONS (D98c — what this computer is signed in to, one-click install / connect commands; filled by cmd-ui.js, local only) -->
     <section class="panel" data-panel="connections">
       <div class="info-wrap">
-        <h2 class="panel-title" data-i18n="conn.title">Connections</h2>
+        <h2 class="panel-title"><span data-i18n="conn.title">Connections</span><button class="help-btn" type="button" data-help="connections" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n="conn.sub">The accounts this computer is signed in to. spectoflow never keeps a password or a token: each tool keeps its own login.</p>
         <div class="conn-body" id="connBody"></div>
       </div>
@@ -438,7 +440,7 @@
     <!-- DOCUMENTATION (agent compatibility + CLI command reference — filled by renderDocs() in app.js) -->
     <section class="panel" data-panel="docs">
       <div class="info-wrap">
-        <h2 class="panel-title" data-i18n="docs.title">Documentation</h2>
+        <h2 class="panel-title"><span data-i18n="docs.title">Documentation</span><button class="help-btn" type="button" data-help="docs" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n="docs.sub">Which coding agents spectoflow can drive, and the commands that drive them.</p>
         <div class="info-grid docs-grid" id="docsBody"></div>
       </div>
@@ -447,19 +449,19 @@
     <!-- SETTINGS (change autonomy mode + output language → config.json) -->
     <section class="panel" data-panel="personalize">
       <div class="settings-wrap">
-        <h2 class="panel-title" data-i18n="nav.settings">Personalize</h2>
+        <h2 class="panel-title"><span data-i18n="nav.settings">Personalize</span><button class="help-btn" type="button" data-help="settings.overview" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n-html="settings.sub">Change how spectoflow runs. Writes <code>.spectoflow/config.json</code> — the agent picks it up on its next run.</p>
         <div class="settings-groups">
           <div class="settings-card">
-            <h3 class="settings-card-title" data-i18n="settings.group.execution">Agent &amp; automation</h3>
+            <h3 class="settings-card-title"><span data-i18n="settings.group.execution">Agent &amp; automation</span><button class="help-btn" type="button" data-help="settings.execution" aria-haspopup="dialog" aria-expanded="false">?</button></h3>
             <label class="settings-field">
-              <span class="settings-field-label" data-i18n="info.activeAgent">Active agent</span>
+              <span class="settings-field-label"><span data-i18n="info.activeAgent">Active agent</span><button class="help-btn" type="button" data-help="settings.agent" aria-haspopup="dialog" aria-expanded="false">?</button></span>
               <select id="setAgent" class="settings-select"></select>
               <span class="settings-field-hint is-empty" id="setAgentHint" data-i18n="topbar.agent.none" hidden>No agent found</span>
             </label>
             <div class="runner-trust" id="setRunnersTrust" hidden></div>
             <label class="settings-field">
-              <span class="settings-field-label" data-i18n="field.mode">Autonomy mode</span>
+              <span class="settings-field-label"><span data-i18n="field.mode">Autonomy mode</span><button class="help-btn" type="button" data-help="settings.mode" aria-haspopup="dialog" aria-expanded="false">?</button></span>
               <select id="setMode" class="settings-select">
                 <option value="autopilot" data-i18n="mode.autopilot.desc">autopilot — run freely, ask only on policy gates</option>
                 <option value="semi" data-i18n="mode.semi.desc">semi — autopilot + policy approvals</option>
@@ -468,26 +470,26 @@
               </select>
             </label>
             <label class="settings-field">
-              <span class="settings-field-label" data-i18n="settings.maxParallel">Tasks worked on at the same time</span>
+              <span class="settings-field-label"><span data-i18n="settings.maxParallel">Tasks worked on at the same time</span><button class="help-btn" type="button" data-help="settings.parallel" aria-haspopup="dialog" aria-expanded="false">?</button></span>
               <input type="number" id="setMaxParallel" class="settings-select settings-number" min="1" max="50" step="1" value="1">
               <span class="settings-field-hint" data-i18n="settings.maxParallelHint">The agent starts the next task when one is finished. 1 = one at a time.</span>
             </label>
             <label class="settings-check">
               <input type="checkbox" id="setWorkflowAuto">
               <span class="settings-check-text">
-                <span class="settings-check-label" data-i18n="settings.workflowAuto">Let the agent enable workflow steps when needed</span>
+                <span class="settings-check-label"><span data-i18n="settings.workflowAuto">Let the agent enable workflow steps when needed</span><button class="help-btn" type="button" data-help="settings.workflowauto" aria-haspopup="dialog" aria-expanded="false">?</button></span>
                 <span class="settings-check-hint" data-i18n="settings.workflowAutoHint">Off: it asks you first. It never disables a step on its own.</span>
               </span>
             </label>
           </div>
           <div class="settings-card">
-            <h3 class="settings-card-title" data-i18n="settings.group.appearance">Appearance &amp; language</h3>
+            <h3 class="settings-card-title"><span data-i18n="settings.group.appearance">Appearance &amp; language</span><button class="help-btn" type="button" data-help="settings.appearance" aria-haspopup="dialog" aria-expanded="false">?</button></h3>
             <label class="settings-field">
-              <span class="settings-field-label" data-i18n="field.design">Dashboard design</span>
+              <span class="settings-field-label"><span data-i18n="field.design">Dashboard design</span><button class="help-btn" type="button" data-help="settings.design" aria-haspopup="dialog" aria-expanded="false">?</button></span>
               <select id="setDesign" class="settings-select"></select>
             </label>
             <label class="settings-field">
-              <span class="settings-field-label" data-i18n="field.lang">Output language</span>
+              <span class="settings-field-label"><span data-i18n="field.lang">Output language</span><button class="help-btn" type="button" data-help="settings.lang" aria-haspopup="dialog" aria-expanded="false">?</button></span>
               <select id="setLang" class="settings-select">
                 <option value="en">en · English</option>
                 <option value="fr">fr · Français</option>
@@ -499,18 +501,18 @@
             </label>
           </div>
           <div class="settings-card settings-card--wide" id="modelsCard">
-            <h3 class="settings-card-title" data-i18n="settings.models.title">Models</h3>
+            <h3 class="settings-card-title"><span data-i18n="settings.models.title">Models</span><button class="help-btn" type="button" data-help="settings.models" aria-haspopup="dialog" aria-expanded="false">?</button></h3>
             <p class="settings-card-note" data-i18n="settings.models.note">Which model each agent runs. Nothing chosen = the agent's own default (often the most expensive one). It applies to every run the dashboard starts.</p>
             <div class="md-root" id="modelsRoot"></div>
           </div>
           <div class="settings-card settings-card--wide">
-            <h3 class="settings-card-title" data-i18n="settings.group.navTabs">Navigation tabs</h3>
+            <h3 class="settings-card-title"><span data-i18n="settings.group.navTabs">Navigation tabs</span><button class="help-btn" type="button" data-help="settings.tabs" aria-haspopup="dialog" aria-expanded="false">?</button></h3>
             <p class="settings-card-note" data-i18n="settings.navTabs.note">A new project starts with the tabs its modules call for. Switch on any other here — what you choose is saved with the project.</p>
             <div class="nav-tabs-list" id="navTabsList"></div>
             <div class="cmd-editor-actions"><button type="button" class="btn" id="navTabsReset" data-i18n="settings.navTabs.reset" hidden>Use the suggested tabs</button></div>
           </div>
           <div class="settings-card settings-card--wide">
-            <h3 class="settings-card-title" data-i18n="settings.commands.title">Commands</h3>
+            <h3 class="settings-card-title"><span data-i18n="settings.commands.title">Commands</span><button class="help-btn" type="button" data-help="settings.commands" aria-haspopup="dialog" aria-expanded="false">?</button></h3>
             <p class="settings-card-note" data-i18n="settings.commands.note">Slash commands you can type in the chat. Use {{input}} in the instruction to place your text.</p>
             <div class="cmd-editor" id="commandsList"></div>
             <div class="cmd-editor-actions">
@@ -525,7 +527,7 @@
         <!-- Customize: project-specific dashboards, skills and agents — described or auto-proposed,
              generated by the configured agent through the same Run/Chat pipeline as any other ask. -->
         <div class="cz-wrap">
-          <h2 class="panel-title" data-i18n="customize.title">Extend spectoflow</h2>
+          <h2 class="panel-title"><span data-i18n="customize.title">Extend spectoflow</span><button class="help-btn" type="button" data-help="settings.extend" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
           <p class="panel-sub" data-i18n="customize.sub">Add project-specific dashboards, skills and agents — describe what you want, or let Auto propose candidates from this project.</p>
           <div id="czRoot"></div>
         </div>
@@ -638,6 +640,8 @@
   <script src="/designs.js"></script>
   <script src="/i18n.js"></script>
   <script src="/caps.js"></script>
+  <script src="/help-text.js"></script>
+  <script src="/help.js"></script>
   <script src="/dom-patch.js"></script>
   <script src="/models-ui.js"></script>
   <script src="/chat-logic.js"></script>

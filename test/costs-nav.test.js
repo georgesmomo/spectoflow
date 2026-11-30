@@ -59,7 +59,7 @@ test('costs: the run list — newest first, the step, the model, "no usage" as n
     ...(i % 2 ? { usage: U({ model: 'm-big' }), model: 'm-big', flow: { runId: 'f', nodeId: 'dev', step: 'Develop' }, resumed: i === 59 } : {}),
   }));
   const c = costs.summarize({ agents });
-  assert.strictEqual(c.runs.length, 40);
+  assert.strictEqual(c.runs.length, 20, 'project.read carries the first page of the history (D99b)'); assert.strictEqual(c.runsTotal, 60, 'and says how many runs there are');
   assert.strictEqual(c.runs[0].id, 'r59');
   assert.strictEqual(c.runs[0].step, 'Develop'); assert.strictEqual(c.runs[0].resumed, true); assert.strictEqual(c.runs[0].model, 'm-big');
   assert.strictEqual(c.runs[0].usage.costUsd, 0.5);
