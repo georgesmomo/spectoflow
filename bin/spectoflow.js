@@ -431,6 +431,13 @@ function workflowEnable() {
   const r = require('../lib/modules').enableSteps(root, TPL, names);
   r.installed.forEach((m) => console.log(`${c.g('✓')} installed the ${c.bold(m)} module ${c.dim('(markdown files only: an agent persona and a skill)')}`));
   r.enabled.forEach((n) => console.log(`${c.g('✓')} switched on ${c.bold(n)} ${c.dim('in .spectoflow/workflow.md')}`));
+  // Work already done (D97d): the step does not wait for a new request — a run in progress takes it as a catch-up, a finished one gets a catch-up run at the next `spectoflow next`.
+  for (const n of r.enabled) {
+    let cu = null; try { cu = require('../lib/flow/catchup').info(root, n); } catch { cu = null; }
+    if (!cu) continue;
+    const say = { 'in-run': `${n} will run in the current run, right after the step in progress (a catch-up: the steps that already ran are not repeated)`, 'next-turn': `${n} will run for the current code at your agent's next turn — spectoflow next starts it, no new request needed`, 'next-request': `${n} comes too late for the run it concerns: it will run with your next request` }[cu.mode];
+    if (say) console.log(`${c.amber('↻')} ${say}`);
+  }
   r.already.forEach((n) => console.log(`${c.dim('·')} ${n} was already on`));
   r.unknown.forEach((n) => console.log(`${c.y('!')} no step called "${n}" — the steps: ${require('../lib/store').readWorkflow(root).map((s) => s.name).join(', ')}`));
   if (r.unknown.length) process.exitCode = 1;

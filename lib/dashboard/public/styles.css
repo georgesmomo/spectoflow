@@ -1547,6 +1547,7 @@ body[data-tab="workflow"] .live-slot { display:none; } /* the Workflow tab shows
 .sd-hint { color:var(--muted); font-size:12px; margin:9px 0 0; line-height:1.5; }
 .flow-note { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:60; max-width:min(90vw,520px); padding:10px 16px; border-radius:var(--radius); background:var(--surface-2); color:var(--ink); border:1px solid var(--line); box-shadow:var(--shadow); font-size:13px; line-height:1.4; }
 .flow-note.err { border-color:var(--s-blocked); }
+.flow-note-btn { margin-left:8px; vertical-align:baseline; }
 .flow-note[hidden] { display:none; }
 @media (max-width:640px) {
   .live-slot { margin:10px 14px 0; }
