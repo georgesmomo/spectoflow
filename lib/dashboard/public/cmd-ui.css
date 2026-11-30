@@ -37,9 +37,33 @@
 .conn-more summary { cursor:pointer; color:var(--muted); font-size:12.5px; margin-bottom:6px; }
 .conn-section { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
 .conn-h { margin:0; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
-.conn-recent { width:100%; }
+.conn-recent { width:100%; max-width:100%; min-width:0; }
+.conn-section > * { max-width:100%; min-width:0; } /* a long command (the audit lines) scrolls in its own box instead of widening the page */
 .conn-recent-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:4px 0; }
-.conn-recent-row .cmd-code { flex:0 1 auto; }
+.conn-recent-row .cmd-code { flex:0 1 auto; max-width:100%; }
 .conn-recent-meta { color:var(--faint); font-size:12px; }
 .deliver-help { margin-top:8px; display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
-@media (max-width:640px) { .cmd-line { flex-direction:column; align-items:stretch; } .cmd-card { padding:9px 10px; } }
+/* D100a — the repository, CI and secret blocks of the Connections tab (repo-ui.js): flat fills, the design's own variables. */
+.conn-publish, .conn-tail { margin-top:14px; }
+.conn-block { border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); padding:12px 14px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.conn-block[hidden] { display:none; }
+.conn-block .conn-h { display:flex; align-items:center; gap:6px; }
+.pub-body, .pub-form, .pub-remote, .pub-result, .pub-problem, .pub-dirty, .pub-notes { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.pub-form { max-width:560px; }
+.pub-form[hidden], .conn-block p[hidden] { display:none; }
+.pub-field { display:flex; flex-direction:column; gap:3px; min-width:0; max-width:560px; }
+.pub-field input, .pub-field select { width:100%; box-sizing:border-box; min-width:0; }
+.pub-label { font-size:12px; font-weight:600; color:var(--muted); }
+.pub-hint { font-size:12px; color:var(--faint); line-height:1.4; }
+.pub-check { display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; }
+.pub-check input { width:16px; height:16px; accent-color:var(--signal); margin:0; flex:none; }
+.pub-files { margin:0; padding:0; font-family:var(--mono); font-size:11.5px; color:var(--muted); }
+.pub-files { gap:2px; }
+.pub-files li, .pub-notes li { overflow-wrap:anywhere; background:none; border:0; border-radius:0; padding:1px 0; }
+.pub-notes .flatlist { gap:3px; }
+.pub-line { margin:0; font-size:13px; overflow-wrap:anywhere; }
+.conn-block a, .info-row-value a { color:var(--signal); }
+.pub-preview { max-height:340px; }
+.pub-result { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--surface-2); }
+.pub-remote .cmd-code { white-space:pre; }
+@media (max-width:640px) { .cmd-line { flex-direction:column; align-items:stretch; } .cmd-card { padding:9px 10px; } .conn-block { padding:10px 11px; } }

@@ -434,6 +434,13 @@
         <h2 class="panel-title"><span data-i18n="conn.title">Connections</span><button class="help-btn" type="button" data-help="connections" aria-haspopup="dialog" aria-expanded="false">?</button></h2>
         <p class="panel-sub" data-i18n="conn.sub">The accounts this computer is signed in to. spectoflow never keeps a password or a token: each tool keeps its own login.</p>
         <div class="conn-body" id="connBody"></div>
+        <!-- D100a — the repository (create + push), the CI file and the CI secrets: filled by repo-ui.js, local only -->
+        <div class="conn-body conn-publish">
+          <section class="conn-block" id="connRepo"></section>
+          <section class="conn-block" id="connCi"></section>
+          <section class="conn-block" id="connSecret"></section>
+        </div>
+        <div class="conn-body conn-tail" id="connTail"></div>
       </div>
     </section>
 
@@ -649,6 +656,7 @@
   <script src="/drawer.js"></script>
   <script src="/nav-groups.js"></script>
   <script src="/cmd-ui.js"></script>
+  <script src="/repo-ui.js"></script>
   <script src="/flow-view.js"></script>
   <!-- Vendored Prism.js (1.29.0, self-hosted, zero-npm-dependency — see lib/dashboard/public/vendor/prism/).
        Prism.manual disables its own automatic DOMContentLoaded highlighting: app.js's Files tab calls

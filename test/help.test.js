@@ -107,7 +107,7 @@ test('the words are merged into the page dictionary under help.<id>.<field> for 
 });
 
 // ---- every id a page uses has words ------------------------------------------------------------------------------------------------------
-const pages = ['index.html', 'app.js', 'flow-view.js', 'chat-ui.js', 'cmd-ui.js', 'drawer.js'];
+const pages = ['index.html', 'app.js', 'flow-view.js', 'chat-ui.js', 'cmd-ui.js', 'repo-ui.js', 'drawer.js'];
 const used = new Set();
 for (const m of read('index.html').matchAll(/data-help="([^"]+)"/g)) used.add(m[1]);
 for (const f of pages.slice(1)) {
