@@ -13,6 +13,7 @@ const LOCAL_ONLY = [
   'worktree.merge', 'worktree.pr',          // change the owner's branches / push from their machine
   'meeting.generate',                       // not offered online
   'flow.approve',                           // the gate of a run the owner's own agent started (D90): approved at this machine, by a click in its dashboard
+  'costs.refresh',                          // read this machine's agent transcripts for the Costs tab's terminal sessions (D97c): files outside the project, never from the relay
   'follow.bring',                           // merge the branch the agent worked on in its own worktree into the owner's branch (D94): local, by a click
   'project.update', 'runners.trust',       // write framework files / trust a command on this machine
   'brain.read', 'brain.add', 'brain.settings', 'brain.confirm', 'brain.update', 'brain.remove', 'memory.move', // the owner's personal second brain

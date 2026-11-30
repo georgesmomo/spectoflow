@@ -14,6 +14,9 @@ const write = (list) => {
 };
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 
+// D97c: an agent that leaves without its final report. STF_EXIT_NOW=<code> exits before anything is said; STF_DIE=<code> exits after the n messages
+// without a result (a crash); STF_HANG=1 says the n messages then waits to be stopped (STF_TRAP makes the stop a clean exit 143).
+if (process.env.STF_EXIT_NOW) process.exit(Number(process.env.STF_EXIT_NOW));
 if (process.env.STF_TRAP) process.on('SIGTERM', () => process.exit(143)); // like Claude Code: it catches SIGTERM and leaves by itself
 if (process.env.STF_STREAM) {
   const n = Number(process.env.STF_STREAM), model = process.env.STF_MODEL || 'stub-model-1';
@@ -25,6 +28,8 @@ if (process.env.STF_STREAM) {
     // a message is announced once per content block, with the same id and usage: the meter must count it once
     out({ type: 'assistant', session_id: 'sess-stub', parent_tool_use_id: null, message: { id: `msg_${i}`, model, usage, content: [{ type: 'text', text: `step ${i}` }] } });
     out({ type: 'assistant', session_id: 'sess-stub', parent_tool_use_id: null, message: { id: `msg_${i}`, model, usage, content: [{ type: 'tool_use', id: `t${i}`, name: 'Bash', input: {} }] } });
+    if (i >= n && process.env.STF_HANG) { setInterval(() => {}, 1000); return; }
+    if (i >= n && process.env.STF_DIE) process.exit(Number(process.env.STF_DIE));
     if (i >= n) {
       out({ type: 'result', subtype: 'success', is_error: false, result: 'done', session_id: 'sess-stub', duration_ms: 50, num_turns: n, total_cost_usd: Number(process.env.STF_COST || 0.01),
         usage: { input_tokens: 10 * n, output_tokens: 20 * n, cache_read_input_tokens: 1000 * n, cache_creation_input_tokens: 2000 * n, cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 2000 * n } } });
