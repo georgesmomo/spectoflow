@@ -60,7 +60,7 @@ test('repo.status and repo.create: the plan, the refusals as answers, the real c
   const ctx = mk();
   const done = await ops['repo.create'](root, { provider: 'github', commit: true, message: 'feat: new file' }, ctx);
   assert.strictEqual(done.ok, true); assert.strictEqual(done.web, 'https://github.com/octocat/site');
-  assert.strictEqual(git(bare, ['log', '-1', '--format=%s', 'master']).trim() || git(bare, ['log', '-1', '--format=%s', 'main']).trim(), 'feat: new file');
+  assert.strictEqual(git(bare, ['log', '-1', '--all', '--format=%s']).trim(), 'feat: new file'); // master or main, whatever the machine's init.defaultBranch is
   assert.ok(ctx.events.some((e) => e.type === 'change'));
   s = await ops['repo.status'](root, {}, mk());
   assert.strictEqual(s.origin.web, 'https://github.com/octocat/site'); assert.strictEqual(s.sync.state, 'up-to-date');
