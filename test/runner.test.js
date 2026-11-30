@@ -61,14 +61,18 @@ test('a sentinel line becomes an identified structured message', async () => {
   assert.match(dev.text, /finished T-001/);
 });
 
-test('plain output lines stream as run-line, not as chat messages', async () => {
+test('plain output lines stream as run-line, not as chat bubbles (the run keeps ONE agent-text message as the chat\'s memory)', async () => {
   const proj = installWithStub();
   const events = await runOnce(proj, 'add login');
   const raw = events.filter((e) => e.type === 'run-line').map((e) => e.chunk).join('');
   assert.match(raw, /reading project files/, 'plain line streamed raw');
   assert.match(raw, /all good/);
   const msgs = store.readRuntime(proj).messages;
-  assert.ok(!msgs.some((m) => /reading project files/.test(m.text)), 'plain line not a message');
+  assert.ok(!msgs.some((m) => /reading project files/.test(m.text) && m.kind !== 'agent-text'), 'plain line not a chat message');
+  const mem = msgs.filter((m) => m.kind === 'agent-text');
+  assert.strictEqual(mem.length, 1, 'one agent-text message per run');
+  assert.match(mem[0].text, /reading project files[\s\S]*all good/);
+  assert.strictEqual(mem[0].runId, mem[0].run);
 });
 
 test('a finished status message is appended when the run ends', async () => {
