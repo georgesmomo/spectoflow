@@ -82,12 +82,12 @@ files are never committed).
 
 Keys read by 1.x, each stable: `mode` (`manual`, `semi`, `autopilot`, `yolo`; `guided`, `assisted`, `autonomous` are accepted as
 aliases), `language`, `agent`, `agents`, `projectType`, `profile`, `modules`, `plansDir`, `specsDir`, `dashboard.autostart`, `runners`,
-`runnerOutput`, `remoteRuns`, `workflowAutoEnable` (on when absent, since rc.2), `workflowReview`, `workflowStrict`, `rigor`, `flowParallel`, `maxParallelTasks` (an integer 1–50, how many plan tasks are "in progress" at once; absent = 1, added in rc.3), `dynamicSteps` (`false` forbids `flow add-step`; absent = allowed, added in rc.5), `maxAddedSteps` (an integer 0–10, how many steps one run may gain; absent or invalid = 2, added in rc.5), `memoryAutoAdd`,
+`runnerOutput`, `remoteRuns`, `workflowAutoEnable` (on when absent, since rc.2), `workflowReview`, `workflowStrict`, `rigor`, `flowParallel`, `maxParallelTasks` (an integer 1–50, how many plan tasks are "in progress" at once; absent = 1, added in rc.3), `dynamicSteps` (`false` forbids `flow add-step`; absent = allowed, added in rc.5), `maxAddedSteps` (an integer 0–10, how many steps one run may gain; absent or invalid = 2, added in rc.5), `leanRuns` (`false` = a dashboard-started Claude Code loads the person's whole global setup as before; absent or anything else = lean, added in rc.6), `memoryAutoAdd`,
 `budgets`, `sandbox`, `sandboxNetwork`, `sandboxAllowDomains`, `sandboxDocker`, `environments`, `jira.statusMap`, `kanbanColumns`,
 `kanbanPageSize`, `navTabs`, `commands`. An unknown key is left alone. A key that is retired is migrated by `update` (never silently
 dropped) and announced one minor ahead.
 
-The governance keys — `budgets`, `sandbox*`, `remoteRuns`, `runners`, `environments`, and since rc.5 `dynamicSteps` and `maxAddedSteps` (an agent must not raise its own limit) — are guarded: an agent that changes one during a
+The governance keys — `budgets`, `sandbox*`, `remoteRuns`, `runners`, `environments`, and since rc.5 `dynamicSteps` and `maxAddedSteps`, since rc.6 `leanRuns` (an agent must not raise its own limit or load more tools for itself) — are guarded: an agent that changes one during a
 step is refused by `done`, and a remote caller cannot change them at all. That is part of the contract.
 
 ## 5. The agent protocol
